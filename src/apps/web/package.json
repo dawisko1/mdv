@@ -1,0 +1,29 @@
+{
+  "name": "@xmled/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser host of the workbench, backed by the API",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xmled/app-config": "*",
+    "@xmled/common": "*",
+    "@xmled/ioc": "*",
+    "@xmled/sdk": "*",
+    "@xmled/ui": "*",
+    "@xmled/workbench": "*",
+    "@xmled/workspace": "*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.3",
+    "vite": "^5.4.10"
+  }
+}

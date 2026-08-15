@@ -1,0 +1,39 @@
+.graph {
+  flex: 0 0 auto;
+  width: 320px;
+  min-width: 220px;
+  border-left: 1px solid var(--xm-border);
+}
+
+.canvas {
+  width: 100%;
+  height: auto;
+  padding: var(--xm-size-2);
+}
+
+.edge {
+  stroke: var(--xm-border);
+  stroke-width: 1;
+}
+
+.broken {
+  stroke: var(--xm-danger);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.node circle {
+  fill: var(--xm-accent);
+  cursor: pointer;
+}
+
+.node text {
+  fill: var(--xm-text-muted);
+  font-size: 9px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.node:hover circle {
+  fill: var(--xm-text);
+}

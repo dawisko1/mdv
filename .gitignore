@@ -1,0 +1,49 @@
+# dependencies
+node_modules/
+.npm/
+
+# editors / IDE
+.vscode/
+.idea/
+.claude/settings.local.json
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# environment — secrets never leave the machine
+.env
+.env.*
+!.env.example
+
+# build output
+dist/**
+!dist/builds/
+!dist/builds/.gitkeep
+out/
+build/
+storybook-static/
+*.tsbuildinfo
+
+# generated documentation and routes
+architecture/generated/
+src/apps/api_docs/generated/
+src/apps/api/src/generated/
+src/apps/docs/public/api/
+
+# test / tooling caches
+coverage/
+.turbo/
+.jest-cache/
+.eslintcache
+
+# databases (local state, never committed)
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+!src/database/.gitkeep
+
+# logs
+*.log
+npm-debug.log*

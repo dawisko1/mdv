@@ -1,0 +1,397 @@
+// noinspection TypeScriptRedundantGenericType
+
+import {
+  debounce,
+  uid,
+  type Debounced,
+  type Disposer,
+  type Observable,
+  type Result,
+} from '@xmled/common'
+import type { DocumentGateway } from '../contracts'
+import type {
+  Command,
+  FileNode,
+  PanelNode,
+  Preferences,
+  SessionSnapshot,
+  TabMode,
+  TabState,
+  WorkspaceState,
+} from '../model'
+import { createPanel } from '../services/layout-operations'
+import * as layout from '../services/layout-operations'
+import type { CommandRegistry } from '../services/command-registry'
+import type { FileTreeService } from '../services/file-tree-service'
+import type { PreferenceService } from '../services/preference-service'
+import type { SessionService } from '../services/session-service'
+import type { WorkspaceStore } from '../services/workspace-store'
+
+const SESSION_DEBOUNCE_MS = 500
+
+/**
+ * Single entry point of the workspace domain.
+ *
+ * Every workbench interaction — opening a file, splitting a panel, running a
+ * command, saving the return point — goes through this facade, so the React
+ * layer holds no application logic of its own.
+ */
+export class WorkspaceFacade {
+  private readonly scheduleSessionSave: Debounced<[]>
+
+  /**
+   * Creates the facade.
+   *
+   * @param store - Cell holding the workbench state.
+   * @param documents - Boundary towards the editing domain.
+   * @param sessions - Return point service.
+   * @param preferences - User settings service.
+   * @param commands - Catalogue behind the command palette.
+   * @param fileTree - Builder of the left sidebar tree.
+   */
+  public constructor(
+    private readonly store: WorkspaceStore,
+    private readonly documents: DocumentGateway,
+    private readonly sessions: SessionService,
+    private readonly preferences: PreferenceService,
+    private readonly commands: CommandRegistry,
+    private readonly fileTree: FileTreeService,
+  ) {
+    this.scheduleSessionSave = debounce(() => {
+      void this.sessions.persist(this.store.snapshot)
+    }, SESSION_DEBOUNCE_MS)
+  }
+
+  /** Current workbench state. */
+  public get state(): WorkspaceState {
+    return this.store.snapshot
+  }
+
+  /** Stream of workbench state replacements. */
+  public get changes(): Observable<WorkspaceState> {
+    return this.store.changes
+  }
+
+  /**
+   * Loads the settings, the file tree, and the previous session.
+   *
+   * @param root - Absolute path of the workspace to open.
+   */
+  public async boot(root: string): Promise<void> {
+    this.store.update((state) => ({ ...state, root }))
+    this.store.setPreferences(await this.preferences.load())
+    this.store.setFiles(await this.fileTree.tree(root))
+    const snapshot = await this.sessions.restore(root)
+    if (snapshot) {
+      await this.restore(snapshot)
+    }
+    this.store.setReady(true)
+  }
+
+  /**
+   * Opens a document, focusing the tab when it is already open.
+   *
+   * @param path - Absolute path of the document.
+   * @param panelId - Panel receiving the tab, the active one by default.
+   * @returns The opened tab, or `null` when the path holds no document.
+   */
+  public async openPath(path: string, panelId?: string): Promise<TabState | null> {
+    const existing = layout.tabsOf(this.state.layout).find((tab) => tab.path === path)
+    if (existing) {
+      this.activateTab(existing.id)
+      return existing
+    }
+    const document = await this.documents.open(path)
+    if (!document) {
+      return null
+    }
+    const tab: TabState = {
+      id: uid('tab'),
+      documentId: document.id,
+      path: document.path,
+      title: document.title,
+      mode: 'editor',
+    }
+    this.store.setBuffer(document.id, {
+      content: document.content,
+      savedContent: document.content,
+      caret: 0,
+    })
+    this.store.setLayout(layout.addTab(this.state.layout, panelId ?? this.state.activePanelId, tab))
+    this.scheduleSessionSave()
+    return tab
+  }
+
+  /**
+   * Closes a tab and forgets it's buffer when no other tab shows it.
+   *
+   * @param tabId - Tab to close.
+   */
+  public closeTab(tabId: string): void {
+    const tab = layout.tabsOf(this.state.layout).find((item) => item.id === tabId)
+    this.store.setLayout(layout.closeTab(this.state.layout, tabId))
+    if (tab && !layout.tabOfDocument(this.state.layout, tab.documentId)) {
+      this.store.dropBuffer(tab.documentId)
+    }
+    this.ensureActivePanel()
+    this.scheduleSessionSave()
+  }
+
+  /**
+   * Brings a tab to the front and focuses its panel.
+   *
+   * @param tabId - Tab to activate.
+   */
+  public activateTab(tabId: string): void {
+    this.store.setLayout(layout.activateTab(this.state.layout, tabId))
+    const panel = layout.panelOfTab(this.state.layout, tabId)
+    if (panel) {
+      this.store.setActivePanel(panel.id)
+    }
+    this.scheduleSessionSave()
+  }
+
+  /**
+   * Switches a tab between the editor and the tree view.
+   *
+   * @param tabId - Tab to switch.
+   * @param mode - Rendering mode to apply.
+   */
+  public setTabMode(tabId: string, mode: TabMode): void {
+    this.store.setLayout(layout.updateTab(this.state.layout, tabId, { mode }))
+    this.scheduleSessionSave()
+  }
+
+  /**
+   * Splits a panel, as the Obsidian-style side-by-side editing does.
+   *
+   * @param direction - Direction the halves are laid out in.
+   * @param panelId - Panel to split, the active one by default.
+   * @returns Identifier of the created panel.
+   */
+  public splitPanel(direction: 'row' | 'column', panelId?: string): string {
+    const created = uid('panel')
+    this.store.setLayout(
+      layout.splitPanel(this.state.layout, panelId ?? this.state.activePanelId, direction, created),
+    )
+    this.store.setActivePanel(created)
+    this.scheduleSessionSave()
+    return created
+  }
+
+  /**
+   * Replaces the relative sizes of a split after a drag.
+   *
+   * @param splitId - Split that was resized.
+   * @param sizes - New relative sizes.
+   */
+  public resizeSplit(splitId: string, sizes: readonly number[]): void {
+    this.store.setLayout(layout.resizeSplit(this.state.layout, splitId, sizes))
+    this.scheduleSessionSave()
+  }
+
+  /**
+   * Reads the tab currently shown in the focused panel.
+   *
+   * @returns The active tab, or `null` when the panel is empty.
+   */
+  public activeTab(): TabState | null {
+    const panel = layout
+      .panelsOf(this.state.layout)
+      .find((candidate) => candidate.id === this.state.activePanelId)
+    return panel?.tabs.find((tab) => tab.id === panel.activeTabId) ?? null
+  }
+
+  /**
+   * Moves the focus to a panel.
+   *
+   * @param panelId - Panel taking the focus.
+   */
+  public focusPanel(panelId: string): void {
+    this.store.setActivePanel(panelId)
+  }
+
+  /**
+   * Records an edit made in a tab.
+   *
+   * @param documentId - Document that changed.
+   * @param content - New text.
+   */
+  public edit(documentId: string, content: string): void {
+    this.store.patchBuffer(documentId, { content })
+  }
+
+  /**
+   * Records the caret position, which the return point restores.
+   *
+   * @param documentId - Document the caret sits in.
+   * @param caret - Caret offset.
+   */
+  public setCaret(documentId: string, caret: number): void {
+    this.store.patchBuffer(documentId, { caret })
+    this.scheduleSessionSave()
+  }
+
+  /**
+   * Writes a document to storage, formatting it first when asked.
+   *
+   * @param documentId - Document to save.
+   */
+  public async save(documentId: string): Promise<void> {
+    const tab = layout.tabOfDocument(this.state.layout, documentId)
+    const buffer = this.state.buffers[documentId]
+    if (!tab || !buffer) {
+      return
+    }
+    const content = this.state.preferences.formatOnSave
+      ? formatted(this.documents.format(buffer.content), buffer.content)
+      : buffer.content
+    await this.documents.save({ id: documentId, path: tab.path, title: tab.title, content })
+    this.store.setBuffer(documentId, { ...buffer, content, savedContent: content })
+  }
+
+  /**
+   * Writes every modified document to storage.
+   */
+  public async saveAll(): Promise<void> {
+    for (const [documentId, buffer] of Object.entries(this.state.buffers)) {
+      if (buffer.content !== buffer.savedContent) {
+        await this.save(documentId)
+      }
+    }
+  }
+
+  /**
+   * Formats a document in place.
+   *
+   * @param documentId - Document to format.
+   * @returns The formatted text, or the reason formatting was refused.
+   */
+  public format(documentId: string): Result<string, Error> | null {
+    const buffer = this.state.buffers[documentId]
+    if (!buffer) {
+      return null
+    }
+    const result = this.documents.format(buffer.content)
+    if (result.ok) {
+      this.store.patchBuffer(documentId, { content: result.value })
+    }
+    return result
+  }
+
+  /**
+   * Opens or closes the command palette.
+   *
+   * @param open - True to open the palette.
+   */
+  public setPaletteOpen(open: boolean): void {
+    this.store.setPaletteOpen(open)
+  }
+
+  /**
+   * Adds commands to the palette.
+   *
+   * @param commands - Commands to add.
+   * @returns A handle removing them again.
+   */
+  public registerCommands(commands: readonly Command[]): Disposer {
+    return this.commands.registerAll(commands)
+  }
+
+  /**
+   * Filters the commands with the palette query.
+   *
+   * @param query - Text typed in the palette.
+   * @returns The matching commands, the best first.
+   */
+  public searchCommands(query: string): readonly Command[] {
+    return this.commands.search(query)
+  }
+
+  /**
+   * Runs a command by identifier.
+   *
+   * @param id - Identifier of the command.
+   */
+  public async runCommand(id: string): Promise<void> {
+    await this.commands.run(id)
+  }
+
+  /**
+   * Applies a settings patch and stores it.
+   *
+   * @param patch - Fields to replace.
+   */
+  public async updatePreferences(patch: Partial<Preferences>): Promise<void> {
+    this.store.setPreferences(await this.preferences.apply(this.state.preferences, patch))
+  }
+
+  /**
+   * Rereads the file tree from storage.
+   */
+  public async refreshFiles(): Promise<void> {
+    this.store.setFiles(await this.fileTree.tree(this.state.root))
+  }
+
+  /**
+   * Flushes the return point, to be called before the window closes.
+   */
+  public async shutdown(): Promise<void> {
+    this.scheduleSessionSave.cancel()
+    await this.sessions.persist(this.state)
+  }
+
+  /** Reopens the documents of a snapshot, dropping the ones that vanished. */
+  private async restore(snapshot: SessionSnapshot): Promise<void> {
+    let restored: PanelNode = snapshot.layout
+    for (const tab of layout.tabsOf(snapshot.layout)) {
+      const document = await this.documents.open(tab.path)
+      if (!document) {
+        restored = layout.closeTab(restored, tab.id)
+        continue
+      }
+      this.store.setBuffer(document.id, {
+        content: document.content,
+        savedContent: document.content,
+        caret: snapshot.carets[document.id] ?? 0,
+      })
+    }
+    this.store.setLayout(restored)
+    this.store.setActivePanel(snapshot.activePanelId)
+    this.ensureActivePanel()
+  }
+
+  /** Points the focus at an existing panel after a layout change. */
+  private ensureActivePanel(): void {
+    const panels = layout.panelsOf(this.state.layout)
+    if (!panels.some((panel) => panel.id === this.state.activePanelId)) {
+      this.store.setActivePanel(panels[0]?.id ?? createPanel().id)
+    }
+  }
+}
+
+/** Reads a formatting result, keeping the original text when it failed. */
+function formatted(result: Result<string, Error>, fallback: string): string {
+  return result.ok ? result.value : fallback
+}
+
+/**
+ * Builds the state an empty workbench starts from.
+ *
+ * @param root - Workspace root, empty until {@link WorkspaceFacade.boot} runs.
+ * @param preferences - Settings to start with.
+ * @returns The initial state.
+ */
+export function initialWorkspaceState(root: string, preferences: Preferences): WorkspaceState {
+  const panel = createPanel('panel-root')
+  return {
+    root,
+    layout: panel,
+    activePanelId: panel.id,
+    buffers: {},
+    files: [] as readonly FileNode[],
+    preferences,
+    paletteOpen: false,
+    ready: false,
+  }
+}

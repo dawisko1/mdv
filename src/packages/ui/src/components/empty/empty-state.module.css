@@ -1,0 +1,22 @@
+.empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xm-size-2);
+  padding: var(--xm-size-6);
+  color: var(--xm-text-muted);
+  text-align: center;
+}
+
+.title {
+  color: var(--xm-text);
+  font-size: var(--xm-text-lg);
+}
+
+.hint {
+  max-width: 320px;
+  font-size: var(--xm-text-md);
+  line-height: 1.5;
+}

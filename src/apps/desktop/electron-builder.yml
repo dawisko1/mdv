@@ -1,0 +1,37 @@
+appId: dev.xmled.desktop
+productName: XMLED
+copyright: Copyright © 2026
+
+directories:
+  output: ../../../dist/builds/desktop/${version}
+  buildResources: build
+
+# The desktop bundle carries the renderer, the main process and the native
+# SQLite binding — and nothing from the server.
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+
+asarUnpack:
+  - '**/node_modules/better-sqlite3/**'
+
+win:
+  target:
+    - nsis
+    - zip
+
+mac:
+  target:
+    - dmg
+  category: public.app-category.developer-tools
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Development
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

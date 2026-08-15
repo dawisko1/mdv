@@ -1,0 +1,76 @@
+# The online stack: PostgreSQL, the API and the web workbench.
+#
+#   docker compose up --build
+#   http://localhost:8080
+#
+# Every secret comes from .env (copy .env.example). The `:?` markers make the
+# stack refuse to start rather than run with a default password.
+
+name: xmled
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-xmled}
+      POSTGRES_USER: ${DB_USER:-xmled}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-xmled} -d ${DB_NAME:-xmled}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [xmled]
+
+  api:
+    build:
+      context: .
+      dockerfile: src/apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      APP_ENV: ${APP_ENV:-production}
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:-http://localhost:8080}
+      DB_CLIENT: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-xmled}
+      DB_USER: ${DB_USER:-xmled}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?set AUTH_JWT_SECRET in .env}
+      AUTH_JWT_TTL: ${AUTH_JWT_TTL:-3600}
+      AUTH_REFRESH_TTL: ${AUTH_REFRESH_TTL:-1209600}
+      AUTH_PASSWORD_PEPPER: ${AUTH_PASSWORD_PEPPER:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '${API_PORT:-4000}:4000'
+    networks: [xmled]
+
+  web:
+    build:
+      context: .
+      dockerfile: src/apps/web/Dockerfile
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    networks: [xmled]
+
+volumes:
+  postgres-data:
+
+networks:
+  xmled:
+    driver: bridge

@@ -1,0 +1,14 @@
+.editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--xm-bg-raised);
+}
+
+.editor :global(.cm-editor) {
+  height: 100%;
+}
+
+.editor :global(.cm-editor.cm-focused) {
+  outline: none;
+}

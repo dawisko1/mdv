@@ -1,0 +1,48 @@
+.split {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.row {
+  flex-direction: row;
+}
+
+.column {
+  flex-direction: column;
+}
+
+.pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.handle {
+  flex: 0 0 auto;
+  background: var(--xm-border);
+  transition: background var(--xm-transition);
+}
+
+.row > .handle {
+  width: 1px;
+  cursor: col-resize;
+  border-left: 2px solid transparent;
+  border-right: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.column > .handle {
+  height: 1px;
+  cursor: row-resize;
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.handle:hover,
+.dragging {
+  background: var(--xm-accent);
+}

@@ -1,0 +1,154 @@
+# XMLED
+
+An Obsidian-like editor for XML documents: a fluid editing surface, a document
+tree, and a graph built from the links between documents.
+
+The editing product is deliberately independent of the shell that hosts it.
+Electron is scaffolding; the same code runs in a browser tab and, later, on a
+phone.
+
+---
+
+## Quick start
+
+```bash
+npm install
+```
+
+```bash
+npm run dev:desktop
+```
+
+```bash
+npm test
+```
+
+The desktop app opens on `Documents/xmled-workspace`, seeded on first run with
+two linked documents. Its SQLite binding is fetched for Electron's ABI by the
+desktop `postinstall`; see `src/apps/desktop/README.md` if you upgrade Electron.
+
+The online stack (PostgreSQL + API + web workbench) runs as containers:
+
+```bash
+cp .env.example .env    # set DB_PASSWORD and AUTH_JWT_SECRET
+```
+
+```bash
+docker compose up --build
+```
+
+The workbench is then on <http://localhost:8080> and the API on
+<http://localhost:4000>; the API applies its migrations on boot. See
+[ADR 013](architecture/ADRs/013-containerised-deployment.md) and the
+[deployment diagram](architecture/diagrams/deployment-online-stack.md).
+
+## What works today
+
+| Requirement                     | Where it lives                                                         |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| Auto-close tags, quotes, indent | `packages/workbench/src/codemirror/extensions.ts`                      |
+| Syntax highlighting             | `@codemirror/lang-xml` + `codemirror/theme.ts` (design tokens)         |
+| Closing-tag highlighting        | `domains/editor` `TagMatcher` → `codemirror/matching-tag.ts`           |
+| Document-based completion       | `domains/editor` `CompletionService` + `IndexedSchemaProvider`         |
+| English check with squigglies   | `domains/editor` `LanguageChecker` rules → `codemirror/lint-source.ts` |
+| Auto-format button              | `domains/editor` `XmlFormatter` (refuses broken markup)                |
+| Document tree / viewer mode     | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
+| Document graph                  | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
+| File tree                       | `domains/workspace` `FileTreeService` → `views/file-explorer.tsx`      |
+| Command palette                 | `domains/workspace` `CommandRegistry` → `views/command-palette.tsx`    |
+| Tabs and split panels           | `domains/workspace` `layout-operations.ts` → `views/panel-tree.tsx`    |
+| Return point across restarts    | `domains/workspace` `SessionService` + SQLite                          |
+| Preferences                     | `domains/workspace` `PreferenceService` + SQLite                       |
+| Desktop shell                   | `apps/desktop` — main, preload, renderer                               |
+
+Phase 2 (API, auth, SDK, web) and phase 3 (mobile) are scaffolded with real
+contracts and marked in each app's README.
+
+## Layout
+
+```
+architecture/     ADRs, C4 diagrams, developer notes
+dist/builds/      per-app, per-version build output
+src/apps/         desktop, web, api, api_docs, docs, mobile, storybook
+src/packages/     common, ioc, ui, workbench, sdk, config (tooling presets)
+src/domains/      editor, link-viewer, workspace, api
+src/database/     schema builder, migrations, entities, seeds
+src/config/       application settings and the IoC composition root
+tests/            stubs, fixtures — shared test support only
+```
+
+Tests live next to the code they cover, as `*.test.ts(x)`.
+
+## Architecture in one page
+
+Everything hangs off one rule: **a concrete class never names another concrete
+class.** Abstractions are tokens; `src/config/container.ts` is the single place
+that maps a token to an implementation.
+
+```
+apps        bind the boundaries of their host, mount a view
+  ↓
+workbench   React views, CodeMirror adapters — no business rules
+  ↓
+domains     editor · link-viewer · workspace · api   (facades + repositories)
+  ↓
+ioc/common  container, tokens, ports, helpers
+```
+
+- **Facades** are the only entry point into a domain.
+- **Repositories** hide storage; a domain never meets a row or a file handle.
+- **Providers** are the only files naming concrete classes.
+- **Ports** (`FileSystemPort`, `PreferencesRepository`, …) are implemented once
+  per host: IPC on the desktop, HTTP in the browser, memory in tests.
+
+Read [ADR 002](architecture/ADRs/002-inversion-of-control-container.md) for the
+container, [ADR 003](architecture/ADRs/003-domain-layering.md) for the layering
+and [ADR 004](architecture/ADRs/004-editor-decoupled-from-shell.md) for why
+Electron is only scaffolding. The
+[C4 diagrams](architecture/diagrams/c4-level-2-container.md) show the same
+picture visually.
+
+## Commands
+
+| Command               | Effect                                               |
+| --------------------- | ---------------------------------------------------- |
+| `npm run dev:desktop` | Electron app with hot reload                         |
+| `npm run dev`         | every app that has a dev server, through Turborepo   |
+| `npm test`            | the whole suite (domains, packages, workbench)       |
+| `npm run typecheck`   | project-wide TypeScript check                        |
+| `npm run lint`        | ESLint, TypeScript recommended + TSDoc               |
+| `npm run format`      | Prettier, 100 column wrap                            |
+| `npm run docs`        | TypeDoc → `src/apps/docs/public/api`                 |
+| `npm run storybook`   | component workshop on port 6006                      |
+| `npm run db:migrate`  | apply migrations (`DB_CLIENT` picks sqlite/postgres) |
+| `npm run db:rollback` | revert the last batch                                |
+| `docker compose up`   | PostgreSQL + API + web as one stack                  |
+| `npm run build`       | per-app builds into `dist/builds/<app>/<version>/`   |
+
+## Conventions
+
+- No `any`. `unknown` when a type is genuinely unknown, narrowed immediately.
+- Every exported symbol carries a TSDoc comment; ESLint enforces the syntax.
+- A function stays at one level of abstraction and composes named steps.
+- React components hold markup and hooks; logic that can move out, moves out.
+- Anything reusable and business-free belongs in `packages/common`.
+- `.env` holds secrets only; `src/config/*` reads them and nothing else does.
+
+## Writing links
+
+```xml
+<guide id="guide">
+  <section id="intro">
+    <title>Introduction</title>
+  </section>
+</guide>
+```
+
+```xml
+<notes>
+  <reference to="guide#intro" />
+</notes>
+```
+
+Typing inside `to="…"` completes document identifiers and anchors; a target
+that does not exist is underlined, and the graph draws it as a dashed red edge.

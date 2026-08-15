@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XMLED — API reference</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 48px 24px;
+        background: #17171a;
+        color: #ededf0;
+        font:
+          15px/1.6 'Inter',
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: #2e2e35;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+      }
+      #routes {
+        display: grid;
+        gap: 8px;
+        padding: 0;
+        margin-top: 24px;
+        list-style: none;
+      }
+      #routes li {
+        padding: 10px 14px;
+        border: 1px solid #2e2e35;
+        border-radius: 8px;
+        background: #1e1e22;
+      }
+      .method {
+        display: inline-block;
+        min-width: 52px;
+        color: #7c7cf0;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>API reference</h1>
+      <p>
+        Generated from the TSOA controllers. Run
+        <code>npm run generate --workspace=@xmled/api-docs</code> to refresh
+        <code>generated/swagger.json</code>.
+      </p>
+      <ul id="routes">
+        <li>Loading the generated document…</li>
+      </ul>
+    </main>
+    <script type="module">
+      const list = document.querySelector('#routes')
+      try {
+        const response = await fetch('./generated/swagger.json')
+        const spec = await response.json()
+        list.innerHTML = Object.entries(spec.paths ?? {})
+          .flatMap(([path, methods]) =>
+            Object.entries(methods).map(
+              ([method, operation]) =>
+                `<li><span class="method">${method}</span> <code>${path}</code> — ${
+                  operation.summary ?? operation.description ?? ''
+                }</li>`,
+            ),
+          )
+          .join('')
+      } catch {
+        list.innerHTML = '<li>No generated document yet. Run the generate script.</li>'
+      }
+    </script>
+  </body>
+</html>

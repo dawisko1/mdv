@@ -1,0 +1,31 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--xm-size-4);
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 var(--xm-size-3);
+  border-top: 1px solid var(--xm-border);
+  background: var(--xm-bg-sunken);
+  color: var(--xm-text-muted);
+  font-size: var(--xm-text-sm);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--xm-size-1);
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.error {
+  color: var(--xm-danger);
+}
+
+.warning {
+  color: var(--xm-warning);
+}

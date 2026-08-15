@@ -1,0 +1,39 @@
+{
+  "name": "@xmled/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Electron shell hosting the workbench",
+  "main": "out/main/index.js",
+  "scripts": {
+    "postinstall": "node scripts/rebuild-native.mjs",
+    "rebuild": "node scripts/rebuild-native.mjs",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build && electron-builder --config electron-builder.yml",
+    "build:renderer": "electron-vite build",
+    "preview": "electron-vite preview",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xmled/app-config": "*",
+    "@xmled/common": "*",
+    "@xmled/database": "*",
+    "@xmled/editor": "*",
+    "@xmled/ioc": "*",
+    "@xmled/link-viewer": "*",
+    "@xmled/ui": "*",
+    "@xmled/workbench": "*",
+    "@xmled/workspace": "*",
+    "better-sqlite3": "^12.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.7.0",
+    "@vitejs/plugin-react": "^4.3.3",
+    "electron": "^33.0.2",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "vite": "^5.4.10"
+  }
+}

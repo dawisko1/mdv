@@ -1,0 +1,19 @@
+/**
+ * Workbench.
+ *
+ * The whole user interface of the product, built on the domain facades it
+ * resolves from the container. It runs unchanged inside Electron, a browser
+ * tab, or Storybook — the host only has to provide a configured container.
+ *
+ * @packageDocumentation
+ */
+export { Workbench } from './views/workbench'
+export { ContainerProvider, useContainer, useService } from './container/container-context'
+export { useWorkspaceState } from './hooks/use-workspace-state'
+export { workbenchCommands } from './commands/workbench-commands'
+export { EditorSurface } from './views/editor-surface'
+export { OutlineView } from './views/outline-view'
+export { FileExplorer } from './views/file-explorer'
+export { GraphView } from './views/graph-view'
+export { CommandPalette } from './views/command-palette'
+export { PanelTree } from './views/panel-tree'

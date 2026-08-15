@@ -1,0 +1,17 @@
+{
+  "name": "@xmled/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobile host of the workbench — phase 3",
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xmled/app-config": "*",
+    "@xmled/common": "*",
+    "@xmled/ioc": "*",
+    "@xmled/sdk": "*",
+    "@xmled/workspace": "*"
+  }
+}

@@ -1,0 +1,7 @@
+﻿{
+  "extends": "../packages/config/tsconfig/node.json",
+  "compilerOptions": {
+    "baseUrl": "../.."
+  },
+  "include": ["src/**/*.ts", "migrations/**/*.ts", "entities/**/*.ts", "seeds/**/*.ts"]
+}

@@ -1,0 +1,9 @@
+# Build output lands here, one folder per app and per version:
+#
+#   dist/builds/desktop/0.1.0/
+#   dist/builds/web/0.1.0/
+#   dist/builds/api/0.1.0/
+#   dist/builds/docs/0.1.0/
+#   dist/builds/storybook/0.1.0/
+#
+# Everything below this file is generated and git-ignored (ADR 011).

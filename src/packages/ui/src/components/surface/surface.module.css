@@ -1,0 +1,21 @@
+.surface {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--xm-bg-raised);
+  color: var(--xm-text);
+}
+
+.sunken {
+  background: var(--xm-bg-sunken);
+}
+
+.bordered {
+  border: 1px solid var(--xm-border);
+  border-radius: var(--xm-radius-md);
+}
+
+.scroll {
+  overflow: auto;
+}

@@ -1,0 +1,104 @@
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from '@codemirror/autocomplete'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { autoCloseTags, xml } from '@codemirror/lang-xml'
+import { bracketMatching, indentOnInput, indentUnit } from '@codemirror/language'
+import { lintKeymap, linter, lintGutter } from '@codemirror/lint'
+import { searchKeymap } from '@codemirror/search'
+import { EditorState, type Extension } from '@codemirror/state'
+import {
+  EditorView,
+  drawSelection,
+  dropCursor,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+  rectangularSelection,
+} from '@codemirror/view'
+import type { EditorFacade } from '@xmled/editor'
+import type { Preferences } from '@xmled/workspace'
+import { xmlCompletionSource } from './completion-source'
+import { xmlLintSource } from './lint-source'
+import { matchingTagHighlighter } from './matching-tag'
+import { editorTheme } from './theme'
+
+const LINT_DELAY_MS = 400
+
+/**
+ * Everything the extension set needs from the application.
+ */
+export interface EditorExtensionOptions {
+  /** Facade providing completion, diagnostics, and tag matching. */
+  readonly editor: EditorFacade
+  /** Document being edited. */
+  readonly documentId: string
+  /** User settings driving wrapping, indentation, and the language check. */
+  readonly preferences: Preferences
+  /** Called on every document change. */
+  readonly onChange: (content: string) => void
+  /** Called whenever the caret moves. */
+  readonly onCaret: (offset: number) => void
+}
+
+/**
+ * Assembles the CodeMirror extension set of an XML editor.
+ *
+ * Auto-closing tags, auto-closing quotes, auto-indentation, highlighting, and
+ * search come from CodeMirror; completion, diagnostics, and tag pairing are
+ * delegated to the editor domain.
+ *
+ * @param options - Collaborators and settings of the editor.
+ * @returns The extensions to hand to an editor state.
+ */
+export function buildEditorExtensions(options: EditorExtensionOptions): Extension[] {
+  const { editor, documentId, preferences } = options
+  return [
+    lineNumbers(),
+    highlightActiveLine(),
+    highlightActiveLineGutter(),
+    history(),
+    drawSelection(),
+    dropCursor(),
+    rectangularSelection(),
+    EditorState.allowMultipleSelections.of(true),
+    indentUnit.of(preferences.indent),
+    indentOnInput(),
+    bracketMatching(),
+    closeBrackets(),
+    xml(),
+    autoCloseTags,
+    matchingTagHighlighter(editor),
+    autocompletion({ override: [xmlCompletionSource(editor, documentId)], activateOnTyping: true }),
+    linter(xmlLintSource(editor, documentId, preferences.languageCheck), { delay: LINT_DELAY_MS }),
+    lintGutter(),
+    editorTheme(),
+    preferences.wordWrap ? EditorView.lineWrapping : [],
+    keymap.of([
+      ...closeBracketsKeymap,
+      ...defaultKeymap,
+      ...historyKeymap,
+      ...completionKeymap,
+      ...searchKeymap,
+      ...lintKeymap,
+      indentWithTab,
+    ]),
+    changeReporter(options),
+  ]
+}
+
+/** Reports document and caret changes back to the workspace. */
+function changeReporter(options: EditorExtensionOptions): Extension {
+  return EditorView.updateListener.of((update) => {
+    if (update.docChanged) {
+      options.onChange(update.state.doc.toString())
+    }
+    if (update.selectionSet) {
+      options.onCaret(update.state.selection.main.head)
+    }
+  })
+}

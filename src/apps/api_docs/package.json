@@ -1,0 +1,17 @@
+{
+  "name": "@xmled/api-docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenAPI document generated from the API controllers",
+  "type": "module",
+  "scripts": {
+    "generate": "npm --prefix ../api run spec",
+    "build": "npm run generate",
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "tsoa": "^6.6.0",
+    "vite": "^5.4.10"
+  }
+}

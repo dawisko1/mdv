@@ -1,0 +1,9 @@
+node_modules
+dist
+out
+coverage
+storybook-static
+src/apps/api_docs/generated
+architecture/generated
+*.sqlite
+package-lock.json

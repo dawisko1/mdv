@@ -1,0 +1,13 @@
+# Developer notes
+
+A shared scratch space. Anything that helps the next person and is not a
+decision (that would be an ADR) or an interface (that would be a TSDoc comment)
+belongs here.
+
+Suggested shape for a note: `YYYY-MM-DD-short-title.md`, one topic per file.
+
+## Current notes
+
+- [Editing pipeline](editing-pipeline.md) — what happens between a keystroke and
+  a squiggly underline.
+- [Adding a domain](adding-a-domain.md) — the checklist for a new domain.

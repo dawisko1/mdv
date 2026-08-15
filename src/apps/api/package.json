@@ -1,0 +1,38 @@
+{
+  "name": "@xmled/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HTTP API of the online product",
+  "main": "dist/server.js",
+  "scripts": {
+    "tsoa": "tsoa spec-and-routes",
+    "routes": "tsoa routes",
+    "spec": "tsoa spec",
+    "predev": "npm run tsoa",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "prebuild": "npm run tsoa",
+    "build": "esbuild src/server.ts --bundle --platform=node --target=node22 --format=cjs --outfile=../../../dist/builds/api/0.1.0/server.js --external:pg-native --external:better-sqlite3",
+    "lint": "eslint src",
+    "pretypecheck": "npm run tsoa",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xmled/api-domain": "*",
+    "@xmled/app-config": "*",
+    "@xmled/common": "*",
+    "@xmled/database": "*",
+    "@xmled/ioc": "*",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "pg": "^8.13.1",
+    "tsoa": "^6.6.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.1"
+  }
+}

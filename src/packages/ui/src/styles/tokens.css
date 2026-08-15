@@ -1,0 +1,98 @@
+/*
+ * Design tokens.
+ *
+ * Components only ever read these custom properties, so a theme is a matter of
+ * redefining the palette on the root element.
+ */
+:root {
+  --xm-font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --xm-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+
+  --xm-size-1: 4px;
+  --xm-size-2: 8px;
+  --xm-size-3: 12px;
+  --xm-size-4: 16px;
+  --xm-size-5: 24px;
+  --xm-size-6: 32px;
+
+  --xm-radius-sm: 4px;
+  --xm-radius-md: 8px;
+  --xm-radius-lg: 12px;
+
+  --xm-text-sm: 12px;
+  --xm-text-md: 13px;
+  --xm-text-lg: 15px;
+
+  --xm-transition: 120ms ease;
+  --xm-shadow-overlay: 0 16px 48px rgb(0 0 0 / 45%);
+}
+
+:root,
+[data-theme='light'] {
+  --xm-bg: #f7f7f8;
+  --xm-bg-raised: #ffffff;
+  --xm-bg-sunken: #eeeef1;
+  --xm-bg-hover: rgb(0 0 0 / 5%);
+  --xm-bg-active: rgb(0 0 0 / 9%);
+  --xm-border: #d9d9e0;
+  --xm-text: #1c1c22;
+  --xm-text-muted: #6b6b78;
+  --xm-accent: #5b5bd6;
+  --xm-accent-contrast: #ffffff;
+  --xm-danger: #d13c3c;
+  --xm-warning: #b3831a;
+  --xm-success: #2f8a4c;
+}
+
+[data-theme='dark'] {
+  --xm-bg: #17171a;
+  --xm-bg-raised: #1e1e22;
+  --xm-bg-sunken: #121215;
+  --xm-bg-hover: rgb(255 255 255 / 7%);
+  --xm-bg-active: rgb(255 255 255 / 12%);
+  --xm-border: #2e2e35;
+  --xm-text: #ededf0;
+  --xm-text-muted: #9a9aa6;
+  --xm-accent: #7c7cf0;
+  --xm-accent-contrast: #0f0f12;
+  --xm-danger: #ef6a6a;
+  --xm-warning: #e0b155;
+  --xm-success: #63c185;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] {
+    --xm-bg: #17171a;
+    --xm-bg-raised: #1e1e22;
+    --xm-bg-sunken: #121215;
+    --xm-bg-hover: rgb(255 255 255 / 7%);
+    --xm-bg-active: rgb(255 255 255 / 12%);
+    --xm-border: #2e2e35;
+    --xm-text: #ededf0;
+    --xm-text-muted: #9a9aa6;
+    --xm-accent: #7c7cf0;
+    --xm-accent-contrast: #0f0f12;
+    --xm-danger: #ef6a6a;
+    --xm-warning: #e0b155;
+    --xm-success: #63c185;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--xm-bg);
+  color: var(--xm-text);
+  font-family: var(--xm-font-ui), sans-serif;
+  font-size: var(--xm-text-md);
+  -webkit-font-smoothing: antialiased;
+}

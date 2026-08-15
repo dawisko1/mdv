@@ -1,0 +1,57 @@
+.tree {
+  padding: var(--xm-size-1) 0;
+  overflow: auto;
+  flex: 1 1 auto;
+  user-select: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xm-size-1);
+  width: 100%;
+  padding: 2px var(--xm-size-2);
+  border: none;
+  background: transparent;
+  color: var(--xm-text);
+  font: inherit;
+  font-size: var(--xm-text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--xm-bg-hover);
+}
+
+.row[aria-selected='true'] {
+  background: var(--xm-bg-active);
+}
+
+.twisty {
+  width: 12px;
+  flex: 0 0 auto;
+  color: var(--xm-text-muted);
+  font-size: 10px;
+  transition: transform var(--xm-transition);
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  margin-left: auto;
+  padding-left: var(--xm-size-2);
+  overflow: hidden;
+  color: var(--xm-text-muted);
+  font-size: var(--xm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

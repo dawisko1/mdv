@@ -1,0 +1,6 @@
+.explorer {
+  flex: 0 0 auto;
+  width: 240px;
+  min-width: 160px;
+  border-right: 1px solid var(--xm-border);
+}

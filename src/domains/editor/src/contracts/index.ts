@@ -1,0 +1,274 @@
+// noinspection TypeScriptRedundantGenericType
+
+import type { Result } from '@xmled/common'
+import type {
+  CompletionItem,
+  CompletionRequest,
+  Diagnostic,
+  DocumentDescriptor,
+  DocumentId,
+  EditorDocument,
+  FormatOptions,
+  OutlineNode,
+  TagMatch,
+  XmlDocumentTree,
+} from '../model'
+
+/**
+ * Turns source text into a tolerant syntax tree.
+ */
+export interface DocumentParser {
+  /**
+   * Parses a document, recovering from structural errors.
+   *
+   * @param source - Text to parse.
+   * @returns The tree together with the structural diagnostics.
+   */
+  parse(source: string): XmlDocumentTree
+}
+
+/**
+ * Rewrites a document into its canonical shape.
+ */
+export interface DocumentFormatter {
+  /**
+   * Formats a document.
+   *
+   * @param source - Text to format.
+   * @param options - Overrides of the workspace formatting settings.
+   * @returns The formatted text, or the reason formatting was refused.
+   */
+  format(source: string, options?: Partial<FormatOptions>): Result<string, Error>
+}
+
+/**
+ * Produces completion proposals for a caret position.
+ */
+export interface CompletionProvider {
+  /**
+   * Answers one completion request.
+   *
+   * @param request - Document, caret, and trigger of the request.
+   * @returns The proposals, the best first.
+   */
+  propose(request: CompletionRequest): readonly CompletionItem[]
+}
+
+/**
+ * Input handed to every registered {@link DiagnosticProvider}.
+ */
+export interface DiagnosticInput {
+  /** Identifier of the analysed document. */
+  readonly documentId: DocumentId
+  /** Full source of the analysed document. */
+  readonly source: string
+  /** Tree produced for the source. */
+  readonly tree: XmlDocumentTree
+}
+
+/**
+ * Contributes diagnostics for a document.
+ *
+ * Providers are collected in the container, which lets other domains — the
+ * link viewer, for instance — extend the editor without the editor knowing
+ * about them.
+ */
+export interface DiagnosticProvider {
+  /** Stable identifier of the provider. */
+  readonly id: string
+
+  /**
+   * Analyzes a document.
+   *
+   * @param input - Document under analysis.
+   * @returns The diagnostics found.
+   */
+  provide(input: DiagnosticInput): readonly Diagnostic[]
+}
+
+/**
+ * Checks natural language written inside character data.
+ */
+export interface LanguageCheck {
+  /**
+   * Checks every text node of a document.
+   *
+   * @param tree - Parsed document.
+   * @returns The language diagnostics found.
+   */
+  check(tree: XmlDocumentTree): readonly Diagnostic[]
+}
+
+/**
+ * One rule of the language check, applied to a single stretch of prose.
+ */
+export interface LanguageRule {
+  /** Stable identifier used as the diagnostic code. */
+  readonly id: string
+
+  /**
+   * Applies the rule to one text node.
+   *
+   * @param text - Character data of the node.
+   * @param offset - Offset of the text inside the document.
+   * @returns The diagnostics found in the text.
+   */
+  apply(text: string, offset: number): readonly Diagnostic[]
+}
+
+/**
+ * Word knowledge used by the spelling rule.
+ */
+export interface DictionaryPort {
+  /** False when no word list is loaded, which disables spelling checks. */
+  readonly enabled: boolean
+
+  /**
+   * Tests whether a word is spelled correctly.
+   *
+   * @param word - Lower-cased word to test.
+   * @returns True when the word is accepted.
+   */
+  isKnown(word: string): boolean
+
+  /**
+   * Proposes corrections for a rejected word.
+   *
+   * @param word - Lower-cased word to correct.
+   * @returns The suggested replacements, the best first.
+   */
+  suggest(word: string): readonly string[]
+}
+
+/**
+ * Vocabulary of the workspace, derived from the documents themselves.
+ */
+export interface DocumentSchema {
+  /** Every element name seen in the corpus, most frequent first. */
+  readonly elements: readonly string[]
+
+  /**
+   * Lists the elements observed inside a given parent.
+   *
+   * @param parent - Name of the parent element.
+   * @returns The child element names, most frequent first.
+   */
+  childrenOf(parent: string): readonly string[]
+
+  /**
+   * Lists the attributes observed on an element.
+   *
+   * @param element - Name of the element.
+   * @returns The attribute names, most frequent first.
+   */
+  attributesOf(element: string): readonly string[]
+
+  /**
+   * Lists the values observed for an attribute.
+   *
+   * @param element - Name of the element.
+   * @param attribute - Name of the attribute.
+   * @returns The values, most frequent first.
+   */
+  valuesOf(element: string, attribute: string): readonly string[]
+}
+
+/**
+ * Supplies the schema in use for a document.
+ */
+export interface SchemaProvider {
+  /**
+   * Reads the vocabulary applicable to a document.
+   *
+   * @param documentId - Document being edited.
+   * @returns The schema to complete against.
+   */
+  schemaFor(documentId: DocumentId): DocumentSchema
+}
+
+/**
+ * Read the model of the link graph, consumed by reference completion.
+ *
+ * Implemented by the link-viewer domain and bound in the container, so the
+ * editor never depends on that domain directly.
+ */
+export interface ReferenceIndexPort {
+  /**
+   * Lists the documents a reference may point at.
+   *
+   * @returns The known documents.
+   */
+  documents(): readonly DocumentDescriptor[]
+
+  /**
+   * Lists the anchors declared inside a document.
+   *
+   * @param documentId - Document to inspect.
+   * @returns The `id` attribute values found in the document.
+   */
+  anchors(documentId: DocumentId): readonly string[]
+}
+
+/**
+ * Persistence boundary for documents.
+ */
+export interface DocumentRepository {
+  /**
+   * Loads a document by identifier.
+   *
+   * @param id - Identifier of the document.
+   * @returns The document, or `null` when it is unknown.
+   */
+  findById(id: DocumentId): Promise<EditorDocument | null>
+
+  /**
+   * Loads a document by path.
+   *
+   * @param path - Absolute path of the document.
+   * @returns The document, or `null` when the path holds no document.
+   */
+  findByPath(path: string): Promise<EditorDocument | null>
+
+  /**
+   * Stores the contents of a document.
+   *
+   * @param document - Document to persist.
+   * @returns The persisted document, marked clean.
+   */
+  save(document: EditorDocument): Promise<EditorDocument>
+
+  /**
+   * Lists the documents of a workspace root.
+   *
+   * @param root - Absolute path of the workspace root.
+   * @returns The descriptors of every XML document below the root.
+   */
+  list(root: string): Promise<readonly DocumentDescriptor[]>
+}
+
+/**
+ * Computes the outline shown by the tree view.
+ */
+export interface OutlineBuilder {
+  /**
+   * Builds the outline of a document.
+   *
+   * @param tree - Parsed document.
+   * @returns The root outline nodes.
+   */
+  build(tree: XmlDocumentTree): readonly OutlineNode[]
+}
+
+/**
+ * Pairs opening and closing tags.
+ */
+export interface TagMatching {
+  /**
+   * Finds the tag pair surrounding a caret.
+   *
+   * @param tree - Parsed document.
+   * @param offset - Caret offset.
+   * @returns The matched pair, or `null` when the caret sits outside a tag.
+   */
+  match(tree: XmlDocumentTree, offset: number): TagMatch | null
+}

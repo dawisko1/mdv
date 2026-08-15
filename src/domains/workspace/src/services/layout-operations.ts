@@ -1,0 +1,204 @@
+import { uid } from '@xmled/common'
+import { isLeaf, type PanelLeaf, type PanelNode, type TabState } from '../model'
+
+/**
+ * Builds an empty panel.
+ *
+ * @param id - Identifier of the panel, generated when absent.
+ * @returns The empty panel.
+ */
+export function createPanel(id: string = uid('panel')): PanelLeaf {
+  return { kind: 'leaf', id, tabs: [], activeTabId: null }
+}
+
+/**
+ * Lists every panel of a layout, in display order.
+ *
+ * @param node - Layout to walk.
+ * @returns The panels holding tabs.
+ */
+export function panelsOf(node: PanelNode): PanelLeaf[] {
+  return isLeaf(node) ? [node] : node.children.flatMap(panelsOf)
+}
+
+/**
+ * Lists every open tab of a layout.
+ *
+ * @param node - Layout to walk.
+ * @returns The tabs, panel by panel.
+ */
+export function tabsOf(node: PanelNode): TabState[] {
+  return panelsOf(node).flatMap((panel) => [...panel.tabs])
+}
+
+/**
+ * Finds the panel a tab belongs to.
+ *
+ * @param node - Layout to search.
+ * @param tabId - Identifier of the tab.
+ * @returns The owning panel, or `null` when the tab is closed.
+ */
+export function panelOfTab(node: PanelNode, tabId: string): PanelLeaf | null {
+  return panelsOf(node).find((panel) => panel.tabs.some((tab) => tab.id === tabId)) ?? null
+}
+
+/**
+ * Finds a tab by the document it shows.
+ *
+ * @param node - Layout to search.
+ * @param documentId - Identifier of the document.
+ * @returns The tab, or `null` when the document is not open.
+ */
+export function tabOfDocument(node: PanelNode, documentId: string): TabState | null {
+  return tabsOf(node).find((tab) => tab.documentId === documentId) ?? null
+}
+
+/**
+ * Adds a tab to a panel and activates it.
+ *
+ * @param node - Layout to update.
+ * @param panelId - Panel receiving the tab.
+ * @param tab - Tab to add.
+ * @returns The updated layout.
+ */
+export function addTab(node: PanelNode, panelId: string, tab: TabState): PanelNode {
+  return mapPanels(node, (panel) =>
+    panel.id === panelId ? { ...panel, tabs: [...panel.tabs, tab], activeTabId: tab.id } : panel,
+  )
+}
+
+/**
+ * Activates a tab inside its panel.
+ *
+ * @param node - Layout to update.
+ * @param tabId - Tab to activate.
+ * @returns The updated layout.
+ */
+export function activateTab(node: PanelNode, tabId: string): PanelNode {
+  return mapPanels(node, (panel) =>
+    panel.tabs.some((tab) => tab.id === tabId) ? { ...panel, activeTabId: tabId } : panel,
+  )
+}
+
+/**
+ * Replaces some fields of a tab.
+ *
+ * @param node - Layout to update.
+ * @param tabId - Tab to patch.
+ * @param patch - Fields to replace.
+ * @returns The updated layout.
+ */
+export function updateTab(node: PanelNode, tabId: string, patch: Partial<TabState>): PanelNode {
+  return mapPanels(node, (panel) => ({
+    ...panel,
+    tabs: panel.tabs.map((tab) => (tab.id === tabId ? { ...tab, ...patch } : tab)),
+  }))
+}
+
+/**
+ * Closes a tab, dropping the panel when it becomes empty.
+ *
+ * @param node - Layout to update.
+ * @param tabId - Tab to close.
+ * @returns The updated layout.
+ */
+export function closeTab(node: PanelNode, tabId: string): PanelNode {
+  const withoutTab = mapPanels(node, (panel) => {
+    if (!panel.tabs.some((tab) => tab.id === tabId)) {
+      return panel
+    }
+    const tabs = panel.tabs.filter((tab) => tab.id !== tabId)
+    const active =
+      panel.activeTabId === tabId ? (tabs[tabs.length - 1]?.id ?? null) : panel.activeTabId
+    return { ...panel, tabs, activeTabId: active }
+  })
+  return prune(withoutTab)
+}
+
+/**
+ * Splits a panel in two, giving the new half no tabs.
+ *
+ * @param node - Layout to update.
+ * @param panelId - Panel to split.
+ * @param direction - Direction the halves are laid out in.
+ * @param newPanelId - Identifier of the created panel.
+ * @returns The updated layout.
+ */
+export function splitPanel(
+  node: PanelNode,
+  panelId: string,
+  direction: 'row' | 'column',
+  newPanelId: string = uid('panel'),
+): PanelNode {
+  if (isLeaf(node)) {
+    return node.id === panelId
+      ? {
+          kind: 'split',
+          id: uid('split'),
+          direction,
+          children: [node, createPanel(newPanelId)],
+          sizes: [0.5, 0.5],
+        }
+      : node
+  }
+  return {
+    ...node,
+    children: node.children.map((child) => splitPanel(child, panelId, direction, newPanelId)),
+  }
+}
+
+/**
+ * Replaces the relative sizes of a split.
+ *
+ * @param node - Layout to update.
+ * @param splitId - Split to resize.
+ * @param sizes - New relative sizes.
+ * @returns The updated layout.
+ */
+export function resizeSplit(node: PanelNode, splitId: string, sizes: readonly number[]): PanelNode {
+  if (isLeaf(node)) {
+    return node
+  }
+  const children = node.children.map((child) => resizeSplit(child, splitId, sizes))
+  return node.id === splitId ? { ...node, children, sizes } : { ...node, children }
+}
+
+/**
+ * Applies a transformation to every panel of a layout.
+ *
+ * @param node - Layout to walk.
+ * @param transform - Transformation applied to each panel.
+ * @returns The rebuilt layout.
+ */
+export function mapPanels(node: PanelNode, transform: (panel: PanelLeaf) => PanelLeaf): PanelNode {
+  return isLeaf(node)
+    ? transform(node)
+    : { ...node, children: node.children.map((child) => mapPanels(child, transform)) }
+}
+
+/**
+ * Removes empty panels and collapses splits left with a single child.
+ *
+ * @param node - Layout to simplify.
+ * @returns The simplified layout, never empty.
+ */
+export function prune(node: PanelNode): PanelNode {
+  if (isLeaf(node)) {
+    return node
+  }
+  const children = node.children
+    .map(prune)
+    .filter((child) => !isLeaf(child) || child.tabs.length > 0)
+  if (children.length === 0) {
+    return createPanel()
+  }
+  if (children.length === 1) {
+    return children[0] as PanelNode
+  }
+  return { ...node, children, sizes: evenSizes(children.length) }
+}
+
+/** Distributes the available space evenly between children. */
+function evenSizes(count: number): number[] {
+  return new Array<number>(count).fill(1 / count)
+}

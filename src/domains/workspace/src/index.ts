@@ -1,0 +1,21 @@
+/**
+ * Workspace domain.
+ *
+ * Owns what the user sees around the text: the file tree, the tabs, the split
+ * panels, the command palette, the preferences, and the return point that
+ * brings the application back where it was left.
+ *
+ * @packageDocumentation
+ */
+export * from './model'
+export * from './contracts'
+export * from './tokens'
+export * from './facade/workspace-facade'
+export * from './provider'
+
+export * from './services/layout-operations'
+export { WorkspaceStore } from './services/workspace-store'
+export { CommandRegistry } from './services/command-registry'
+export { PreferenceService } from './services/preference-service'
+export { SessionService } from './services/session-service'
+export { FileTreeService } from './services/file-tree-service'

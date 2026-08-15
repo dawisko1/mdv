@@ -1,0 +1,29 @@
+{
+  "name": "@xmled/storybook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workshop for the higher level workbench components",
+  "scripts": {
+    "dev": "storybook dev -p 6006",
+    "build": "storybook build -o ../../../dist/builds/storybook/0.1.0",
+    "lint": "eslint stories .storybook",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xmled/editor": "*",
+    "@xmled/ioc": "*",
+    "@xmled/link-viewer": "*",
+    "@xmled/ui": "*",
+    "@xmled/workbench": "*",
+    "@xmled/workspace": "*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@storybook/addon-essentials": "^8.3.5",
+    "@storybook/react": "^8.3.5",
+    "@storybook/react-vite": "^8.3.5",
+    "storybook": "^8.3.5",
+    "vite": "^5.4.10"
+  }
+}

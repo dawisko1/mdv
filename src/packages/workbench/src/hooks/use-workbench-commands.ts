@@ -1,0 +1,49 @@
+import { useEffect } from 'react'
+import { LinkTokens } from '@xmled/link-viewer'
+import { WorkspaceTokens, type Command } from '@xmled/workspace'
+import { useOptionalService, useService } from '../container/container-context'
+import { workbenchCommands } from '@xmled/workbench'
+
+/**
+ * Registers the workbench commands and binds their key chords.
+ *
+ * @returns Nothing; the effect lives for as long as the workbench is mounted.
+ */
+export function useWorkbenchCommands(): void {
+  const workspace = useService(WorkspaceTokens.Facade)
+  const links = useOptionalService(LinkTokens.Facade)
+
+  useEffect(() => {
+    const commands = workbenchCommands(workspace, links)
+    const unregister = workspace.registerCommands(commands)
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const command = commands.find((candidate) => matches(candidate, event))
+      if (command) {
+        event.preventDefault()
+        void command.run()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      unregister()
+    }
+  }, [workspace, links])
+}
+
+/** Tests a keyboard event against the chord of a command. */
+function matches(command: Command, event: KeyboardEvent): boolean {
+  if (!command.keybinding) {
+    return false
+  }
+  const parts = command.keybinding.split('-')
+  const key = parts[parts.length - 1]?.toLowerCase() ?? ''
+  return (
+    event.key.toLowerCase() === key &&
+    parts.includes('Ctrl') === (event.ctrlKey || event.metaKey) &&
+    parts.includes('Shift') === event.shiftKey &&
+    parts.includes('Alt') === event.altKey
+  )
+}

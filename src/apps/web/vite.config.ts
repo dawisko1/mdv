@@ -1,0 +1,30 @@
+import { resolve } from 'node:path'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+const repoRoot = resolve(__dirname, '../../..')
+
+/**
+ * The browser host resolves the workspace packages from source, exactly as the
+ * desktop host does, so both compile the same code.
+ */
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@xmled/ui/styles.css': resolve(repoRoot, 'src/packages/ui/src/styles/tokens.css'),
+      '@xmled/common': resolve(repoRoot, 'src/packages/common/src/index.ts'),
+      '@xmled/ioc': resolve(repoRoot, 'src/packages/ioc/src/index.ts'),
+      '@xmled/ui': resolve(repoRoot, 'src/packages/ui/src/index.ts'),
+      '@xmled/sdk': resolve(repoRoot, 'src/packages/sdk/src/index.ts'),
+      '@xmled/workbench': resolve(repoRoot, 'src/packages/workbench/src/index.ts'),
+      '@xmled/editor': resolve(repoRoot, 'src/domains/editor/src/index.ts'),
+      '@xmled/link-viewer': resolve(repoRoot, 'src/domains/link-viewer/src/index.ts'),
+      '@xmled/workspace': resolve(repoRoot, 'src/domains/workspace/src/index.ts'),
+      '@xmled/app-config': resolve(repoRoot, 'src/config/src/index.ts'),
+    },
+  },
+  css: { modules: { localsConvention: 'camelCaseOnly' } },
+  build: { outDir: resolve(repoRoot, 'dist/builds/web/0.1.0'), emptyOutDir: true },
+  server: { port: 5173 },
+})

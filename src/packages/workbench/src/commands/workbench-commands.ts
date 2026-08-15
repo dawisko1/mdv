@@ -1,0 +1,132 @@
+import type { Command, WorkspaceFacade } from '@xmled/workspace'
+import type { LinkFacade } from '@xmled/link-viewer'
+
+/**
+ * Builds the commands of the workbench.
+ *
+ * Commands are the only description of what the application can do: the
+ * palette lists them, the keyboard triggers them, and the toolbars call the
+ * same facade methods they wrap.
+ *
+ * @param workspace - Facade every command acts on.
+ * @param links - Link facade, absent when the graph is not installed.
+ * @returns The commands to register.
+ */
+export function workbenchCommands(
+  workspace: WorkspaceFacade,
+  links: LinkFacade | null,
+): readonly Command[] {
+  const withActiveTab = (action: (documentId: string, tabId: string) => void): (() => void) => {
+    return () => {
+      const tab = workspace.activeTab()
+      if (tab) {
+        action(tab.documentId, tab.id)
+      }
+    }
+  }
+
+  return [
+    {
+      id: 'palette.open',
+      title: 'Show all commands',
+      category: 'General',
+      keybinding: 'Ctrl-P',
+      run: () => workspace.setPaletteOpen(true),
+    },
+    {
+      id: 'file.save',
+      title: 'Save document',
+      category: 'File',
+      keybinding: 'Ctrl-S',
+      run: withActiveTab((documentId) => void workspace.save(documentId)),
+    },
+    {
+      id: 'file.saveAll',
+      title: 'Save all documents',
+      category: 'File',
+      keybinding: 'Ctrl-Shift-S',
+      run: () => void workspace.saveAll(),
+    },
+    {
+      id: 'file.refresh',
+      title: 'Refresh file tree',
+      category: 'File',
+      run: () => void workspace.refreshFiles(),
+    },
+    {
+      id: 'editor.format',
+      title: 'Format document',
+      category: 'Editor',
+      keybinding: 'Shift-Alt-F',
+      run: withActiveTab((documentId) => workspace.format(documentId)),
+    },
+    {
+      id: 'editor.toggleOutline',
+      title: 'Toggle document tree',
+      category: 'Editor',
+      keybinding: 'Ctrl-Shift-O',
+      run: withActiveTab((_documentId, tabId) => {
+        const tab = workspace.activeTab()
+        workspace.setTabMode(tabId, tab?.mode === 'outline' ? 'editor' : 'outline')
+      }),
+    },
+    {
+      id: 'tab.close',
+      title: 'Close tab',
+      category: 'Editor',
+      keybinding: 'Ctrl-W',
+      run: withActiveTab((_documentId, tabId) => workspace.closeTab(tabId)),
+    },
+    {
+      id: 'panel.splitRight',
+      title: 'Split panel right',
+      category: 'Panels',
+      keybinding: 'Ctrl-\\',
+      run: () => workspace.splitPanel('row'),
+    },
+    {
+      id: 'panel.splitDown',
+      title: 'Split panel down',
+      category: 'Panels',
+      keybinding: 'Ctrl-Shift-\\',
+      run: () => workspace.splitPanel('column'),
+    },
+    {
+      id: 'view.toggleFileTree',
+      title: 'Toggle file tree',
+      category: 'View',
+      keybinding: 'Ctrl-B',
+      run: () =>
+        void workspace.updatePreferences({
+          showFileTree: !workspace.state.preferences.showFileTree,
+        }),
+    },
+    {
+      id: 'view.toggleGraph',
+      title: 'Toggle document graph',
+      category: 'View',
+      keybinding: 'Ctrl-G',
+      run: () =>
+        void workspace.updatePreferences({ showGraph: !workspace.state.preferences.showGraph }),
+    },
+    {
+      id: 'view.toggleTheme',
+      title: 'Toggle dark mode',
+      category: 'View',
+      run: () =>
+        void workspace.updatePreferences({
+          theme: workspace.state.preferences.theme === 'dark' ? 'light' : 'dark',
+        }),
+    },
+    ...(links
+      ? [
+          {
+            id: 'links.reindex',
+            title: 'Rebuild document graph',
+            category: 'Links',
+            run: () => void links.indexWorkspace(workspace.state.root),
+          },
+        ]
+      : []),
+  ]
+}
