@@ -1,4 +1,4 @@
-import { defaultPreferences } from '@xmled/workspace'
+import { defaultPreferences } from '../model'
 import { initialWorkspaceState } from '@xmled/workspace'
 import { WorkspaceStore } from '@xmled/workspace'
 

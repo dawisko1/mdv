@@ -1,17 +1,9 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
-import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
-import { EditorServiceProvider } from '@xmled/editor'
-import { LinkTokens, LinkViewerServiceProvider } from '@xmled/link-viewer'
-import { WorkspaceServiceProvider, WorkspaceTokens } from '@xmled/workspace'
+import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
+import { createInMemoryRuntime } from '@xmled/fakes'
+import type { Container } from '@xmled/ioc'
+import { WorkspaceTokens } from '@xmled/workspace'
 import { ContainerProvider } from '@xmled/workbench'
-import {
-  FixedClock,
-  MemoryFileSystem,
-  MemoryPreferencesRepository,
-  MemorySessionRepository,
-  StubDocumentGateway,
-  workspaceFiles,
-} from '@xmled/testing'
 
 /**
  * Props of {@link StoryHost}.
@@ -21,15 +13,19 @@ export interface StoryHostProps {
   readonly theme?: 'light' | 'dark'
   /** Height of the frame the story renders in. */
   readonly height?: number
+  /** True to show the graph panel next to the editor. */
+  readonly showGraph?: boolean
   /** Story content. */
   readonly children: ReactNode
 }
 
 /**
- * Boots a container over in-memory bindings and publishes it to a story.
+ * Boots the real application container over in-memory boundaries.
  *
- * Stories exercise the real components against the real domains; only the
- * boundaries — disk, database, clock — are stubbed.
+ * Storybook runs in a browser, so it binds `@xmled/fakes` where the desktop
+ * binds SQLite and IPC. Everything above those bindings — the container, the
+ * providers, the domains, the workbench — is the code that ships, which is
+ * what makes a story worth looking at.
  *
  * @param props - Host props.
  * @returns The story, wrapped in a configured container.
@@ -37,30 +33,28 @@ export interface StoryHostProps {
 export function StoryHost({
   theme = 'dark',
   height = 640,
+  showGraph = true,
   children,
 }: StoryHostProps): ReactElement {
-  const [container, setContainer] = useState<ServiceContainer | null>(null)
+  const [container, setContainer] = useState<Container | null>(null)
 
   useEffect(() => {
+    let disposed = false
     void (async () => {
-      const files = new MemoryFileSystem({ ...workspaceFiles })
-      const built = new ServiceContainer()
-      built.value(CoreTokens.FileSystem, files)
-      built.value(CoreTokens.Clock, new FixedClock())
-      built.value(WorkspaceTokens.Documents, new StubDocumentGateway(files))
-      built.value(WorkspaceTokens.PreferencesRepository, new MemoryPreferencesRepository())
-      built.value(WorkspaceTokens.SessionRepository, new MemorySessionRepository())
-      await installProviders(built, [
-        new EditorServiceProvider({ workspaceRoot: '/w' }),
-        new LinkViewerServiceProvider(),
-        new WorkspaceServiceProvider({ workspaceRoot: '/w' }),
-      ])
-      await built.resolve(LinkTokens.Facade).indexWorkspace('/w')
-      await built.resolve(WorkspaceTokens.Facade).boot('/w')
-      await built.resolve(WorkspaceTokens.Facade).updatePreferences({ theme, showGraph: true })
-      setContainer(built)
+      const runtime = createInMemoryRuntime()
+      const built = await createApplicationContainer(runtime)
+      const workspace = built.resolve(WorkspaceTokens.Facade)
+      await workspace.boot(runtime.workspaceRoot)
+      await indexWorkspaceGraph(built, runtime.workspaceRoot)
+      await workspace.updatePreferences({ theme, showGraph })
+      if (!disposed) {
+        setContainer(built)
+      }
     })()
-  }, [theme])
+    return () => {
+      disposed = true
+    }
+  }, [theme, showGraph])
 
   if (!container) {
     return <p>Booting the workspace…</p>

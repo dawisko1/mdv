@@ -19,7 +19,11 @@ export default tseslint.config(
       '**/coverage/**',
       '**/storybook-static/**',
       'architecture/generated/**',
+      // Generated output is never linted: it is not ours to fix, and a change
+      // in a generator would otherwise break the build.
       'src/apps/api_docs/generated/**',
+      'src/apps/api/src/generated/**',
+      'src/apps/docs/public/**',
     ],
   },
   js.configs.recommended,
@@ -49,6 +53,26 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+    },
+  },
+  {
+    // The fakes run in a browser (Storybook, and a demo build of the web app).
+    // A Node import here once broke the Storybook bundle; see ADR 014.
+    files: ['src/packages/fakes/src/**/*.ts'],
+    ignores: ['src/packages/fakes/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', 'fs', 'path', 'crypto', 'os', 'child_process'],
+              message:
+                'The fakes must stay browser safe. Node-only doubles belong in tests/ instead.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

@@ -1,5 +1,5 @@
 /**
- * A small, well-formed document used across the suites.
+ * A small, well formed document.
  */
 export const guideDocument = `<guide id="guide">
   <title>Getting started</title>
@@ -30,7 +30,7 @@ export const notesDocument = `<notes id="notes">
 `
 
 /**
- * A document with the mistakes the language check is expected to catch.
+ * A document carrying the mistakes the language check is expected to catch.
  */
 export const proseDocument = `<note>
   <body>this sentence starts lower case and has a a repeated word.</body>
@@ -39,10 +39,18 @@ export const proseDocument = `<note>
 `
 
 /**
- * A workspace laid out on a disk, keyed by an absolute path.
+ * A workspace laid out on disk, keyed by absolute path.
+ *
+ * Every consumer of the fakes shares this corpus, so a story, a test and a
+ * demo all show the same documents.
  */
-export const workspaceFiles: Readonly<Record<string, string>> = {
+export const sampleWorkspace: Readonly<Record<string, string>> = {
   '/w/guide.xml': guideDocument,
   '/w/notes.xml': notesDocument,
   '/w/chapters/prose.xml': proseDocument,
 }
+
+/**
+ * Absolute path the sample workspace hangs below.
+ */
+export const sampleWorkspaceRoot = '/w'

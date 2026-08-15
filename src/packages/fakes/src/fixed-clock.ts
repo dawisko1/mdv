@@ -1,7 +1,7 @@
 import type { ClockPort } from '@xmled/common'
 
 /**
- * Clock returning a value the test controls.
+ * Clock returning a value the caller controls.
  */
 export class FixedClock implements ClockPort {
   /**

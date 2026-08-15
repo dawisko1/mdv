@@ -10,7 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@xmled/app-config": "*",
     "@xmled/editor": "*",
+    "@xmled/fakes": "*",
     "@xmled/ioc": "*",
     "@xmled/link-viewer": "*",
     "@xmled/ui": "*",

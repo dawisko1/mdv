@@ -4,8 +4,8 @@ import {
   MemoryFileSystem,
   MemoryPreferencesRepository,
   MemorySessionRepository,
-  StubDocumentGateway,
-  workspaceFiles,
+  MemoryDocumentGateway,
+  sampleWorkspace,
 } from '@xmled/testing'
 import { WorkspaceServiceProvider } from '../provider'
 import { WorkspaceTokens } from '../tokens'
@@ -15,14 +15,14 @@ import type { WorkspaceFacade } from '@xmled/workspace'
 interface Harness {
   readonly facade: WorkspaceFacade
   readonly sessions: MemorySessionRepository
-  readonly gateway: StubDocumentGateway
+  readonly gateway: MemoryDocumentGateway
 }
 
 async function harness(
   session: MemorySessionRepository = new MemorySessionRepository(),
 ): Promise<Harness> {
-  const files = new MemoryFileSystem({ ...workspaceFiles })
-  const gateway = new StubDocumentGateway(files)
+  const files = new MemoryFileSystem({ ...sampleWorkspace })
+  const gateway = new MemoryDocumentGateway(files)
   const container = new ServiceContainer()
   container.value(CoreTokens.FileSystem, files)
   container.value(CoreTokens.Clock, new FixedClock())

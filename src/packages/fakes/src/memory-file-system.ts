@@ -3,16 +3,20 @@ import type { FileEntry, FileSystemPort } from '@xmled/common'
 /**
  * File system held in a plain object, keyed by absolute path.
  *
- * Directories are implied by the paths of the files they contain, which keeps
- * fixtures to a single map literal.
+ * Directories are implied by the paths of the files they contain, so a whole
+ * workspace is one map literal.
  */
 export class MemoryFileSystem implements FileSystemPort {
+  private readonly files: Record<string, string>
+
   /**
    * Creates the file system.
    *
    * @param files - Initial contents, keyed by absolute path.
    */
-  public constructor(private readonly files: Record<string, string> = {}) {}
+  public constructor(files: Readonly<Record<string, string>> = {}) {
+    this.files = { ...files }
+  }
 
   /** {@inheritDoc @xmled/common#FileSystemPort.read} */
   public async read(path: string): Promise<string> {
@@ -52,7 +56,11 @@ export class MemoryFileSystem implements FileSystemPort {
     }))
   }
 
-  /** Lists the paths currently stored. */
+  /**
+   * Lists the paths currently stored.
+   *
+   * @returns Every absolute path held by the file system.
+   */
   public paths(): string[] {
     return Object.keys(this.files)
   }

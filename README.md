@@ -70,7 +70,7 @@ contracts and marked in each app's README.
 architecture/     ADRs, C4 diagrams, developer notes
 dist/builds/      per-app, per-version build output
 src/apps/         desktop, web, api, api_docs, docs, mobile, storybook
-src/packages/     common, ioc, ui, workbench, sdk, config (tooling presets)
+src/packages/     common, ioc, ui, workbench, sdk, fakes, config (tooling presets)
 src/domains/      editor, link-viewer, workspace, api
 src/database/     schema builder, migrations, entities, seeds
 src/config/       application settings and the IoC composition root
@@ -100,6 +100,9 @@ ioc/common  container, tokens, ports, helpers
 - **Providers** are the only files naming concrete classes.
 - **Ports** (`FileSystemPort`, `PreferencesRepository`, …) are implemented once
   per host: IPC on the desktop, HTTP in the browser, memory in tests.
+- **Fakes** (`@xmled/fakes`) implement every port in memory, so Storybook and
+  the suites run the real container with no disk and no database. Apps import
+  the fakes, never `tests/` (ADR 014).
 
 Read [ADR 002](architecture/ADRs/002-inversion-of-control-container.md) for the
 container, [ADR 003](architecture/ADRs/003-domain-layering.md) for the layering

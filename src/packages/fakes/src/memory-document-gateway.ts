@@ -1,5 +1,3 @@
-// noinspection TypeScriptRedundantGenericType
-
 import { documentIdFromPath, ok, type Result } from '@xmled/common'
 import type { DocumentGateway, OpenedDocument } from '@xmled/workspace'
 import type { MemoryFileSystem } from './memory-file-system'
@@ -7,10 +5,11 @@ import type { MemoryFileSystem } from './memory-file-system'
 /**
  * Document boundary backed by a {@link MemoryFileSystem}.
  *
- * Formatting is the identity, which keeps workspace tests free of any
- * dependency on the editor domain.
+ * Formatting is a trim rather than a real reformat, which keeps a consumer of
+ * this fake free of any dependency on the editing domain. Anything that needs
+ * genuine formatting should bind the real gateway instead.
  */
-export class StubDocumentGateway implements DocumentGateway {
+export class MemoryDocumentGateway implements DocumentGateway {
   /** Paths saved through the gateway, in call order. */
   public readonly saved: string[] = []
 

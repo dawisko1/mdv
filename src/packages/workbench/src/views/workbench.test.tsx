@@ -9,8 +9,8 @@ import {
   MemoryFileSystem,
   MemoryPreferencesRepository,
   MemorySessionRepository,
-  StubDocumentGateway,
-  workspaceFiles,
+  MemoryDocumentGateway,
+  sampleWorkspace,
 } from '@xmled/testing'
 import { ContainerProvider } from '@xmled/workbench'
 import { Workbench } from './workbench'
@@ -18,11 +18,11 @@ import { Workbench } from './workbench'
 async function bootedContainer(
   sessions = new MemorySessionRepository(),
 ): Promise<{ container: ServiceContainer; sessions: MemorySessionRepository }> {
-  const files = new MemoryFileSystem({ ...workspaceFiles })
+  const files = new MemoryFileSystem({ ...sampleWorkspace })
   const container = new ServiceContainer()
   container.value(CoreTokens.FileSystem, files)
   container.value(CoreTokens.Clock, new FixedClock())
-  container.value(WorkspaceTokens.Documents, new StubDocumentGateway(files))
+  container.value(WorkspaceTokens.Documents, new MemoryDocumentGateway(files))
   container.value(WorkspaceTokens.PreferencesRepository, new MemoryPreferencesRepository())
   container.value(WorkspaceTokens.SessionRepository, sessions)
   await installProviders(container, [

@@ -42,7 +42,10 @@ const config = {
           '@xmled/editor': resolve(repoRoot, 'src/domains/editor/src/index.ts'),
           '@xmled/link-viewer': resolve(repoRoot, 'src/domains/link-viewer/src/index.ts'),
           '@xmled/workspace': resolve(repoRoot, 'src/domains/workspace/src/index.ts'),
-          '@xmled/testing': resolve(repoRoot, 'tests/index.ts'),
+          '@xmled/app-config': resolve(repoRoot, 'src/config/src/index.ts'),
+          // Never alias @xmled/testing here: it reaches Node-only doubles and
+          // a browser bundle cannot resolve them. Stories use the fakes.
+          '@xmled/fakes': resolve(repoRoot, 'src/packages/fakes/src/index.ts'),
         },
       },
     }
