@@ -1,7 +1,8 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, session, shell } from 'electron'
-import { appConfig, desktopDatabaseConfig } from '@xmled/app-config'
+import { appConfig } from '@xmled/app-config'
+import { loadEnvironment } from '@xmled/app-config/environment'
 import { openStorage, type DesktopStorage } from './database'
 import { WorkspaceFileSystem } from './file-system'
 import { registerIpcHandlers } from './ipc'
@@ -89,9 +90,12 @@ async function resolveWorkspaceRoot(): Promise<string> {
 app.setName(appConfig.name)
 
 void app.whenReady().then(async () => {
+  // Configuration is read on access, so loading the files here is enough for
+  // every later read — including the ones inside openStorage.
+  loadEnvironment({ cwd: app.getAppPath() })
   applyContentSecurityPolicy(session.defaultSession, Boolean(process.env.ELECTRON_RENDERER_URL))
   workspaceRoot = await resolveWorkspaceRoot()
-  storage = await openStorage(app.getPath('userData'), desktopDatabaseConfig.file)
+  storage = await openStorage(app.getPath('userData'))
 
   registerIpcHandlers({
     files: new WorkspaceFileSystem(workspaceRoot),
@@ -119,5 +123,5 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
-  void storage?.connection.close()
+  void storage?.driver.close()
 })

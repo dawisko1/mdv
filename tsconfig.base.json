@@ -38,6 +38,7 @@
       "@xmled/api-domain": ["src/domains/api/src/index.ts"],
       "@xmled/database": ["src/database/src/index.ts"],
       "@xmled/app-config": ["src/config/src/index.ts"],
+      "@xmled/app-config/environment": ["src/config/src/environment-file.ts"],
       "@xmled/testing": ["tests/index.ts"]
     }
   },

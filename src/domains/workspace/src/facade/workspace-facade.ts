@@ -11,11 +11,7 @@ import {
 } from '@xmled/common'
 import type { Token } from '@xmled/ioc'
 import type { DocumentGateway, DocumentSaved } from '../contracts'
-import {
-  CapabilityNotMountedError,
-  type WorkspaceContext,
-  type WorkspaceModule,
-} from '../modules'
+import { CapabilityNotMountedError, type WorkspaceContext, type WorkspaceModule } from '../modules'
 import { DocumentOpener } from '../services/document-opener'
 import type {
   Command,

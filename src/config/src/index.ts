@@ -9,9 +9,12 @@
  * @packageDocumentation
  */
 export * from './env'
+export * from './define-config'
 export * from './app'
+export * from './api'
 export * from './editor'
 export * from './database'
+export * from './persistence'
 export * from './auth'
 export * from './cors'
 export * from './container'

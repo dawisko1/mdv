@@ -17,6 +17,7 @@
     "seed": "tsx src/cli.ts seed"
   },
   "dependencies": {
+    "@xmled/app-config": "*",
     "@xmled/common": "*",
     "@xmled/workspace": "*",
     "better-sqlite3": "^12.2.0",

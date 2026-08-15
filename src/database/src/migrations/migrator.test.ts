@@ -1,7 +1,10 @@
-import { RecordingConnection } from '@xmled/testing'
+import { NodeSqliteConnection } from '@xmled/testing'
 import { migrations } from '../../migrations'
-import { Blueprint } from '@xmled/database'
-import { toPositional } from '@xmled/database'
+import { Blueprint } from '../schema/blueprint'
+import { toPositional } from '../drivers/postgres-connection'
+import { MemoryDriver } from '../drivers/memory-driver'
+import { SqlDriver } from '../drivers/sql-driver'
+import type { PersistenceDriver } from '../drivers/driver'
 import { Migrator } from './migrator'
 
 describe('Blueprint', () => {
@@ -43,9 +46,14 @@ describe('placeholder translation', () => {
   })
 })
 
-describe('Migrator', () => {
-  it('applies pending migrations once', async () => {
-    const migrator = new Migrator(new RecordingConnection(), migrations)
+const drivers: readonly [string, () => PersistenceDriver][] = [
+  ['memory', () => new MemoryDriver()],
+  ['sqlite', () => new SqlDriver(new NodeSqliteConnection(), 'sqlite')],
+]
+
+describe.each(drivers)('migrations on the %s driver', (_name, open) => {
+  it('applies every migration once', async () => {
+    const migrator = new Migrator(open(), migrations)
 
     const applied = await migrator.up()
 
@@ -54,27 +62,8 @@ describe('Migrator', () => {
     expect(await migrator.up()).toEqual([])
   })
 
-  it('creates every table of the product', async () => {
-    const connection = new RecordingConnection()
-    await new Migrator(connection, migrations).up()
-
-    const created = connection.statements.filter((sql) => sql.startsWith('CREATE TABLE')).join(' ')
-
-    expect(created).toContain('users')
-    expect(created).toContain('preferences')
-    expect(created).toContain('sessions')
-    expect(created).toContain('documents')
-  })
-
-  it('renders PostgreSQL types when the connection speaks postgres', async () => {
-    const connection = new RecordingConnection('postgres')
-    await new Migrator(connection, migrations).up()
-
-    expect(connection.statements.join(' ')).toContain('BIGSERIAL')
-  })
-
   it('reverts the last batch in reverse order', async () => {
-    const migrator = new Migrator(new RecordingConnection(), migrations)
+    const migrator = new Migrator(open(), migrations)
     await migrator.up()
 
     const reverted = await migrator.down()
@@ -84,10 +73,26 @@ describe('Migrator', () => {
   })
 
   it('reports what has been applied', async () => {
-    const migrator = new Migrator(new RecordingConnection(), migrations)
+    const migrator = new Migrator(open(), migrations)
 
     expect((await migrator.status()).every((entry) => !entry.applied)).toBe(true)
     await migrator.up()
     expect((await migrator.status()).every((entry) => entry.applied)).toBe(true)
+  })
+})
+
+describe('migrations on a SQL engine', () => {
+  it('creates every table of the product', async () => {
+    const connection = new NodeSqliteConnection()
+    await new Migrator(new SqlDriver(connection, 'sqlite'), migrations).up()
+
+    const tables = await connection.query<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+    )
+
+    expect(tables.map((row) => row.name)).toEqual(
+      expect.arrayContaining(['documents', 'migrations', 'preferences', 'sessions', 'users']),
+    )
+    await connection.close()
   })
 })

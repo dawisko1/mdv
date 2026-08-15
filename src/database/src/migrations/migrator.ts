@@ -1,31 +1,32 @@
-import type { DatabaseConnection, Migration } from '../contracts'
-import { SchemaBuilder } from '../schema/schema-builder'
+import type { Migration } from '../contracts'
+import type { Collection, PersistenceDriver } from '../drivers/driver'
 
 const LEDGER = 'migrations'
 
 interface LedgerRow {
   readonly name: string
   readonly batch: number
+  readonly [field: string]: unknown
 }
 
 /**
  * Runs migrations and records what has already been applied.
+ *
+ * The runner works against a {@link PersistenceDriver}, so the ledger lives
+ * wherever the data does — a table on SQL, a list in memory — and a migration
+ * never sees a statement.
  */
 export class Migrator {
-  private readonly schema: SchemaBuilder
-
   /**
    * Creates the migrator.
    *
-   * @param connection - Connection the migrations run on.
+   * @param driver - Engine the migrations run against.
    * @param migrations - Migrations, in file name order.
    */
   public constructor(
-    private readonly connection: DatabaseConnection,
+    private readonly driver: PersistenceDriver,
     private readonly migrations: readonly Migration[],
-  ) {
-    this.schema = new SchemaBuilder(connection)
-  }
+  ) {}
 
   /**
    * Applies every migration that has not run yet.
@@ -34,19 +35,16 @@ export class Migrator {
    */
   public async up(): Promise<string[]> {
     await this.ensureLedger()
-    const applied = new Set((await this.applied()).map((row) => row.name))
+    const applied = new Set((await this.ledger().find()).map((row) => row.name))
     const pending = this.ordered().filter((migration) => !applied.has(migration.name))
     if (pending.length === 0) {
       return []
     }
     const batch = await this.nextBatch()
-    return this.connection.transaction(async () => {
+    return this.driver.transaction(async () => {
       for (const migration of pending) {
-        await migration.up(this.schema)
-        await this.connection.execute(`INSERT INTO ${LEDGER} (name, batch) VALUES (?, ?)`, [
-          migration.name,
-          batch,
-        ])
+        await migration.up(this.driver.schema)
+        await this.ledger().insert({ name: migration.name, batch })
       }
       return pending.map((migration) => migration.name)
     })
@@ -59,19 +57,21 @@ export class Migrator {
    */
   public async down(): Promise<string[]> {
     await this.ensureLedger()
-    const applied = await this.applied()
+    const applied = await this.ledger().find()
     const lastBatch = applied.at(-1)?.batch
     if (lastBatch === undefined) {
       return []
     }
-    const names = applied.filter((row) => row.batch === lastBatch).map((row) => row.name)
+    const names = applied
+      .filter((row) => Number(row.batch) === Number(lastBatch))
+      .map((row) => row.name)
     const reverted = this.ordered()
       .filter((migration) => names.includes(migration.name))
       .reverse()
-    return this.connection.transaction(async () => {
+    return this.driver.transaction(async () => {
       for (const migration of reverted) {
-        await migration.down(this.schema)
-        await this.connection.execute(`DELETE FROM ${LEDGER} WHERE name = ?`, [migration.name])
+        await migration.down(this.driver.schema)
+        await this.ledger().remove({ name: migration.name })
       }
       return reverted.map((migration) => migration.name)
     })
@@ -84,23 +84,24 @@ export class Migrator {
    */
   public async status(): Promise<{ readonly name: string; readonly applied: boolean }[]> {
     await this.ensureLedger()
-    const applied = new Set((await this.applied()).map((row) => row.name))
+    const applied = new Set((await this.ledger().find()).map((row) => row.name))
     return this.ordered().map((migration) => ({
       name: migration.name,
       applied: applied.has(migration.name),
     }))
   }
 
-  /** Reads the ledger, oldest first. */
-  private async applied(): Promise<LedgerRow[]> {
-    return this.connection.query<LedgerRow>(`SELECT name, batch FROM ${LEDGER} ORDER BY id ASC`)
+  /** Opens the ledger collection. */
+  private ledger(): Collection<LedgerRow> {
+    return this.driver.collection<LedgerRow>(LEDGER)
   }
 
   /** Computes the batch number of the next run. */
   private async nextBatch(): Promise<number> {
-    const rows = await this.connection.query<{ batch: number | null }>(
-      `SELECT MAX(batch) as batch FROM ${LEDGER}`,
-    )
+    const rows = await this.ledger().find({
+      orderBy: { field: 'batch', direction: 'desc' },
+      limit: 1,
+    })
     return Number(rows[0]?.batch ?? 0) + 1
   }
 
@@ -109,9 +110,9 @@ export class Migrator {
     return [...this.migrations].sort((left, right) => left.name.localeCompare(right.name))
   }
 
-  /** Creates the ledger table on first use. */
+  /** Creates the ledger on first use. */
   private async ensureLedger(): Promise<void> {
-    await this.schema.create(LEDGER, (table) => {
+    await this.driver.schema.create(LEDGER, (table) => {
       table.id()
       table.string('name').unique()
       table.integer('batch')

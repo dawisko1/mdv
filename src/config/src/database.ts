@@ -1,11 +1,14 @@
+import { defineConfig } from './define-config'
 import { env, envNumber } from './env'
 
 /**
  * Connection settings of the server database.
+ *
+ * @deprecated Prefer `serverPersistenceConfig`, which also names the driver
+ * (ADR 017). Kept because the compose file and the documentation still speak
+ * of these variables.
  */
 export interface ServerDatabaseConfig {
-  /** Driver the server talks to. */
-  readonly client: 'postgres'
   /** Host name of the server. */
   readonly host: string
   /** Port of the server. */
@@ -19,31 +22,12 @@ export interface ServerDatabaseConfig {
 }
 
 /**
- * Connection settings of the desktop database.
+ * Server database settings, read on access.
  */
-export interface DesktopDatabaseConfig {
-  /** Driver the desktop talks to. */
-  readonly client: 'sqlite'
-  /** File name, resolved against the user data directory. */
-  readonly file: string
-}
-
-/**
- * Server database settings.
- */
-export const serverDatabaseConfig: ServerDatabaseConfig = {
-  client: 'postgres',
-  host: env('DB_HOST', '127.0.0.1'),
-  port: envNumber('DB_PORT', 5432),
-  database: env('DB_NAME', 'xmled'),
-  user: env('DB_USER', 'xmled'),
-  password: env('DB_PASSWORD'),
-}
-
-/**
- * Desktop database settings.
- */
-export const desktopDatabaseConfig: DesktopDatabaseConfig = {
-  client: 'sqlite',
-  file: env('DESKTOP_DB_FILE', 'database.sqlite'),
-}
+export const serverDatabaseConfig: ServerDatabaseConfig = defineConfig<ServerDatabaseConfig>({
+  host: () => env('DB_HOST', '127.0.0.1'),
+  port: () => envNumber('DB_PORT', 5432),
+  database: () => env('DB_NAME', 'xmled'),
+  user: () => env('DB_USER', 'xmled'),
+  password: () => env('DB_PASSWORD'),
+})

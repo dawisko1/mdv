@@ -1,10 +1,11 @@
+import { defineConfig } from './define-config'
 import { envList } from './env'
 
 /**
  * Cross-origin settings of the API.
  */
 export interface CorsConfig {
-  /** Origins allowed calling the API. */
+  /** Origins allowed to call the API. */
   readonly origins: readonly string[]
   /** Methods allowed on those origins. */
   readonly methods: readonly string[]
@@ -15,11 +16,11 @@ export interface CorsConfig {
 }
 
 /**
- * Cross-origin settings, read from the environment.
+ * Cross-origin settings, read from the environment on access.
  */
-export const corsConfig: CorsConfig = {
-  origins: envList('API_CORS_ORIGINS', ['http://localhost:5173']),
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}
+export const corsConfig: CorsConfig = defineConfig<CorsConfig>({
+  origins: () => envList('API_CORS_ORIGINS', ['http://localhost:8080', 'http://localhost:5173']),
+  methods: () => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  credentials: () => true,
+  allowedHeaders: () => ['Content-Type', 'Authorization'],
+})

@@ -1,19 +1,19 @@
 import type { Account, AccountRepository, AccountRole, AccountWithSecret } from '@xmled/api-domain'
-import type { SqlAccountRepository } from '@xmled/database'
+import type { AccountRepository as StoredAccounts } from '@xmled/database'
 
 /**
- * Adapts the SQL account repository to the contract of the API domain.
+ * Adapts the stored account repository to the contract of the API domain.
  *
- * The database package knows rows, the domain knows accounts; this adapter is
- * the only place that knows both, which is what lets either side change alone.
+ * The database package knows records, the domain knows accounts; this adapter
+ * is the only place that knows both, so either side can change alone.
  */
-export class SqlAccountRepositoryAdapter implements AccountRepository {
+export class AccountRepositoryAdapter implements AccountRepository {
   /**
    * Creates the adapter.
    *
-   * @param accounts - SQL repository the calls are forwarded to.
+   * @param accounts - Stored repository the calls are forwarded to.
    */
-  public constructor(private readonly accounts: SqlAccountRepository) {}
+  public constructor(private readonly accounts: StoredAccounts) {}
 
   /** {@inheritDoc @xmled/api-domain#AccountRepository.findByEmail} */
   public async findByEmail(email: string): Promise<AccountWithSecret | null> {

@@ -15,5 +15,4 @@
  */
 export * from '@xmled/fakes'
 
-export * from './stubs/recording-connection'
 export * from './stubs/node-sqlite-connection'

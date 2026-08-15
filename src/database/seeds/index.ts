@@ -1,26 +1,27 @@
-import type { DatabaseConnection } from '@xmled/database'
+import type { PersistenceDriver } from '../src/drivers/driver'
 
 /**
- * Populates a fresh database with the rows a developer needs to start.
+ * Populates a fresh database with the records a developer needs to start.
  *
- * Seeds are idempotent: running them twice leaves the same rows behind.
+ * Seeds are idempotent: running them twice leaves the same records behind, and
+ * they work through the driver, so they run on any engine.
  */
 export interface Seeder {
   /** Diagnostic name of the seeder. */
   readonly name: string
 
   /**
-   * Inserts the rows.
+   * Inserts the records.
    *
-   * @param connection - Database to populate.
+   * @param driver - Engine to populate.
    */
-  run(connection: DatabaseConnection): Promise<void>
+  run(driver: PersistenceDriver): Promise<void>
 }
 
 /**
  * Creates the local development account.
  *
- * The hash is a placeholder: the API replaces it on the first password change, and
+ * The hash is a placeholder: the API replaces it on first password change, and
  * no secret is ever committed.
  */
 export class DevelopmentUserSeeder implements Seeder {
@@ -28,20 +29,20 @@ export class DevelopmentUserSeeder implements Seeder {
   public readonly name = 'development-user'
 
   /** {@inheritDoc Seeder.run} */
-  public async run(connection: DatabaseConnection): Promise<void> {
-    const existing = await connection.query<{ id: number }>(
-      'SELECT id FROM users WHERE email = ?',
-      ['dev@example.test'],
-    )
-    if (existing.length > 0) {
+  public async run(driver: PersistenceDriver): Promise<void> {
+    const users = driver.collection<{ email: string; [field: string]: unknown }>('users')
+    if (await users.findOne({ where: { email: 'dev@example.test' } })) {
       return
     }
     const now = Date.now()
-    await connection.execute(
-      `INSERT INTO users (email, name, password_hash, role, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      ['dev@example.test', 'Developer', 'set-on-first-login', 'owner', now, now],
-    )
+    await users.insert({
+      email: 'dev@example.test',
+      name: 'Developer',
+      password_hash: 'set-on-first-login',
+      role: 'owner',
+      created_at: now,
+      updated_at: now,
+    })
   }
 }
 

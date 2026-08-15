@@ -2,49 +2,60 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import {
   Migrator,
-  SqliteConnection,
-  SqlitePreferencesRepository,
-  SqliteSessionRepository,
+  StoredPreferencesRepository,
+  StoredSessionRepository,
   migrations,
-  type DatabaseConnection,
-  type SqliteDriver,
+  openDriver,
+  sqliteDriverFactory,
+  standardDriverRegistry,
+  type PersistenceDriver,
+  type SqliteDriver as SqliteEngine,
 } from '@xmled/database'
+import { desktopPersistenceConfig } from '@xmled/app-config'
 import type { PreferencesRepository, SessionRepository } from '@xmled/workspace'
+
+/**
+ * Drivers the desktop application can supply.
+ *
+ * The drivers themselves come from `@xmled/database`; the shell only overrides
+ * how the SQLite binding is obtained, because electron-vite marks the native
+ * module external and the packaged app must use the copy it ships rather than
+ * resolving one at runtime.
+ */
+const desktopDrivers = standardDriverRegistry({
+  sqlite: sqliteDriverFactory(async () => Database as unknown as SqliteEngine),
+})
 
 /**
  * Everything the main process keeps for local persistence.
  */
 export interface DesktopStorage {
-  /** Open connection, closed when the application quits. */
-  readonly connection: DatabaseConnection
-  /** Settings repository backed by the connection. */
+  /** Open driver, closed when the application quits. */
+  readonly driver: PersistenceDriver
+  /** Settings repository backed by the driver. */
   readonly preferences: PreferencesRepository
-  /** Return point repository backed by the connection. */
+  /** Return point repository backed by the driver. */
   readonly sessions: SessionRepository
 }
 
 /**
- * Opens the local database and brings its schema up to date.
+ * Opens local persistence and brings its schema up to date.
  *
  * Migrations run on every start: they are idempotent, and doing it here means
  * an upgraded application never meets an outdated schema.
  *
  * @param userDataDirectory - Directory Electron reserves for this application.
- * @param fileName - Name of the database file inside that directory.
- * @returns The connection and the repositories built on it.
+ * @returns The driver and the repositories built on it.
  */
-export async function openStorage(
-  userDataDirectory: string,
-  fileName: string,
-): Promise<DesktopStorage> {
-  const connection = new SqliteConnection(
-    Database as unknown as SqliteDriver,
-    join(userDataDirectory, fileName),
-  )
-  await new Migrator(connection, migrations).up()
+export async function openStorage(userDataDirectory: string): Promise<DesktopStorage> {
+  const driver = await openDriver(desktopDrivers, desktopPersistenceConfig.driver, {
+    ...desktopPersistenceConfig,
+    file: join(userDataDirectory, desktopPersistenceConfig.file),
+  })
+  await new Migrator(driver, migrations).up()
   return {
-    connection,
-    preferences: new SqlitePreferencesRepository(connection),
-    sessions: new SqliteSessionRepository(connection),
+    driver,
+    preferences: new StoredPreferencesRepository(driver),
+    sessions: new StoredSessionRepository(driver),
   }
 }

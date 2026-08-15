@@ -1,15 +1,14 @@
-import { Pool } from 'pg'
 import {
+  AccountRepository,
   Migrator,
-  PostgresConnection,
-  SqlAccountRepository,
   migrations,
-  type DatabaseConnection,
-  type PgPool,
+  openDriver,
+  standardDriverRegistry,
+  type PersistenceDriver,
 } from '@xmled/database'
-import { serverDatabaseConfig } from '@xmled/app-config'
-import type { AccountRepository } from '@xmled/api-domain'
-import { SqlAccountRepositoryAdapter } from './repositories/sql-account-repository-adapter'
+import { serverPersistenceConfig } from '@xmled/app-config'
+import type { AccountRepository as DomainAccounts } from '@xmled/api-domain'
+import { AccountRepositoryAdapter } from './repositories/account-repository-adapter'
 
 const RETRY_DELAY_MS = 1000
 
@@ -17,56 +16,53 @@ const RETRY_DELAY_MS = 1000
  * Everything the server keeps for persistence.
  */
 export interface ServerStorage {
-  /** Open connection, closed when the process stops. */
-  readonly connection: DatabaseConnection
+  /** Open driver, closed when the process stops. */
+  readonly driver: PersistenceDriver
   /** Account repository bound behind the domain contract. */
-  readonly accounts: AccountRepository
+  readonly accounts: DomainAccounts
 }
 
 /**
- * Opens the server database and brings its schema up to date.
+ * Opens the configured engine and brings its schema up to date.
  *
- * In a container stack the API usually starts before PostgreSQL is accepting
- * connections, so the first connection is retried rather than fatal.
+ * The drivers come from `@xmled/database`, which is where reusable
+ * infrastructure belongs; the server only names which one it wants, and it
+ * takes that from configuration (ADR 017).
  *
- * @param attempts - How many times to wait for the server before giving up.
- * @returns The connection and the repositories built on it.
+ * @param attempts - How many times to wait for the engine before giving up.
+ * @returns The driver and the repositories built on it.
  */
 export async function openStorage(attempts = 30): Promise<ServerStorage> {
-  const pool = new Pool({
-    host: serverDatabaseConfig.host,
-    port: serverDatabaseConfig.port,
-    database: serverDatabaseConfig.database,
-    user: serverDatabaseConfig.user,
-    password: serverDatabaseConfig.password,
-  }) as unknown as PgPool
+  const driver = await openDriver(
+    standardDriverRegistry(),
+    serverPersistenceConfig.driver,
+    serverPersistenceConfig,
+  )
+  await waitForEngine(driver, attempts)
+  await new Migrator(driver, migrations).up()
 
-  const connection = new PostgresConnection(pool)
-  await waitForServer(connection, attempts)
-  await new Migrator(connection, migrations).up()
-
-  return {
-    connection,
-    accounts: new SqlAccountRepositoryAdapter(new SqlAccountRepository(connection)),
-  }
+  return { driver, accounts: new AccountRepositoryAdapter(new AccountRepository(driver)) }
 }
 
 /**
- * Polls the database until it answers.
+ * Polls the engine until it answers.
  *
- * @param connection - Connection under test.
+ * In a container stack the API usually starts before the database accepts
+ * connections, so the first attempt is retried rather than fatal.
+ *
+ * @param driver - Driver under test.
  * @param attempts - How many times to try before giving up.
- * @throws Error when the server never answered.
+ * @throws Error when the engine never answered.
  */
-async function waitForServer(connection: DatabaseConnection, attempts: number): Promise<void> {
+async function waitForEngine(driver: PersistenceDriver, attempts: number): Promise<void> {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      await connection.query('SELECT 1')
+      await driver.collection('migrations').count()
       return
     } catch (failure) {
       if (attempt === attempts) {
         throw new Error(
-          `The database did not answer after ${attempts} attempts: ${
+          `The ${driver.name} engine did not answer after ${attempts} attempts: ${
             failure instanceof Error ? failure.message : String(failure)
           }`,
         )

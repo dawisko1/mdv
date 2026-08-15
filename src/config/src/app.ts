@@ -1,3 +1,4 @@
+import { defineConfig } from './define-config'
 import { env } from './env'
 
 /**
@@ -15,11 +16,11 @@ export interface AppConfig {
 }
 
 /**
- * Application settings, read once at start-up.
+ * Application settings, read from the environment on access.
  */
-export const appConfig: AppConfig = {
-  name: 'XMLED',
-  environment: (env('APP_ENV', 'local') as AppConfig['environment']) ?? 'local',
-  debug: env('NODE_ENV', 'development') !== 'production',
-  dataDirectory: 'xmled',
-}
+export const appConfig: AppConfig = defineConfig<AppConfig>({
+  name: () => 'XMLED',
+  environment: () => env('APP_ENV', 'local') as AppConfig['environment'],
+  debug: () => env('NODE_ENV', 'development') !== 'production',
+  dataDirectory: () => 'xmled',
+})

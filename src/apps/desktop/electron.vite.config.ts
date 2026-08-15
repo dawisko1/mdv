@@ -19,6 +19,7 @@ const alias = {
   '@xmled/link-viewer': resolve(repoRoot, 'src/domains/link-viewer/src/index.ts'),
   '@xmled/workspace': resolve(repoRoot, 'src/domains/workspace/src/index.ts'),
   '@xmled/database': resolve(repoRoot, 'src/database/src/index.ts'),
+  '@xmled/app-config/environment': resolve(repoRoot, 'src/config/src/environment-file.ts'),
   '@xmled/app-config': resolve(repoRoot, 'src/config/src/index.ts'),
 }
 

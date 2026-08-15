@@ -1,3 +1,4 @@
+import { defineConfig } from './define-config'
 import { env, envNumber } from './env'
 
 /**
@@ -17,12 +18,13 @@ export interface AuthConfig {
 }
 
 /**
- * Authentication settings. Secrets come from the environment only.
+ * Authentication settings, read on access. Secrets come from the environment
+ * only, and are never written into this file.
  */
-export const authConfig: AuthConfig = {
-  jwtSecret: env('AUTH_JWT_SECRET'),
-  accessTtl: envNumber('AUTH_JWT_TTL', 3600),
-  refreshTtl: envNumber('AUTH_REFRESH_TTL', 1_209_600),
-  pepper: env('AUTH_PASSWORD_PEPPER'),
-  minPasswordLength: 12,
-}
+export const authConfig: AuthConfig = defineConfig<AuthConfig>({
+  jwtSecret: () => env('AUTH_JWT_SECRET'),
+  accessTtl: () => envNumber('AUTH_JWT_TTL', 3600),
+  refreshTtl: () => envNumber('AUTH_REFRESH_TTL', 1_209_600),
+  pepper: () => env('AUTH_PASSWORD_PEPPER'),
+  minPasswordLength: () => 12,
+})

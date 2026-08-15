@@ -1,67 +1,41 @@
 import { resolve } from 'node:path'
 import { migrations } from '../migrations'
 import { seeders } from '../seeds'
-import type { DatabaseConnection } from './contracts'
+import { loadEnvironment } from '@xmled/app-config/environment'
+import { standardDriverRegistry } from './drivers/factories'
+import { openDriver, type PersistenceDriver } from './drivers/driver'
 import { Migrator } from './migrations/migrator'
-import { SqliteConnection, type SqliteDriver } from './drivers/sqlite-connection'
-import { PostgresConnection, type PgPool } from './drivers/postgres-connection'
 
 /**
  * Command line entry point of the database package.
  *
  * Usage: `npm run db:migrate`, `npm run db:rollback`, `npm run db:seed`.
- * `DB_CLIENT` selects the target: `sqlite` (default) or `postgres`.
+ * `DB_CLIENT` selects the engine: `postgres`, `sqlite` or `memory`.
  *
  * @returns A promise resolved once the command finished.
  */
 async function main(): Promise<void> {
+  loadEnvironment()
   const command = process.argv[2] ?? 'status'
-  const connection = await openConnection()
-  const migrator = new Migrator(connection, migrations)
+  const driver = await openDriver(standardDriverRegistry(), process.env.DB_CLIENT ?? 'sqlite', {
+    host: process.env.DB_HOST ?? '127.0.0.1',
+    port: Number(process.env.DB_PORT ?? 5432),
+    database: process.env.DB_NAME ?? 'xmled',
+    user: process.env.DB_USER ?? 'xmled',
+    password: process.env.DB_PASSWORD ?? '',
+    file: resolve(process.env.DB_FILE ?? 'src/database/database.sqlite'),
+  })
+  const migrator = new Migrator(driver, migrations)
 
   try {
-    await run(command, migrator, connection)
+    await run(command, migrator, driver)
   } finally {
-    await connection.close()
+    await driver.close()
   }
-}
-
-/**
- * Opens the connection named by the environment.
- *
- * The drivers are imported here, in the only entry point guaranteed to
- * run on a server, so neither native SQLite nor `pg` is pulled into a bundle.
- *
- * @returns The open connection.
- */
-async function openConnection(): Promise<DatabaseConnection> {
-  if (process.env.DB_CLIENT === 'postgres') {
-    const { Pool } = (await import('pg')) as unknown as { Pool: new (config: unknown) => PgPool }
-    return new PostgresConnection(
-      new Pool({
-        host: process.env.DB_HOST ?? '127.0.0.1',
-        port: Number(process.env.DB_PORT ?? 5432),
-        database: process.env.DB_NAME ?? 'xmled',
-        user: process.env.DB_USER ?? 'xmled',
-        password: process.env.DB_PASSWORD ?? '',
-      }),
-    )
-  }
-  const { default: Database } = (await import('better-sqlite3')) as unknown as {
-    default: SqliteDriver
-  }
-  return new SqliteConnection(
-    Database,
-    resolve(process.env.DESKTOP_DB_FILE ?? 'src/database/database.sqlite'),
-  )
 }
 
 /** Runs one command and prints its outcome. */
-async function run(
-  command: string,
-  migrator: Migrator,
-  connection: DatabaseConnection,
-): Promise<void> {
+async function run(command: string, migrator: Migrator, driver: PersistenceDriver): Promise<void> {
   switch (command) {
     case 'migrate':
       print('Applied', await migrator.up())
@@ -71,7 +45,7 @@ async function run(
       return
     case 'seed':
       for (const seeder of seeders) {
-        await seeder.run(connection)
+        await seeder.run(driver)
       }
       print(
         'Seeded',

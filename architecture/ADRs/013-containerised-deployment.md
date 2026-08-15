@@ -87,6 +87,12 @@ refuses to start rather than fall back to a default password.
   by parsing and review only. The first `docker compose up` on a machine with
   Docker is the real proof.
 
+**Amended by [ADR 017](017-persistence-driver-layer.md).** This decision left
+the API constructing a PostgreSQL pool directly, and left `DatabaseConnection`
+speaking SQL — so the portability claimed above was not real. The engine is now
+chosen by configuration from a driver registry, and `DB_CLIENT` in the compose
+file selects it.
+
 ## Metadata
 
 | Date       | Author    | Revision | Related                   |

@@ -63,7 +63,10 @@ export class CreateSessionsTable implements Migration {
 ```
 
 The operations are asynchronous because the same migration has to run against
-a network database; see ADR 013.
+a network database; see ADR 013. Since
+[ADR 017](017-persistence-driver-layer.md) the runner acts on a persistence
+driver rather than a SQL connection, so the ledger is a collection and a
+migration runs on any engine the host registers.
 
 ## Impact
 

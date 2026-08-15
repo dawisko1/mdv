@@ -99,6 +99,10 @@ ioc/common  container, tokens, ports, helpers
 
 - **Facades** are the only entry point into a domain.
 - **Repositories** hide storage; a domain never meets a row or a file handle.
+  Beneath them a **driver** hides the engine, so the chain is
+  `model → application → repository → records → driver → engine` and no
+  repository contains SQL (ADR 017). `DB_CLIENT` picks PostgreSQL, SQLite or
+  memory without a code change.
 - **Providers** are the only files naming concrete classes.
 - **Ports** (`FileSystemPort`, `PreferencesRepository`, …) are implemented once
   per host: IPC on the desktop, HTTP in the browser, memory in tests.
@@ -146,6 +150,8 @@ picture visually.
 - React components hold markup and hooks; logic that can move out, moves out.
 - Anything reusable and business-free belongs in `packages/common`.
 - `.env` holds secrets only; `src/config/*` reads them and nothing else does.
+  Configuration resolves on access and `.env` cascades — a file beside an app
+  overrides the one at the root, and the real environment beats both (ADR 018).
 
 ## Writing links
 
