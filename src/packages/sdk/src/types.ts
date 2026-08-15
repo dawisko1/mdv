@@ -60,4 +60,6 @@ export interface ApiErrorBody {
   readonly message: string
   /** Machine-readable identifier. */
   readonly code?: string
+  /** Trace the server recorded the failure under. */
+  readonly traceId?: string
 }

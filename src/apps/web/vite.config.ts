@@ -17,6 +17,8 @@ export default defineConfig({
       '@xmled/ioc': resolve(repoRoot, 'src/packages/ioc/src/index.ts'),
       '@xmled/ui': resolve(repoRoot, 'src/packages/ui/src/index.ts'),
       '@xmled/sdk': resolve(repoRoot, 'src/packages/sdk/src/index.ts'),
+      '@xmled/fakes': resolve(repoRoot, 'src/packages/fakes/src/index.ts'),
+      '@xmled/observability': resolve(repoRoot, 'src/packages/observability/src/index.ts'),
       '@xmled/workbench': resolve(repoRoot, 'src/packages/workbench/src/index.ts'),
       '@xmled/editor': resolve(repoRoot, 'src/domains/editor/src/index.ts'),
       '@xmled/link-viewer': resolve(repoRoot, 'src/domains/link-viewer/src/index.ts'),

@@ -1,0 +1,49 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xm-size-1);
+}
+
+.label {
+  color: var(--xm-text-muted);
+  font-size: var(--xm-text-sm);
+  letter-spacing: 0.02em;
+}
+
+.input {
+  height: 34px;
+  padding: 0 var(--xm-size-3);
+  border: 1px solid var(--xm-border);
+  border-radius: var(--xm-radius-sm);
+  background: var(--xm-bg-sunken);
+  color: var(--xm-text);
+  font: inherit;
+  font-size: var(--xm-text-md);
+  transition:
+    border-color var(--xm-transition),
+    background var(--xm-transition);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--xm-accent);
+  background: var(--xm-bg-raised);
+}
+
+.input:disabled {
+  opacity: 0.6;
+}
+
+.invalid {
+  border-color: var(--xm-danger);
+}
+
+.hint {
+  color: var(--xm-text-muted);
+  font-size: var(--xm-text-sm);
+}
+
+.error {
+  color: var(--xm-danger);
+  font-size: var(--xm-text-sm);
+}

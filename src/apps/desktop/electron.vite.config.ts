@@ -12,6 +12,8 @@ const repoRoot = resolve(__dirname, '../../..')
 const alias = {
   '@xmled/ui/styles.css': resolve(repoRoot, 'src/packages/ui/src/styles/tokens.css'),
   '@xmled/common': resolve(repoRoot, 'src/packages/common/src/index.ts'),
+  '@xmled/observability': resolve(repoRoot, 'src/packages/observability/src/index.ts'),
+  '@xmled/fakes': resolve(repoRoot, 'src/packages/fakes/src/index.ts'),
   '@xmled/ioc': resolve(repoRoot, 'src/packages/ioc/src/index.ts'),
   '@xmled/ui': resolve(repoRoot, 'src/packages/ui/src/index.ts'),
   '@xmled/workbench': resolve(repoRoot, 'src/packages/workbench/src/index.ts'),

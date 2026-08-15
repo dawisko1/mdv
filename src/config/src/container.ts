@@ -1,4 +1,10 @@
 import type { ClockPort, FileSystemPort, LoggerPort } from '@xmled/common'
+import {
+  ObservabilityServiceProvider,
+  ObservabilityTokens,
+  type LogDriver,
+  type TimeSource,
+} from '@xmled/observability'
 import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } from '@xmled/ioc'
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
 import { LinkTokens, LinkViewerServiceProvider } from '@xmled/link-viewer'
@@ -9,6 +15,7 @@ import {
   type SessionRepository,
 } from '@xmled/workspace'
 import { formatConfig } from './editor'
+import { observabilityConfig } from './observability'
 import { EditorDocumentGateway } from './adapters/editor-document-gateway'
 
 /**
@@ -28,8 +35,16 @@ export interface RuntimeBindings {
   readonly sessions: SessionRepository
   /** Wall clock, defaulted to the system clock. */
   readonly clock?: ClockPort
-  /** Logger, defaulted to the console. */
-  readonly logger?: LoggerPort
+  /**
+   * Where observability records go. A host binds the driver its platform can
+   * support — a console in a browser, JSON on a server, memory in a test — and
+   * nothing above it knows the difference.
+   */
+  readonly logDriver?: LogDriver
+  /** Clocks used for durations, defaulted to the platform's best. */
+  readonly time?: TimeSource
+  /** Scope of the root logger, usually the name of the host. */
+  readonly scope?: string
   /** True to install the link viewer domain, on by default. */
   readonly withLinkViewer?: boolean
 }
@@ -54,9 +69,11 @@ export async function createApplicationContainer(
 function registerCoreBindings(container: ServiceContainer, runtime: RuntimeBindings): void {
   container.value(CoreTokens.FileSystem, runtime.fileSystem)
   container.value(CoreTokens.Clock, runtime.clock ?? { now: () => Date.now() })
-  container.value(CoreTokens.Logger, runtime.logger ?? consoleLogger())
   container.value(WorkspaceTokens.PreferencesRepository, runtime.preferences)
   container.value(WorkspaceTokens.SessionRepository, runtime.sessions)
+  // The narrow logging port older consumers depend on is the same instrument,
+  // so there is one place records come from whichever contract is resolved.
+  container.singleton<LoggerPort>(CoreTokens.Logger, (c) => c.resolve(ObservabilityTokens.Logger))
 }
 
 /** Binds the adapters that join two domains without coupling them. */
@@ -70,6 +87,12 @@ function registerBridges(container: ServiceContainer): void {
 /** Lists the providers to install, in registration order. */
 function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
   const providers: ServiceProvider[] = [
+    new ObservabilityServiceProvider({
+      severity: observabilityConfig.severity,
+      scope: runtime.scope ?? 'xmled',
+      ...(runtime.logDriver ? { driver: runtime.logDriver } : {}),
+      ...(runtime.time ? { time: runtime.time } : {}),
+    }),
     new EditorServiceProvider({
       workspaceRoot: runtime.workspaceRoot,
       formatOptions: formatConfig,
@@ -94,14 +117,5 @@ export async function indexWorkspaceGraph(
 ): Promise<void> {
   if (container.has(LinkTokens.Facade)) {
     await container.resolve(LinkTokens.Facade).indexWorkspace(root)
-  }
-}
-
-/** Builds the default logger. */
-function consoleLogger(): LoggerPort {
-  return {
-    debug: () => undefined,
-    info: (message, context) => console.warn(`[info] ${message}`, context ?? ''),
-    error: (message, context) => console.error(`[error] ${message}`, context ?? ''),
   }
 }

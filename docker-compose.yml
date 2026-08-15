@@ -34,6 +34,8 @@ services:
     environment:
       NODE_ENV: production
       APP_ENV: ${APP_ENV:-production}
+      LOG_SEVERITY: ${LOG_SEVERITY:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
       API_HOST: 0.0.0.0
       API_PORT: 4000
       API_CORS_ORIGINS: ${API_CORS_ORIGINS:-http://localhost:8080}

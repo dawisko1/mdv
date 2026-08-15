@@ -15,6 +15,7 @@
     "@xmled/app-config": "*",
     "@xmled/common": "*",
     "@xmled/ioc": "*",
+    "@xmled/observability": "*",
     "@xmled/sdk": "*",
     "@xmled/ui": "*",
     "@xmled/workbench": "*",

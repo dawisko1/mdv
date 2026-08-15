@@ -50,6 +50,15 @@ export class XmledClient {
   }
 
   /**
+   * Reads the health of the server.
+   *
+   * @returns What the server reports about itself.
+   */
+  public health(): Promise<{ status: string; engine?: string; database?: string }> {
+    return this.http.get('/health')
+  }
+
+  /**
    * Lists the documents of the signed-in account.
    *
    * @returns Every document, contents included.

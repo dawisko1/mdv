@@ -32,6 +32,7 @@
       "@xmled/workbench": ["src/packages/workbench/src/index.ts"],
       "@xmled/sdk": ["src/packages/sdk/src/index.ts"],
       "@xmled/fakes": ["src/packages/fakes/src/index.ts"],
+      "@xmled/observability": ["src/packages/observability/src/index.ts"],
       "@xmled/editor": ["src/domains/editor/src/index.ts"],
       "@xmled/link-viewer": ["src/domains/link-viewer/src/index.ts"],
       "@xmled/workspace": ["src/domains/workspace/src/index.ts"],

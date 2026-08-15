@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@xmled/common": "*",
+    "@xmled/observability": "*",
     "@xmled/workspace": "*"
   }
 }

@@ -62,6 +62,8 @@ The workbench is then on <http://localhost:8080> and the API on
 | Return point across restarts     | `domains/workspace` `SessionService` + SQLite                          |
 | Preferences                      | `domains/workspace` `PreferenceService` + SQLite                       |
 | Desktop shell                    | `apps/desktop` — main, preload, renderer                               |
+| Sign in / register (web)         | `apps/web/src/screens` — real screens, not an HTML stub                |
+| Structured logs, traces, timing  | `packages/observability` — `log` · `unsafe` · `measure`                |
 
 Phase 2 (API, auth, SDK, web) and phase 3 (mobile) are scaffolded with real
 contracts and marked in each app's README.
@@ -72,7 +74,7 @@ contracts and marked in each app's README.
 architecture/     ADRs, C4 diagrams, developer notes
 dist/builds/      per-app, per-version build output
 src/apps/         desktop, web, api, api_docs, docs, mobile, storybook
-src/packages/     common, ioc, ui, workbench, sdk, fakes, config (tooling presets)
+src/packages/     common, ioc, ui, workbench, sdk, fakes, observability, config
 src/domains/      editor, link-viewer, workspace, api
 src/database/     schema builder, migrations, entities, seeds
 src/config/       application settings and the IoC composition root
@@ -112,6 +114,10 @@ ioc/common  container, tokens, ports, helpers
 - **Capability modules** extend a domain that has outgrown its facade: the
   workspace mounts `placement` and `sync` at boot and consumers resolve them by
   token, so features arrive as folders rather than as methods (ADR 015).
+- **Observability** is one instrument — `log`, `unsafe`, `measure` — resolved
+  from the container and written through a driver, so no package knows whether
+  records end up in a console, in JSON or in memory (ADR 019). `LOG_SEVERITY`
+  sets the threshold.
 
 Input libraries stop at the edge. Dragging a file onto a panel is translated by
 `workbench/src/dnd` into a `Placement` — a panel, or a panel and one of its
@@ -141,6 +147,7 @@ picture visually.
 | `npm run db:rollback` | revert the last batch                                |
 | `docker compose up`   | PostgreSQL + API + web as one stack                  |
 | `npm run build`       | per-app builds into `dist/builds/<app>/<version>/`   |
+| `LOG_SEVERITY=debug`  | verbosity of every host: error, warning, info, debug |
 
 ## Conventions
 

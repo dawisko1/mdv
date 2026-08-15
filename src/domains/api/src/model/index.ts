@@ -61,6 +61,42 @@ export class InvalidCredentialsError extends Error {
 }
 
 /**
+ * Raised when a request carries no usable identity.
+ *
+ * Distinct from {@link InvalidCredentialsError}, which answers "these
+ * credentials are wrong"; this one answers "you have not presented any". Both
+ * are refusals the boundary must report as 401 rather than losing them in a
+ * generic failure.
+ */
+export class UnauthenticatedError extends Error {
+  /**
+   * Creates the error.
+   *
+   * @param reason - Why the identity was rejected, for the log rather than the
+   * client.
+   */
+  public constructor(public readonly reason: string = 'No valid credentials were presented') {
+    super('Authentication is required')
+    this.name = 'UnauthenticatedError'
+  }
+}
+
+/**
+ * Raised when an authenticated account may not do what it asked.
+ */
+export class ForbiddenError extends Error {
+  /**
+   * Creates the error.
+   *
+   * @param message - What was refused.
+   */
+  public constructor(message = 'That action is not allowed for this account') {
+    super(message)
+    this.name = 'ForbiddenError'
+  }
+}
+
+/**
  * Raised when a registration is refused.
  */
 export class RegistrationError extends Error {

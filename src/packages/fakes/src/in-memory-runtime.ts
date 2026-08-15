@@ -1,4 +1,5 @@
 import type { ClockPort, FileSystemPort, LoggerPort } from '@xmled/common'
+import { FixedTimeSource, MemoryLogDriver } from '@xmled/observability'
 import type { PreferencesRepository, Preferences, SessionRepository } from '@xmled/workspace'
 import { FixedClock } from './fixed-clock'
 import { MemoryFileSystem } from './memory-file-system'
@@ -26,6 +27,10 @@ export interface InMemoryRuntime {
   readonly clock: ClockPort
   /** Logger that keeps its lines. */
   readonly logger: LoggerPort
+  /** Observability driver that keeps records instead of printing them. */
+  readonly logDriver: MemoryLogDriver
+  /** Clocks a test controls. */
+  readonly time: FixedTimeSource
   /** The file system, typed concretely so a caller can inspect it. */
   readonly files: MemoryFileSystem
 }
@@ -64,5 +69,7 @@ export function createInMemoryRuntime(options: InMemoryRuntimeOptions = {}): InM
     sessions: new MemorySessionRepository(),
     clock: new FixedClock(),
     logger: new MemoryLogger(),
+    logDriver: new MemoryLogDriver(),
+    time: new FixedTimeSource(),
   }
 }
