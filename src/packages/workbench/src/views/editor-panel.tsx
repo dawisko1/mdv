@@ -3,6 +3,8 @@ import { WorkspaceTokens, isDirty, type PanelLeaf } from '@xmled/workspace'
 import { EmptyState, IconButton, Surface, TabBar } from '@xmled/ui'
 import { useService } from '@xmled/workbench'
 import { useWorkspaceState } from '@xmled/workbench'
+import { DropIndicator } from '@xmled/workbench'
+import { useDocumentDrop } from '@xmled/workbench'
 import { EditorSurface } from './editor-surface'
 import { OutlineView } from './outline-view'
 import styles from './editor-panel.module.css'
@@ -26,13 +28,17 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
   const state = useWorkspaceState()
   const active = panel.tabs.find((tab) => tab.id === panel.activeTabId) ?? null
   const focused = state.activePanelId === panel.id
+  const { dropProps, preview } = useDocumentDrop(panel.id)
 
   return (
     <Surface
       className={`${styles.panel} ${focused ? styles.focused : ''}`}
       onFocusCapture={() => workspace.focusPanel(panel.id)}
       onMouseDown={() => workspace.focusPanel(panel.id)}
+      data-panel-id={panel.id}
+      {...dropProps}
     >
+      <DropIndicator placement={preview} />
       <TabBar
         items={panel.tabs.map((tab) => ({
           id: tab.id,

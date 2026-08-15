@@ -2,13 +2,21 @@
 
 import {
   debounce,
+  Emitter,
   uid,
   type Debounced,
   type Disposer,
   type Observable,
   type Result,
 } from '@xmled/common'
-import type { DocumentGateway } from '../contracts'
+import type { Token } from '@xmled/ioc'
+import type { DocumentGateway, DocumentSaved } from '../contracts'
+import {
+  CapabilityNotMountedError,
+  type WorkspaceContext,
+  type WorkspaceModule,
+} from '../modules'
+import { DocumentOpener } from '../services/document-opener'
 import type {
   Command,
   FileNode,
@@ -39,6 +47,12 @@ const SESSION_DEBOUNCE_MS = 500
 export class WorkspaceFacade {
   private readonly scheduleSessionSave: Debounced<[]>
 
+  private readonly opener: DocumentOpener
+
+  private readonly savedDocuments = new Emitter<DocumentSaved>()
+
+  private readonly capabilities = new Map<Token<unknown>, unknown>()
+
   /**
    * Creates the facade.
    *
@@ -60,6 +74,54 @@ export class WorkspaceFacade {
     this.scheduleSessionSave = debounce(() => {
       void this.sessions.persist(this.store.snapshot)
     }, SESSION_DEBOUNCE_MS)
+    this.opener = new DocumentOpener(store, documents)
+  }
+
+  /**
+   * Mounts a capability into the workspace.
+   *
+   * The domain is broad enough that carrying every feature as a method would
+   * turn this class into a god object, so features arrive as modules and are
+   * resolved by token at runtime (ADR 015).
+   *
+   * @param module - Module contributing the capability.
+   */
+  public mount<T>(module: WorkspaceModule<T>): void {
+    this.capabilities.set(module.capability, module.create(this.moduleContext()))
+  }
+
+  /**
+   * Resolves a mounted capability.
+   *
+   * @param capability - Token the module published.
+   * @returns The capability implementation.
+   * @throws CapabilityNotMountedError when no module provides it.
+   */
+  public capability<T>(capability: Token<T>): T {
+    if (!this.capabilities.has(capability)) {
+      throw new CapabilityNotMountedError(capability)
+    }
+    return this.capabilities.get(capability) as T
+  }
+
+  /**
+   * Tests whether a capability is available.
+   *
+   * @param capability - Token to look for.
+   * @returns True when a module provides it.
+   */
+  public hasCapability(capability: Token<unknown>): boolean {
+    return this.capabilities.has(capability)
+  }
+
+  /** Builds the internals handed to every module. */
+  private moduleContext(): WorkspaceContext {
+    return {
+      store: this.store,
+      opener: this.opener,
+      saved: this.savedDocuments,
+      touched: () => this.scheduleSessionSave(),
+    }
   }
 
   /** Current workbench state. */
@@ -96,28 +158,11 @@ export class WorkspaceFacade {
    * @returns The opened tab, or `null` when the path holds no document.
    */
   public async openPath(path: string, panelId?: string): Promise<TabState | null> {
-    const existing = layout.tabsOf(this.state.layout).find((tab) => tab.path === path)
-    if (existing) {
-      this.activateTab(existing.id)
-      return existing
-    }
-    const document = await this.documents.open(path)
-    if (!document) {
+    const tab = await this.opener.open(path, panelId ?? this.state.activePanelId, true)
+    if (!tab) {
       return null
     }
-    const tab: TabState = {
-      id: uid('tab'),
-      documentId: document.id,
-      path: document.path,
-      title: document.title,
-      mode: 'editor',
-    }
-    this.store.setBuffer(document.id, {
-      content: document.content,
-      savedContent: document.content,
-      caret: 0,
-    })
-    this.store.setLayout(layout.addTab(this.state.layout, panelId ?? this.state.activePanelId, tab))
+    this.activateTab(tab.id)
     this.scheduleSessionSave()
     return tab
   }
@@ -248,6 +293,17 @@ export class WorkspaceFacade {
       : buffer.content
     await this.documents.save({ id: documentId, path: tab.path, title: tab.title, content })
     this.store.setBuffer(documentId, { ...buffer, content, savedContent: content })
+    this.savedDocuments.emit({ documentId, path: tab.path, content })
+  }
+
+  /**
+   * Fires each time a document is written to storage.
+   *
+   * Modules listen to this to reconcile the views of a document; consumers
+   * outside the domain should watch {@link WorkspaceFacade.changes} instead.
+   */
+  public get saved(): Observable<DocumentSaved> {
+    return this.savedDocuments
   }
 
   /**

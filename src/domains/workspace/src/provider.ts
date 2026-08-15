@@ -1,4 +1,5 @@
 import { CoreTokens, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import { placementModule, syncModule, type WorkspaceModule } from './modules'
 import { defaultPreferences, type Preferences } from './model'
 import { WorkspaceTokens } from './tokens'
 import { initialWorkspaceState, WorkspaceFacade } from './facade/workspace-facade'
@@ -16,6 +17,8 @@ export interface WorkspaceProviderOptions {
   readonly workspaceRoot: string
   /** Settings used before the stored ones are read. */
   readonly preferences?: Preferences
+  /** Capabilities to mount, {@link defaultWorkspaceModules} by default. */
+  readonly modules?: readonly WorkspaceModule<unknown>[]
 }
 
 /**
@@ -64,17 +67,30 @@ export class WorkspaceServiceProvider implements ServiceProvider {
           c.resolve(CoreTokens.Clock),
         ),
     )
-    container.singleton(
-      WorkspaceTokens.Facade,
-      (c) =>
-        new WorkspaceFacade(
-          c.resolve(WorkspaceTokens.Store),
-          c.resolve(WorkspaceTokens.Documents),
-          c.resolve(WorkspaceTokens.Sessions),
-          c.resolve(WorkspaceTokens.Preferences),
-          c.resolve(WorkspaceTokens.Commands),
-          c.resolve(WorkspaceTokens.FileTree),
-        ),
-    )
+    container.singleton(WorkspaceTokens.Facade, (c) => {
+      const facade = new WorkspaceFacade(
+        c.resolve(WorkspaceTokens.Store),
+        c.resolve(WorkspaceTokens.Documents),
+        c.resolve(WorkspaceTokens.Sessions),
+        c.resolve(WorkspaceTokens.Preferences),
+        c.resolve(WorkspaceTokens.Commands),
+        c.resolve(WorkspaceTokens.FileTree),
+      )
+      for (const module of this.options.modules ?? defaultWorkspaceModules) {
+        facade.mount(module)
+      }
+      return facade
+    })
   }
 }
+
+/**
+ * Modules mounted unless the host asks for another set.
+ *
+ * A host that wants a leaner workspace — a read-only viewer, say — passes its
+ * own list; nothing else in the domain changes.
+ */
+export const defaultWorkspaceModules: readonly WorkspaceModule<unknown>[] = [
+  placementModule as WorkspaceModule<unknown>,
+  syncModule as WorkspaceModule<unknown>,
+]

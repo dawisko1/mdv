@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactElement } from 'react'
+import { useCallback, useState, type DragEvent, type ReactElement } from 'react'
 import styles from './tree-view.module.css'
 
 /**
@@ -15,6 +15,8 @@ export interface TreeItem {
   readonly children?: readonly TreeItem[]
   /** True to render a twisty even before children are known. */
   readonly expandable?: boolean
+  /** True to let the user drag the row somewhere else. */
+  readonly draggable?: boolean
 }
 
 /**
@@ -31,6 +33,13 @@ export interface TreeViewProps {
   readonly defaultExpanded?: readonly string[]
   /** Accessible name of the tree. */
   readonly label: string
+  /**
+   * Called when the user starts dragging a row marked draggable.
+   *
+   * The component knows nothing of what a drag means; it forwards the event so
+   * the consumer can describe the payload however its own layer requires.
+   */
+  readonly onItemDragStart?: (id: string, event: DragEvent<HTMLElement>) => void
 }
 
 /**
@@ -45,6 +54,7 @@ export function TreeView({
   onSelect,
   defaultExpanded = [],
   label,
+  onItemDragStart,
 }: TreeViewProps): ReactElement {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(defaultExpanded))
 
@@ -69,6 +79,7 @@ export function TreeView({
           selectedId={selectedId}
           onToggle={toggle}
           onSelect={onSelect}
+          {...(onItemDragStart ? { onDragStart: onItemDragStart } : {})}
         />
       ))}
     </div>
@@ -82,6 +93,7 @@ interface TreeRowProps {
   readonly selectedId: string | null
   readonly onToggle: (id: string) => void
   readonly onSelect: (id: string) => void
+  readonly onDragStart?: (id: string, event: DragEvent<HTMLElement>) => void
 }
 
 /** Renders one row and, when open, it's children. */
@@ -92,6 +104,7 @@ function TreeRow({
   selectedId,
   onToggle,
   onSelect,
+  onDragStart,
 }: TreeRowProps): ReactElement {
   const children = item.children ?? []
   const branch = children.length > 0 || item.expandable === true
@@ -115,6 +128,8 @@ function TreeRow({
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
         onClick={activate}
         onKeyDown={(event) => event.key === 'Enter' && activate()}
+        draggable={item.draggable === true}
+        onDragStart={(event) => onDragStart?.(item.id, event)}
       >
         <span className={`${styles.twisty} ${open ? styles.open : ''}`}>{branch ? '▶' : ''}</span>
         <span className={styles.label}>{item.label}</span>
@@ -130,6 +145,7 @@ function TreeRow({
               selectedId={selectedId}
               onToggle={onToggle}
               onSelect={onSelect}
+              {...(onDragStart ? { onDragStart } : {})}
             />
           ))
         : null}

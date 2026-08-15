@@ -51,6 +51,22 @@ export interface DocumentGateway {
 }
 
 /**
+ * Announced once a document has been written to storage.
+ *
+ * It carries the text that was actually written — after formatting on save,
+ * for instance — so a listener never has to read storage back to learn what
+ * the views should now show.
+ */
+export interface DocumentSaved {
+  /** Document that was written. */
+  readonly documentId: string
+  /** Path it was written to. */
+  readonly path: string
+  /** Text that reached storage. */
+  readonly content: string
+}
+
+/**
  * Persistence of the user settings.
  */
 export interface PreferencesRepository {

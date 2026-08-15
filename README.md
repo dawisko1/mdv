@@ -44,22 +44,24 @@ The workbench is then on <http://localhost:8080> and the API on
 
 ## What works today
 
-| Requirement                     | Where it lives                                                         |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| Auto-close tags, quotes, indent | `packages/workbench/src/codemirror/extensions.ts`                      |
-| Syntax highlighting             | `@codemirror/lang-xml` + `codemirror/theme.ts` (design tokens)         |
-| Closing-tag highlighting        | `domains/editor` `TagMatcher` → `codemirror/matching-tag.ts`           |
-| Document-based completion       | `domains/editor` `CompletionService` + `IndexedSchemaProvider`         |
-| English check with squigglies   | `domains/editor` `LanguageChecker` rules → `codemirror/lint-source.ts` |
-| Auto-format button              | `domains/editor` `XmlFormatter` (refuses broken markup)                |
-| Document tree / viewer mode     | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
-| Document graph                  | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
-| File tree                       | `domains/workspace` `FileTreeService` → `views/file-explorer.tsx`      |
-| Command palette                 | `domains/workspace` `CommandRegistry` → `views/command-palette.tsx`    |
-| Tabs and split panels           | `domains/workspace` `layout-operations.ts` → `views/panel-tree.tsx`    |
-| Return point across restarts    | `domains/workspace` `SessionService` + SQLite                          |
-| Preferences                     | `domains/workspace` `PreferenceService` + SQLite                       |
-| Desktop shell                   | `apps/desktop` — main, preload, renderer                               |
+| Requirement                      | Where it lives                                                         |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| Auto-close tags, quotes, indent  | `packages/workbench/src/codemirror/extensions.ts`                      |
+| Syntax highlighting              | `@codemirror/lang-xml` + `codemirror/theme.ts` (design tokens)         |
+| Closing-tag highlighting         | `domains/editor` `TagMatcher` → `codemirror/matching-tag.ts`           |
+| Document-based completion        | `domains/editor` `CompletionService` + `IndexedSchemaProvider`         |
+| English check with squigglies    | `domains/editor` `LanguageChecker` rules → `codemirror/lint-source.ts` |
+| Auto-format button               | `domains/editor` `XmlFormatter` (refuses broken markup)                |
+| Document tree / viewer mode      | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
+| Document graph                   | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
+| File tree                        | `domains/workspace` `FileTreeService` → `views/file-explorer.tsx`      |
+| Command palette                  | `domains/workspace` `CommandRegistry` → `views/command-palette.tsx`    |
+| Tabs and split panels            | `domains/workspace` `layout-operations.ts` → `views/panel-tree.tsx`    |
+| Drag a file onto a panel or edge | `domains/workspace` placement module → `workbench/src/dnd`             |
+| One document in several tabs     | `domains/workspace` sync module — shared buffer, reconciled on save    |
+| Return point across restarts     | `domains/workspace` `SessionService` + SQLite                          |
+| Preferences                      | `domains/workspace` `PreferenceService` + SQLite                       |
+| Desktop shell                    | `apps/desktop` — main, preload, renderer                               |
 
 Phase 2 (API, auth, SDK, web) and phase 3 (mobile) are scaffolded with real
 contracts and marked in each app's README.
@@ -103,6 +105,14 @@ ioc/common  container, tokens, ports, helpers
 - **Fakes** (`@xmled/fakes`) implement every port in memory, so Storybook and
   the suites run the real container with no disk and no database. Apps import
   the fakes, never `tests/` (ADR 014).
+- **Capability modules** extend a domain that has outgrown its facade: the
+  workspace mounts `placement` and `sync` at boot and consumers resolve them by
+  token, so features arrive as folders rather than as methods (ADR 015).
+
+Input libraries stop at the edge. Dragging a file onto a panel is translated by
+`workbench/src/dnd` into a `Placement` — a panel, or a panel and one of its
+sides — and the workspace only ever sees that, which is why the same call
+serves a command or a test (ADR 016).
 
 Read [ADR 002](architecture/ADRs/002-inversion-of-control-container.md) for the
 container, [ADR 003](architecture/ADRs/003-domain-layering.md) for the layering

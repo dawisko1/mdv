@@ -10,6 +10,8 @@
 export { Workbench } from './views/workbench'
 export { ContainerProvider, useContainer, useService } from './container/container-context'
 export { useWorkspaceState } from './hooks/use-workspace-state'
+export { useWorkspaceCapability } from './hooks/use-workspace-capability'
+export * from './dnd'
 export { workbenchCommands } from './commands/workbench-commands'
 export { EditorSurface } from './views/editor-surface'
 export { OutlineView } from './views/outline-view'

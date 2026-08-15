@@ -1,0 +1,32 @@
+.indicator {
+  position: absolute;
+  z-index: 5;
+  background: color-mix(in srgb, var(--xm-accent) 28%, transparent);
+  border: 1px solid var(--xm-accent);
+  pointer-events: none;
+  transition:
+    inset 80ms ease,
+    opacity 80ms ease;
+}
+
+/* Open in this panel. */
+.panel {
+  inset: 0;
+}
+
+/* Split: the band shows the half the document will occupy. */
+.left {
+  inset: 0 50% 0 0;
+}
+
+.right {
+  inset: 0 0 0 50%;
+}
+
+.top {
+  inset: 0 0 50% 0;
+}
+
+.bottom {
+  inset: 50% 0 0 0;
+}

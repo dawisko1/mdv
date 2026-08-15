@@ -122,6 +122,9 @@ export function closeTab(node: PanelNode, tabId: string): PanelNode {
  * @param panelId - Panel to split.
  * @param direction - Direction the halves are laid out in.
  * @param newPanelId - Identifier of the created panel.
+ * @param position - Side the new half is created on, after the existing one by
+ * default. Dropping against the left or top edge of a panel puts the new half
+ * before it.
  * @returns The updated layout.
  */
 export function splitPanel(
@@ -129,21 +132,26 @@ export function splitPanel(
   panelId: string,
   direction: 'row' | 'column',
   newPanelId: string = uid('panel'),
+  position: 'before' | 'after' = 'after',
 ): PanelNode {
   if (isLeaf(node)) {
-    return node.id === panelId
-      ? {
-          kind: 'split',
-          id: uid('split'),
-          direction,
-          children: [node, createPanel(newPanelId)],
-          sizes: [0.5, 0.5],
-        }
-      : node
+    if (node.id !== panelId) {
+      return node
+    }
+    const created = createPanel(newPanelId)
+    return {
+      kind: 'split',
+      id: uid('split'),
+      direction,
+      children: position === 'before' ? [created, node] : [node, created],
+      sizes: [0.5, 0.5],
+    }
   }
   return {
     ...node,
-    children: node.children.map((child) => splitPanel(child, panelId, direction, newPanelId)),
+    children: node.children.map((child) =>
+      splitPanel(child, panelId, direction, newPanelId, position),
+    ),
   }
 }
 

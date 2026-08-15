@@ -1,4 +1,6 @@
 import { token } from '@xmled/ioc'
+import type { PlacementCapability } from './modules'
+import type { DocumentSyncCapability } from './modules'
 import type { DocumentGateway, PreferencesRepository, SessionRepository } from './contracts'
 import type { WorkspaceFacade } from './facade/workspace-facade'
 import type { CommandRegistry } from './services/command-registry'
@@ -29,4 +31,17 @@ export const WorkspaceTokens = {
   Commands: token<CommandRegistry>('workspace.commands'),
   /** Builder of the left sidebar tree. */
   FileTree: token<FileTreeService>('workspace.file-tree'),
+} as const
+
+/**
+ * Capabilities the workspace modules mount into the facade.
+ *
+ * A consumer resolves one through `WorkspaceFacade.capability(token)`; the
+ * facade itself gains no method per feature (ADR 015).
+ */
+export const WorkspaceCapabilities = {
+  /** Opening a document at a chosen place in the layout. */
+  Placement: token<PlacementCapability>('workspace.capability.placement'),
+  /** Keeping several tabs of one document consistent. */
+  Sync: token<DocumentSyncCapability>('workspace.capability.sync'),
 } as const
