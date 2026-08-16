@@ -10,6 +10,9 @@ import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } 
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
 import { IndexerServiceProvider, IndexerTokens } from '@xmled/indexer'
 import { LinkTokens, LinkViewerServiceProvider } from '@xmled/link-viewer'
+import { EventServiceProvider } from '@xmled/events'
+import { ThemeServiceProvider } from '@xmled/theme'
+import { NotificationServiceProvider } from '@xmled/notifications'
 import { StorageServiceProvider, StorageTokens, type StorageDriver } from '@xmled/storage'
 import {
   defaultPreferences,
@@ -25,6 +28,7 @@ import { observabilityConfig } from './observability'
 import { profilingSettings } from './profiler'
 import { DriverFileSystem } from './adapters/driver-file-system'
 import { EditorDocumentGateway } from './adapters/editor-document-gateway'
+import { NotificationBridgeServiceProvider } from './providers/notification-bridge-provider'
 import { WorkspaceIndexServiceProvider } from './providers/workspace-index-provider'
 
 /**
@@ -124,6 +128,11 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
       ...(runtime.time ? { time: runtime.time } : {}),
       ...(runtime.profileSink ? { profileSink: runtime.profileSink } : {}),
     }),
+    // The bus first: everything below announces onto it, and providers
+    // subscribe at boot.
+    new EventServiceProvider(),
+    new ThemeServiceProvider(),
+    new NotificationServiceProvider({ edge: workbenchConfig.notificationEdge }),
     // Storage comes before the domains that read through it: its facade is
     // what `CoreTokens.FileSystem` resolves to.
     new StorageServiceProvider(),
@@ -146,8 +155,9 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
       // storage on boot and wins over the deployment's settings.
       preferences: { ...defaultPreferences, edgeThreshold: workbenchConfig.edgeThreshold },
     }),
-    // Last: it boots by wiring three domains that must already be registered.
+    // Last: they boot by wiring domains that must already be registered.
     new WorkspaceIndexServiceProvider(),
+    new NotificationBridgeServiceProvider(),
   )
   return providers
 }

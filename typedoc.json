@@ -13,6 +13,8 @@
     "src/domains/indexer/src/index.ts",
     "src/domains/storage/src/index.ts",
     "src/packages/storage-drivers/src/index.ts",
+    "src/packages/notifications/src/index.ts",
+    "src/packages/events/src/index.ts",
     "src/domains/workspace/src/index.ts",
     "src/domains/api/src/index.ts",
     "src/database/src/index.ts",

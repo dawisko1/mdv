@@ -1,5 +1,6 @@
 import type { LogDriver, LoggingSettings, TimeSource, TraceFactory } from '../contracts'
 import {
+  codeOfScope,
   passes,
   recordError,
   type LogContext,
@@ -7,6 +8,7 @@ import {
   type Severity,
   type TraceIdentity,
 } from '../model'
+import { describeContext } from '../serialization/describe'
 import type { Profiler } from '../profiling/profiler'
 
 /**
@@ -83,16 +85,21 @@ export class Logger {
    *
    * @param scope - Name of the narrower scope.
    * @param context - Fields added to every record of the child.
+   * @param code - Identity of the component, derived from the scope when
+   * absent. Declaring one is how a module gives its records a stable name to
+   * be grepped by, instead of the driver's own file and line.
    * @returns The derived logger.
    */
-  public child(scope: string, context: LogContext = {}): Logger {
+  public child(scope: string, context: LogContext = {}, code?: string): Logger {
+    const nested = `${this.settings.scope}/${scope}`
     return new Logger(
       this.driver,
       this.time,
       this.traces,
       {
         ...this.settings,
-        scope: `${this.settings.scope}/${scope}`,
+        scope: nested,
+        code: code ?? codeOfScope(nested),
         context: { ...this.settings.context, ...context },
       },
       this.trace,
@@ -363,7 +370,10 @@ export class Logger {
       severity: input.severity,
       message: input.message,
       scope: this.settings.scope,
-      context: { ...this.settings.context, ...input.context },
+      code: this.settings.code ?? codeOfScope(this.settings.scope),
+      // Described once, here, so no driver has to decide what to do with a
+      // class instance, a cyclic object, or a `BigInt`.
+      context: describeContext({ ...this.settings.context, ...input.context }),
       timestamp: this.time.now(),
       trace: input.spanId ? { ...this.trace, spanId: input.spanId } : this.trace,
       ...(input.operation ? { operation: input.operation } : {}),

@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
 import { LinkViewerServiceProvider, LinkTokens } from '@xmled/link-viewer'
+import { EventServiceProvider } from '@xmled/events'
+import { NotificationServiceProvider } from '@xmled/notifications'
+import { ThemeServiceProvider } from '@xmled/theme'
 import { ObservabilityServiceProvider } from '@xmled/observability'
 import { StorageServiceProvider, StorageTokens } from '@xmled/storage'
 import { MemoryStorageDriver } from '@xmled/storage-drivers'
@@ -31,6 +34,9 @@ async function bootedContainer(
   container.value(StorageTokens.Driver, new MemoryStorageDriver({ ...sampleWorkspace }))
   await installProviders(container, [
     new ObservabilityServiceProvider({ severity: 'error', scope: 'test' }),
+    new EventServiceProvider(),
+    new ThemeServiceProvider(),
+    new NotificationServiceProvider(),
     new StorageServiceProvider(),
     new EditorServiceProvider({ workspaceRoot: '/w' }),
     new LinkViewerServiceProvider(),

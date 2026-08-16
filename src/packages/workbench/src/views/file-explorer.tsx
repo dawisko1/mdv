@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactElement } from 'react'
+import { NotificationTokens } from '@xmled/notifications/abstractions'
 import { StorageTokens, parentOf, type NodeKind } from '@xmled/storage/abstractions'
 import { WorkspaceTokens, type FileNode } from '@xmled/workspace/abstractions'
 import {
-  Callout,
   ContextMenu,
   EmptyState,
   IconButton,
@@ -42,6 +42,7 @@ interface MenuState {
 export function FileExplorer(): ReactElement {
   const workspace = useService(WorkspaceTokens.Facade)
   const storage = useService(StorageTokens.Facade)
+  const notifications = useService(NotificationTokens.Centre)
   const state = useWorkspaceState()
   const items = useMemo(() => state.files.map(toTreeItem), [state.files])
   const documents = useMemo(() => collectFilePaths(state.files), [state.files])
@@ -61,8 +62,10 @@ export function FileExplorer(): ReactElement {
     const opened = await storage.openFolder()
     if (opened.ok) {
       await workspace.boot(opened.value.path)
+      notifications.success(`Opened ${opened.value.label}`, opened.value.path, STORAGE_CODE)
     } else if (opened.error.reason !== 'not-found') {
-      setProblem(opened.error.message)
+      // "not-found" here means the user closed the picker, which is not news.
+      notifications.failure('Could not open that folder', opened.error.message, STORAGE_CODE)
     }
   }
 
@@ -95,9 +98,10 @@ export function FileExplorer(): ReactElement {
 
   const remove = async (path: string): Promise<void> => {
     const outcome = await storage.remove({ path }, folders.has(path) ? 'folder' : 'file')
-    setProblem(outcome.ok ? null : outcome.error.message)
     if (outcome.ok) {
       await refresh()
+    } else {
+      notifications.failure('Could not delete that', outcome.error.message, STORAGE_CODE)
     }
   }
 
@@ -147,9 +151,6 @@ export function FileExplorer(): ReactElement {
           </>
         }
       />
-      {prompt === null && (problem ?? nodes.refusal) ? (
-        <Callout tone="warning" title={problem ?? nodes.refusal?.message ?? ''} />
-      ) : null}
       {items.length === 0 ? (
         <EmptyState title="Empty workspace" hint="Add an XML file to this folder to get started." />
       ) : (
@@ -216,6 +217,9 @@ export function FileExplorer(): ReactElement {
     </Surface>
   )
 }
+
+/** Identity reported with anything the storage domain refuses. */
+const STORAGE_CODE = 'STORAGE'
 
 /** Heading of the prompt, given what it is asking for. */
 function promptTitle(prompt: Prompt | null): string {

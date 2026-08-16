@@ -68,6 +68,23 @@ export class LinkFacade {
   }
 
   /**
+   * Re-indexes one document by path, reading it back from storage.
+   *
+   * This is what the graph does when it hears that a file appeared or moved:
+   * the announcement carries a path, not the text.
+   *
+   * @param path - Absolute path of the document.
+   */
+  public async refresh(path: string): Promise<void> {
+    const document = await this.documents.findByPath(path)
+    if (!document) {
+      return
+    }
+    this.record({ id: document.id, path: document.path, title: document.title }, document.content)
+    this.changed.emit()
+  }
+
+  /**
    * Drops a document from the index.
    *
    * @param id - Identifier of the document.
@@ -75,6 +92,24 @@ export class LinkFacade {
   public forget(id: DocumentId): void {
     this.links.remove(id)
     this.changed.emit()
+  }
+
+  /**
+   * Drops a document from the index, given where it lived.
+   *
+   * An announcement carries a path, and how a path becomes an identifier is
+   * the repository's business — it depends on the workspace root. Looking the
+   * document up by the path it was indexed under keeps that derivation in one
+   * place instead of copying it into every subscriber.
+   *
+   * @param path - Absolute path the document lived at.
+   */
+  public forgetPath(path: string): void {
+    const target = normalise(path)
+    const found = this.links.all().find((entry) => normalise(entry.descriptor.path) === target)
+    if (found) {
+      this.forget(found.descriptor.id)
+    }
   }
 
   /**
@@ -145,4 +180,9 @@ export class LinkFacade {
       anchors: this.reader.anchors(tree),
     })
   }
+}
+
+/** Compares paths whatever separator the platform wrote them with. */
+function normalise(path: string): string {
+  return path.replace(/\\/g, '/')
 }

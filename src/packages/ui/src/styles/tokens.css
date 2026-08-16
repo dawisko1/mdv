@@ -1,8 +1,15 @@
 /*
- * Design tokens.
+ * Design tokens — bootstrap values only.
  *
- * Components only ever read these custom properties, so a theme is a matter of
- * redefining the palette on the root element.
+ * The theme package owns the design space at run time (ADR 029): it publishes
+ * every one of these as a custom property on the root element, colour, spacing,
+ * rounding, type and motion alike.
+ *
+ * What is left here is the state before the first paint, and the state in a
+ * harness that renders a component without a container — a Storybook story.
+ * There is deliberately no second palette: a `[data-theme]` block redeclaring
+ * these on a descendant would win over the inherited values for that subtree,
+ * which is precisely how the applied theme stopped being visible.
  */
 :root {
   --xm-font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -18,64 +25,55 @@
   --xm-radius-sm: 4px;
   --xm-radius-md: 8px;
   --xm-radius-lg: 12px;
+  --xm-hairline: 1px;
 
-  --xm-text-sm: 12px;
+  --xm-text-xs: 10px;
+  --xm-text-sm: 11.3px;
   --xm-text-md: 13px;
   --xm-text-lg: 15px;
+  --xm-text-xl: 17.2px;
+  --xm-leading: 1.55;
 
   --xm-transition: 120ms ease;
+  --xm-motion: 120ms;
+  --xm-shadow-md: 0 4px 16px rgb(0 0 0 / 22%);
+  --xm-shadow-lg: 0 8px 32px rgb(0 0 0 / 30%);
   --xm-shadow-overlay: 0 16px 48px rgb(0 0 0 / 45%);
-}
+  --xm-overlay: rgb(0 0 0 / 45%);
 
-:root,
-[data-theme='light'] {
-  --xm-bg: #f7f7f8;
-  --xm-bg-raised: #ffffff;
-  --xm-bg-sunken: #eeeef1;
-  --xm-bg-hover: rgb(0 0 0 / 5%);
-  --xm-bg-active: rgb(0 0 0 / 9%);
-  --xm-border: #d9d9e0;
-  --xm-text: #1c1c22;
-  --xm-text-muted: #6b6b78;
-  --xm-accent: #5b5bd6;
-  --xm-accent-contrast: #ffffff;
-  --xm-danger: #d13c3c;
-  --xm-warning: #b3831a;
-  --xm-success: #2f8a4c;
-}
+  /* Forest Adventure, read dark. Kept in step with the theme package by the
+     test in `packages/theme` that resolves the palette and compares. */
+  --xm-role-ground: #131515;
+  --xm-role-raised: #212323;
+  --xm-role-sunken: #0c0e0e;
+  --xm-role-hover: #2b2c2c;
+  --xm-role-active: #393a3a;
+  --xm-role-edge: #444541;
+  --xm-role-reading: #ece8e9;
+  --xm-role-aside: #a19e9f;
+  --xm-role-focus: #339989;
+  --xm-role-focus-rgb: 51 153 137;
+  --xm-role-on-focus: #131515;
+  --xm-role-assurance: #7de2d1;
+  --xm-role-caution: #c59d4e;
+  --xm-role-alarm: #d76362;
+  --xm-role-connection: #848381;
+  --xm-role-absence: #5a5a5a;
 
-[data-theme='dark'] {
-  --xm-bg: #17171a;
-  --xm-bg-raised: #1e1e22;
-  --xm-bg-sunken: #121215;
-  --xm-bg-hover: rgb(255 255 255 / 7%);
-  --xm-bg-active: rgb(255 255 255 / 12%);
-  --xm-border: #2e2e35;
-  --xm-text: #ededf0;
-  --xm-text-muted: #9a9aa6;
-  --xm-accent: #7c7cf0;
-  --xm-accent-contrast: #0f0f12;
-  --xm-danger: #ef6a6a;
-  --xm-warning: #e0b155;
-  --xm-success: #63c185;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-theme='system'] {
-    --xm-bg: #17171a;
-    --xm-bg-raised: #1e1e22;
-    --xm-bg-sunken: #121215;
-    --xm-bg-hover: rgb(255 255 255 / 7%);
-    --xm-bg-active: rgb(255 255 255 / 12%);
-    --xm-border: #2e2e35;
-    --xm-text: #ededf0;
-    --xm-text-muted: #9a9aa6;
-    --xm-accent: #7c7cf0;
-    --xm-accent-contrast: #0f0f12;
-    --xm-danger: #ef6a6a;
-    --xm-warning: #e0b155;
-    --xm-success: #63c185;
-  }
+  --xm-bg: var(--xm-role-ground);
+  --xm-bg-raised: var(--xm-role-raised);
+  --xm-bg-sunken: var(--xm-role-sunken);
+  --xm-bg-hover: var(--xm-role-hover);
+  --xm-bg-active: var(--xm-role-active);
+  --xm-border: var(--xm-role-edge);
+  --xm-text: var(--xm-role-reading);
+  --xm-text-muted: var(--xm-role-aside);
+  --xm-accent: var(--xm-role-focus);
+  --xm-accent-strong: var(--xm-role-focus);
+  --xm-accent-contrast: var(--xm-role-on-focus);
+  --xm-danger: var(--xm-role-alarm);
+  --xm-warning: var(--xm-role-caution);
+  --xm-success: var(--xm-role-assurance);
 }
 
 * {
@@ -94,5 +92,6 @@ body {
   color: var(--xm-text);
   font-family: var(--xm-font-ui), sans-serif;
   font-size: var(--xm-text-md);
+  line-height: var(--xm-leading);
   -webkit-font-smoothing: antialiased;
 }

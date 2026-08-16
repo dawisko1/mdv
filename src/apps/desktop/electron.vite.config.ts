@@ -12,7 +12,20 @@ const repoRoot = resolve(__dirname, '../../..')
 const alias = {
   '@xmled/ui/styles.css': resolve(repoRoot, 'src/packages/ui/src/styles/tokens.css'),
   '@xmled/common': resolve(repoRoot, 'src/packages/common/src/index.ts'),
+  '@xmled/observability/abstractions': resolve(
+    repoRoot,
+    'src/packages/observability/src/abstractions.ts',
+  ),
   '@xmled/observability': resolve(repoRoot, 'src/packages/observability/src/index.ts'),
+  '@xmled/notifications/abstractions': resolve(
+    repoRoot,
+    'src/packages/notifications/src/abstractions.ts',
+  ),
+  '@xmled/events/abstractions': resolve(repoRoot, 'src/packages/events/src/abstractions.ts'),
+  '@xmled/theme/abstractions': resolve(repoRoot, 'src/packages/theme/src/abstractions.ts'),
+  '@xmled/theme': resolve(repoRoot, 'src/packages/theme/src/index.ts'),
+  '@xmled/events': resolve(repoRoot, 'src/packages/events/src/index.ts'),
+  '@xmled/notifications': resolve(repoRoot, 'src/packages/notifications/src/index.ts'),
   '@xmled/storage-drivers/node': resolve(repoRoot, 'src/packages/storage-drivers/src/node.ts'),
   '@xmled/storage-drivers': resolve(repoRoot, 'src/packages/storage-drivers/src/index.ts'),
   '@xmled/storage/abstractions': resolve(repoRoot, 'src/domains/storage/src/abstractions.ts'),

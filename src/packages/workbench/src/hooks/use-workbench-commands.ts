@@ -3,6 +3,7 @@ import { LinkTokens } from '@xmled/link-viewer/abstractions'
 import { WorkspaceTokens, type Command } from '@xmled/workspace/abstractions'
 import { useOptionalService, useService } from '../container/container-context'
 import { workbenchCommands } from '@xmled/workbench'
+import { useCreateMissingDocument } from './use-missing-document'
 
 /**
  * Registers the workbench commands and binds their key chords.
@@ -12,9 +13,10 @@ import { workbenchCommands } from '@xmled/workbench'
 export function useWorkbenchCommands(): void {
   const workspace = useService(WorkspaceTokens.Facade)
   const links = useOptionalService(LinkTokens.Facade)
+  const createMissing = useCreateMissingDocument()
 
   useEffect(() => {
-    const commands = workbenchCommands(workspace, links)
+    const commands = workbenchCommands(workspace, links, createMissing)
     const unregister = workspace.registerCommands(commands)
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -30,7 +32,7 @@ export function useWorkbenchCommands(): void {
       window.removeEventListener('keydown', onKeyDown)
       unregister()
     }
-  }, [workspace, links])
+  }, [workspace, links, createMissing])
 }
 
 /** Tests a keyboard event against the chord of a command. */

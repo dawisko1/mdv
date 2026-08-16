@@ -1,8 +1,20 @@
 import { EditorTokens } from '@xmled/editor'
-import { IndexerTokens } from '@xmled/indexer'
+import { Events, EventTokens } from '@xmled/events'
+import { IndexerTokens, type IndexerFacade } from '@xmled/indexer'
+import { StorageTokens } from '@xmled/storage'
 import type { Container, MutableContainer, ServiceProvider } from '@xmled/ioc'
 import { WorkspaceTokens } from '@xmled/workspace'
 import { EditorVocabularyContributor, IndexedVocabularySource } from '../adapters/vocabulary-index'
+
+/** Reads a newly created file back and teaches the index about it. */
+async function refreshFromStorage(
+  container: Container,
+  indexer: IndexerFacade,
+  path: string,
+): Promise<void> {
+  const storage = container.resolve(StorageTokens.Facade)
+  indexer.refresh(path, await storage.read(path))
+}
 
 /**
  * Joins the editor, the workspace, and the index.
@@ -31,9 +43,31 @@ export class WorkspaceIndexServiceProvider implements ServiceProvider {
       .resolve(IndexerTokens.Contributors)
       .add(new EditorVocabularyContributor(container.resolve(EditorTokens.Facade)))
 
+    const events = container.resolve(EventTokens.Bus)
     const indexer = container.resolve(IndexerTokens.Facade)
-    container.resolve(WorkspaceTokens.Facade).saved.subscribe((event) => {
-      indexer.refresh(event.path, event.content)
+
+    // The workspace announces a save; this is the one place that turns it into
+    // an announcement everything else can hear (ADR 027).
+    container.resolve(WorkspaceTokens.Facade).saved.subscribe((saved) => {
+      events.publish(Events.DocumentSaved, {
+        documentId: saved.documentId,
+        path: saved.path,
+        content: saved.content,
+      })
+    })
+
+    events.subscribe(Events.DocumentSaved, ({ path, content }) => {
+      indexer.refresh(path, content)
+    })
+    // A file that appears without passing through the editor still belongs in
+    // the corpus: created from the file tree, or by resolving a broken link.
+    events.subscribe(Events.NodeCreated, ({ node }) => {
+      if (node.kind === 'file') {
+        void refreshFromStorage(container, indexer, node.path)
+      }
+    })
+    events.subscribe(Events.NodeRemoved, ({ path }) => {
+      indexer.forget(path)
     })
   }
 }

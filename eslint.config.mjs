@@ -5,6 +5,62 @@ import tsdoc from 'eslint-plugin-tsdoc'
 import prettier from 'eslint-config-prettier'
 
 /**
+ * Domains whose implementation only `src/config` may name (ADR 023).
+ */
+const DOMAIN_ENTRIES = [
+  '@xmled/editor',
+  '@xmled/workspace',
+  '@xmled/link-viewer',
+  '@xmled/indexer',
+  '@xmled/storage',
+]
+
+/**
+ * Packages owning a service the container holds exactly one of.
+ *
+ * A second `Logger` writes with a different scope and threshold; a second
+ * `NotificationCentre` collects messages nothing renders, which looks like
+ * silence rather than like a failure.
+ */
+const CONTAINER_PACKAGES = [
+  '@xmled/observability',
+  '@xmled/notifications',
+  '@xmled/events',
+  '@xmled/theme',
+]
+
+/** Node built-ins, which no browser bundle may reach (ADR 014). */
+const NODE_BUILTINS = {
+  group: ['node:*', 'fs', 'path', 'crypto', 'os', 'child_process'],
+  message: 'This file is bundled for a browser. Node-only code belongs behind its own entry point.',
+}
+
+/**
+ * Builds a `no-restricted-imports` setting.
+ *
+ * Flat config *replaces* a rule rather than merging it when two blocks set the
+ * same one for overlapping files, so every scope has to state its whole
+ * restriction in a single block. Splitting them once left the second block
+ * silently inert, which is a guard that reads as protection and is not.
+ *
+ * @param names - Package entry points to forbid.
+ * @param patterns - Import patterns to forbid.
+ * @returns The configured rule.
+ */
+function restrictImports(names, patterns = []) {
+  return [
+    'error',
+    {
+      paths: names.map((name) => ({
+        name,
+        message: `Import ${name}/abstractions instead: tokens, contracts and model. The full entry point carries the provider and everything the container owns, and belongs to hosts and src/config.`,
+      })),
+      ...(patterns.length > 0 ? { patterns } : {}),
+    },
+  ]
+}
+
+/**
  * Flat ESLint configuration shared by every workspace.
  *
  * The rules encode the non-functional requirements of the project: no `any`,
@@ -55,9 +111,54 @@ export default tseslint.config(
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  // ---------------------------------------------------------------------
+  // Module boundaries. One block per scope, and every scope states its whole
+  // restriction: a second block setting `no-restricted-imports` for the same
+  // files would replace this one rather than add to it.
+  // ---------------------------------------------------------------------
+  {
+    // An app composes a host. It mounts drivers deliberately — a log driver, a
+    // storage driver — so the container packages stay open to it; a domain's
+    // implementation never does (ADR 023).
+    files: ['src/apps/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': restrictImports(DOMAIN_ENTRIES) },
+  },
+  {
+    // A domain may reach for the instrument and the notification centre, but
+    // only through their stable surface.
+    files: ['src/domains/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': restrictImports(CONTAINER_PACKAGES) },
+  },
+  {
+    // Shared packages get both restrictions. The three packages with a job
+    // that requires the full entry point are handled below.
+    files: ['src/packages/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.test.{ts,tsx}',
+      'src/packages/fakes/**',
+      'src/packages/storage-drivers/**',
+      'src/packages/observability/**',
+      'src/packages/notifications/**',
+      'src/packages/events/**',
+      'src/packages/theme/**',
+    ],
+    rules: {
+      'no-restricted-imports': restrictImports([...DOMAIN_ENTRIES, ...CONTAINER_PACKAGES]),
+    },
+  },
+  {
+    // The fakes supply host boundaries in memory, which means constructing the
+    // very drivers everything else is kept away from. They still run in a
+    // browser: a Node import here broke the Storybook bundle once (ADR 014).
+    files: ['src/packages/fakes/src/**/*.ts'],
+    ignores: ['src/packages/fakes/src/**/*.test.ts'],
+    rules: { 'no-restricted-imports': restrictImports(DOMAIN_ENTRIES, [NODE_BUILTINS]) },
+  },
   {
     // Every storage driver except the Node one has to survive a browser
-    // bundle. The Node driver is reachable only through the `/node` subpath,
+    // bundle; the Node driver is reachable only through the `/node` subpath,
     // which is what keeps the two apart (ADR 024).
     files: ['src/packages/storage-drivers/src/**/*.ts'],
     ignores: [
@@ -65,65 +166,18 @@ export default tseslint.config(
       'src/packages/storage-drivers/src/**/*.test.ts',
     ],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['node:*', 'fs', 'path', 'crypto', 'os', 'child_process'],
-              message:
-                'Only the Node driver may import Node. Anything here is bundled for a browser.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': restrictImports(
+        [...DOMAIN_ENTRIES, ...CONTAINER_PACKAGES],
+        [NODE_BUILTINS],
+      ),
     },
   },
   {
-    // The fakes run in a browser (Storybook, and a demo build of the web app).
-    // A Node import here once broke the Storybook bundle; see ADR 014.
-    files: ['src/packages/fakes/src/**/*.ts'],
-    ignores: ['src/packages/fakes/src/**/*.test.ts'],
+    // The one file allowed to import Node, and still not allowed to reach past
+    // a domain's stable surface.
+    files: ['src/packages/storage-drivers/src/node-storage-driver.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['node:*', 'fs', 'path', 'crypto', 'os', 'child_process'],
-              message:
-                'The fakes must stay browser safe. Node-only doubles belong in tests/ instead.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // Outside the composition root, a domain is reachable only through its
-    // stable surface. The full entry point carries the provider and every
-    // concrete service, and a view that can name `XmlFormatter` can construct
-    // one — which is the container quietly stopping being the single source of
-    // truth. `src/config` composes the product and is exempt by omission
-    // (ADR 023).
-    files: ['src/apps/**/*.{ts,tsx}', 'src/packages/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            '@xmled/editor',
-            '@xmled/workspace',
-            '@xmled/link-viewer',
-            '@xmled/indexer',
-            '@xmled/storage',
-          ].map((name) => ({
-            name,
-            message: `Import ${name}/abstractions instead: tokens, contracts and model. Only src/config may name a domain's implementation.`,
-          })),
-        },
-      ],
+      'no-restricted-imports': restrictImports([...DOMAIN_ENTRIES, ...CONTAINER_PACKAGES]),
     },
   },
   {

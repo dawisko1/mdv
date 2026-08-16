@@ -30,15 +30,56 @@ export class GraphBuilder implements GraphAssembler {
 
   /** Builds the node list, counting the edges touching each document. */
   private nodesOf(documents: readonly DocumentLinks[], edges: readonly GraphEdge[]): GraphNode[] {
-    return documents.map((entry) => ({
+    const degreeOf = (id: DocumentId): number =>
+      edges.filter((edge) => edge.from === id || edge.to === id).length
+    const present = documents.map((entry) => ({
       id: entry.descriptor.id,
       title: entry.descriptor.title,
       path: entry.descriptor.path,
-      degree: edges.filter(
-        (edge) => edge.from === entry.descriptor.id || edge.to === entry.descriptor.id,
-      ).length,
+      degree: degreeOf(entry.descriptor.id),
+      missing: false,
+    }))
+    return [...present, ...this.missingNodes(documents, edges, degreeOf)]
+  }
+
+  /**
+   * Builds a node for every document referred to but never written.
+   *
+   * The path is derived rather than known, because nothing on disk can tell
+   * us: it is the identifier under the same root the referring documents sit
+   * in, which is exactly where creating it should put it.
+   */
+  private missingNodes(
+    documents: readonly DocumentLinks[],
+    edges: readonly GraphEdge[],
+    degreeOf: (id: DocumentId) => number,
+  ): GraphNode[] {
+    const known = new Set(documents.map((entry) => entry.descriptor.id))
+    const absent = new Set(
+      edges.filter((edge) => edge.broken && !known.has(edge.to)).map((edge) => edge.to),
+    )
+    const root = commonRoot(documents.map((entry) => entry.descriptor.path))
+    return [...absent].map((id) => ({
+      id,
+      title: id,
+      path: root ? `${root}/${id}.xml` : `${id}.xml`,
+      degree: degreeOf(id),
+      missing: true,
     }))
   }
+}
+
+/** Longest folder prefix shared by every indexed document. */
+function commonRoot(paths: readonly string[]): string | null {
+  const folders = paths.map((path) => path.replace(/\\/g, '/').split('/').slice(0, -1))
+  const first = folders[0]
+  if (!first) {
+    return null
+  }
+  const shared = first.filter((segment, index) =>
+    folders.every((parts) => parts[index] === segment),
+  )
+  return shared.length > 0 ? shared.join('/') : null
 }
 
 /** Tests whether a target document, and anchor when given, exists. */

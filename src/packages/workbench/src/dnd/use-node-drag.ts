@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState, type DragEvent, type HTMLAttributes } from 'react'
-import { StorageTokens, type StorageRefusal } from '@xmled/storage/abstractions'
+import { NotificationTokens } from '@xmled/notifications/abstractions'
+import { StorageTokens, baseName } from '@xmled/storage/abstractions'
 import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { useService } from '../container/container-context'
+import { applyDragImage } from './drag-image'
 import { carriesNode, readNode, writeNode, type DraggedNode } from './node-transfer'
 
 /**
@@ -32,10 +34,6 @@ export interface NodeDragAndDrop {
   readonly propsFor: (node: DraggedNode) => HTMLAttributes<HTMLElement>
   /** Folder a drop would land in right now, `null` when nothing is over one. */
   readonly over: string | null
-  /** Why the last move was refused, `null` when the last one succeeded. */
-  readonly refusal: StorageRefusal | null
-  /** Clears the refusal once it has been shown. */
-  readonly dismiss: () => void
 }
 
 /**
@@ -51,8 +49,8 @@ export interface NodeDragAndDrop {
 export function useNodeDragAndDrop(): NodeDragAndDrop {
   const storage = useService(StorageTokens.Facade)
   const workspace = useService(WorkspaceTokens.Facade)
+  const notifications = useService(NotificationTokens.Centre)
   const [over, setOver] = useState<string | null>(null)
-  const [refusal, setRefusal] = useState<StorageRefusal | null>(null)
 
   const drop = useCallback(
     async (destination: string, event: DragEvent<HTMLElement>): Promise<void> => {
@@ -65,19 +63,24 @@ export function useNodeDragAndDrop(): NodeDragAndDrop {
       event.stopPropagation()
       const moved = await storage.move({ path: dragged.path, destination }, dragged.kind)
       if (moved.ok) {
-        setRefusal(null)
         await workspace.refreshFiles()
       } else {
-        setRefusal(moved.error)
+        notifications.warn('Could not move that', moved.error.message, 'STORAGE')
       }
     },
-    [storage, workspace],
+    [storage, workspace, notifications],
   )
 
   const start = useCallback((node: DraggedNode, event: DragEvent<HTMLElement>): void => {
-    if (event.dataTransfer) {
-      writeNode(event.dataTransfer, node)
+    if (!event.dataTransfer) {
+      return
     }
+    writeNode(event.dataTransfer, node)
+    // A file can be copied into a panel or moved into a folder, so it has to
+    // advertise both: a source offering only `copy` makes the browser refuse a
+    // `move` drop outright — not-allowed cursor, and no drop event at all.
+    event.dataTransfer.effectAllowed = node.kind === 'folder' ? 'move' : 'copyMove'
+    applyDragImage(event, baseName(node.path), node.kind === 'folder' ? '🗀' : '🗎')
   }, [])
 
   const propsFor = useMemo(
@@ -105,5 +108,5 @@ export function useNodeDragAndDrop(): NodeDragAndDrop {
     [drop],
   )
 
-  return { start, propsFor, over, refusal, dismiss: () => setRefusal(null) }
+  return { start, propsFor, over }
 }

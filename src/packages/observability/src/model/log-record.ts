@@ -43,6 +43,16 @@ export interface LogRecord {
   readonly message: string
   /** Where it came from: an app, a package, a domain. */
   readonly scope: string
+  /**
+   * Stable identifier of the component that wrote the entry.
+   *
+   * A console attributes every line to the file that called it, which for a
+   * shared driver is always the driver — a path and a line number that say
+   * nothing about the code that actually spoke. The code is the replacement:
+   * each scope declares one, so a line is attributable and greppable without
+   * a stack trace.
+   */
+  readonly code?: string
   /** Named unit of work, when the entry belongs to one. */
   readonly operation?: string
   /** Structured payload. */
@@ -55,6 +65,23 @@ export interface LogRecord {
   readonly durationMs?: number
   /** Failure that produced the entry. */
   readonly error?: RecordedError
+}
+
+/**
+ * Derives a code from a scope.
+ *
+ * `desktop/storage` becomes `DESKTOP.STORAGE`, which is what a reader greps
+ * for. A scope that wants a different identity states one explicitly.
+ *
+ * @param scope - Scope of the logger.
+ * @returns The derived code.
+ */
+export function codeOfScope(scope: string): string {
+  return scope
+    .split('/')
+    .map((part) => part.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase())
+    .filter((part) => part.length > 0)
+    .join('.')
 }
 
 /**

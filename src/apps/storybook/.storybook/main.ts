@@ -39,6 +39,23 @@ const config = {
           '@xmled/ioc': resolve(repoRoot, 'src/packages/ioc/src/index.ts'),
           '@xmled/ui': resolve(repoRoot, 'src/packages/ui/src/index.ts'),
           '@xmled/workbench': resolve(repoRoot, 'src/packages/workbench/src/index.ts'),
+          '@xmled/notifications/abstractions': resolve(
+            repoRoot,
+            'src/packages/notifications/src/abstractions.ts',
+          ),
+          '@xmled/events/abstractions': resolve(
+            repoRoot,
+            'src/packages/events/src/abstractions.ts',
+          ),
+          '@xmled/theme/abstractions': resolve(repoRoot, 'src/packages/theme/src/abstractions.ts'),
+          '@xmled/theme': resolve(repoRoot, 'src/packages/theme/src/index.ts'),
+          '@xmled/events': resolve(repoRoot, 'src/packages/events/src/index.ts'),
+          '@xmled/notifications': resolve(repoRoot, 'src/packages/notifications/src/index.ts'),
+          '@xmled/observability/abstractions': resolve(
+            repoRoot,
+            'src/packages/observability/src/abstractions.ts',
+          ),
+          '@xmled/observability': resolve(repoRoot, 'src/packages/observability/src/index.ts'),
           '@xmled/storage-drivers': resolve(repoRoot, 'src/packages/storage-drivers/src/index.ts'),
           '@xmled/storage/abstractions': resolve(
             repoRoot,

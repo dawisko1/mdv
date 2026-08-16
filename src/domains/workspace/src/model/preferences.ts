@@ -1,9 +1,14 @@
 import { DEFAULT_EDGE_THRESHOLD } from './placement'
 
 /**
- * Color scheme of the application.
+ * Theme the user chose.
+ *
+ * An identifier from the theme catalogue, or `system` to follow the platform.
+ * Deliberately a plain string: the workspace stores what was chosen and the
+ * theme package decides what identifiers exist, so adding a palette never
+ * touches this domain.
  */
-export type ThemeName = 'light' | 'dark' | 'system'
+export type ThemeName = string
 
 /**
  * User settings, stored per machine.
@@ -31,7 +36,21 @@ export interface Preferences {
    * touchpad; a narrower one makes an accidental split less likely.
    */
   readonly edgeThreshold: number
+  /**
+   * Corner notifications gather in.
+   *
+   * Typed as a plain string union rather than imported, because a preference
+   * is a value the workspace stores and the notifications package is free to
+   * grow positions the workspace has never heard of.
+   */
+  readonly notificationEdge: NotificationCorner
 }
+
+/**
+ * Corner of the window a transient message appears in.
+ */
+export type NotificationCorner =
+  'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
 
 /**
  * Settings applied on a fresh installation.
@@ -46,4 +65,5 @@ export const defaultPreferences: Preferences = {
   showFileTree: true,
   showGraph: false,
   edgeThreshold: DEFAULT_EDGE_THRESHOLD,
+  notificationEdge: 'bottom-right',
 }

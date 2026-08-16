@@ -11,15 +11,14 @@
  *
  * @packageDocumentation
  */
-export * from './model'
-export * from './contracts'
-export * from './facade/logger'
+export * from './abstractions'
+// Named rather than starred: `abstractions` exports these names as types, and
+// two star exports of one name resolve to neither at run time.
+export { Logger } from './facade/logger'
+export { Profiler } from './profiling/profiler'
 export * from './drivers/console-log-driver'
 export * from './drivers/json-log-driver'
 export * from './drivers/memory-log-driver'
 export * from './platform/time-source'
-export * from './profiling/profiler'
 export * from './profiling/memory-profile-sink'
-export * from './profiling/trace-format'
-export * from './tokens'
 export * from './provider'

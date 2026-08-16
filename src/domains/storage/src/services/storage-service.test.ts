@@ -1,3 +1,4 @@
+import { EventBus, Events } from '@xmled/events'
 import { MemoryLogDriver, FixedTimeSource, Logger } from '@xmled/observability'
 import { MemoryStorageDriver } from '@xmled/storage-drivers'
 import { StorageFacade, StorageService, NodeService } from '@xmled/storage'
@@ -8,6 +9,8 @@ interface Harness {
   readonly driver: MemoryStorageDriver
   readonly records: MemoryLogDriver
   readonly changes: StorageChange[]
+  readonly events: EventBus
+  readonly announced: string[]
 }
 
 function harness(documents: Record<string, string> = {}): Harness {
@@ -24,13 +27,18 @@ function harness(documents: Record<string, string> = {}): Harness {
     { create: () => 'trace' },
     { severity: 'debug', scope: 'test' },
   )
+  const events = new EventBus(logger)
   const storage = new StorageFacade(
-    new StorageService(driver, new NodeService(driver), logger),
+    new StorageService(driver, new NodeService(driver), logger, events),
     driver,
   )
   const changes: StorageChange[] = []
   storage.changes.subscribe((change) => changes.push(change))
-  return { storage, driver, records, changes }
+  const announced: string[] = []
+  events.subscribe(Events.NodeCreated, ({ node }) => announced.push(`created:${node.path}`))
+  events.subscribe(Events.NodeMoved, ({ node }) => announced.push(`moved:${node.path}`))
+  events.subscribe(Events.NodeRemoved, ({ path }) => announced.push(`removed:${path}`))
+  return { storage, driver, records, changes, events, announced }
 }
 
 describe('creating a node', () => {
@@ -211,6 +219,28 @@ describe('what the domain announces and records', () => {
     await storage.remove({ path: '/w/notes/b.xml' }, 'file')
 
     expect(changes.map((change) => change.kind)).toEqual(['created', 'renamed', 'moved', 'removed'])
+  })
+
+  it('announces every change on the bus, for whoever is listening', async () => {
+    const { storage, announced } = harness()
+
+    await storage.create({ parentPath: '/w', name: 'a.xml', kind: 'file' })
+    await storage.rename({ path: '/w/a.xml', name: 'b.xml' }, 'file')
+    await storage.remove({ path: '/w/b.xml' }, 'file')
+
+    expect(announced).toEqual(['created:/w/a.xml', 'moved:/w/b.xml', 'removed:/w/b.xml'])
+  })
+
+  it('carries on when a subscriber throws, because a bystander is not load-bearing', async () => {
+    const { storage, events, announced } = harness()
+    events.subscribe(Events.NodeCreated, () => {
+      throw new Error('a listener went wrong')
+    })
+
+    const created = await storage.create({ parentPath: '/w', name: 'a.xml', kind: 'file' })
+
+    expect(created.ok).toBe(true)
+    expect(announced).toContain('created:/w/a.xml')
   })
 
   it('measures every operation through the instrument', async () => {

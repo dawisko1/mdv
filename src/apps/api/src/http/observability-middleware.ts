@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
-import type { Logger } from '@xmled/observability'
+import type { Logger } from '@xmled/observability/abstractions'
 
 /**
  * Header carrying the trace, in and out.

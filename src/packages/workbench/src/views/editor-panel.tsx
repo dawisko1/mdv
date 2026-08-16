@@ -7,6 +7,7 @@ import { DropIndicator } from '@xmled/workbench'
 import { useDocumentDrop } from '@xmled/workbench'
 import { useTabDrag } from '@xmled/workbench'
 import { EditorSurface } from './editor-surface'
+import { GraphView } from './graph-view'
 import { OutlineView } from './outline-view'
 import styles from './editor-panel.module.css'
 
@@ -53,7 +54,9 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
         onClose={(id) => workspace.closeTab(id)}
         tabProps={(item) => tabDragProps(item.id)}
         actions={
-          active ? (
+          // A view has no document to format, correct or outline; only the
+          // panel controls apply to it.
+          active && !active.view ? (
             <>
               <IconButton
                 label={active.mode === 'editor' ? 'Show document tree' : 'Show editor'}
@@ -76,17 +79,18 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
               >
                 ✓
               </IconButton>
-              <IconButton label="Split right" onClick={() => workspace.splitPanel('row', panel.id)}>
-                ⫿
-              </IconButton>
-              <IconButton
-                label="Split down"
-                onClick={() => workspace.splitPanel('column', panel.id)}
-              >
-                ⫽
-              </IconButton>
             </>
           ) : null
+        }
+        panelActions={
+          <>
+            <IconButton label="Split right" onClick={() => workspace.splitPanel('row', panel.id)}>
+              ⫿
+            </IconButton>
+            <IconButton label="Split down" onClick={() => workspace.splitPanel('column', panel.id)}>
+              ⫽
+            </IconButton>
+          </>
         }
       />
       {active ? (
@@ -101,8 +105,11 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
   )
 }
 
-/** Chooses the view of the active tab. */
+/** Chooses what the active tab shows. */
 function renderTab(mode: 'editor' | 'outline', tab: PanelLeaf['tabs'][number]): ReactElement {
+  if (tab.view === 'graph') {
+    return <GraphView />
+  }
   return mode === 'editor' ? <EditorSurface tab={tab} /> : <OutlineView tab={tab} />
 }
 

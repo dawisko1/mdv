@@ -102,7 +102,9 @@ describe('ConsoleLogDriver', () => {
 
     new ConsoleLogDriver(output).write(record({ durationMs: 8 }))
 
-    expect(String((seen[0] as unknown[])[0])).toBe('[api/http] workspace opened (8ms)')
+    // The payload follows the headline on the same line, so a console that
+    // does not expand objects still shows it.
+    expect(String((seen[0] as unknown[])[0])).toContain('[api/http] workspace opened (8ms)')
   })
 })
 

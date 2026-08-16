@@ -1,4 +1,5 @@
 import { EditorTokens } from '@xmled/editor'
+import { Events, EventTokens } from '@xmled/events/abstractions'
 import type { Container, MutableContainer, ServiceProvider } from '@xmled/ioc'
 import { LinkFacade } from './facade/link-facade'
 import { InMemoryLinkRepository } from './repositories/in-memory-link-repository'
@@ -8,6 +9,12 @@ import { LinkDiagnosticProvider } from './services/link-diagnostic-provider'
 import { LinkReferenceIndex } from './services/link-reference-index'
 import { ReferenceExtractor } from './services/reference-extractor'
 import { LinkTokens } from './tokens'
+
+/** Name shown for a document, derived from its file name. */
+function titleOf(path: string): string {
+  const name = path.replace(/\\/g, '/').split('/').pop() ?? path
+  return name.replace(/\.xml$/i, '')
+}
 
 /**
  * Registers the link viewer domain and extends the editor with it.
@@ -54,5 +61,41 @@ export class LinkViewerServiceProvider implements ServiceProvider {
           container.resolve(LinkTokens.Facade),
         ),
       )
+    this.followTheWorkspace(container)
+  }
+
+  /**
+   * Keeps the graph current.
+   *
+   * The graph used to be built once, at boot, and then drift: a file added, a
+   * reference written, a document deleted — none of it reached the index, so
+   * the picture was of a workspace that no longer existed. Subscribing here
+   * rather than being wired in `container.ts` is the point of the event lane:
+   * this domain states what it cares about, and nothing has to be told about
+   * it (ADR 027).
+   */
+  private followTheWorkspace(container: Container): void {
+    const events = container.resolve(EventTokens.Bus)
+    const graph = container.resolve(LinkTokens.Facade)
+
+    events.subscribe(Events.NodeCreated, ({ node }) => {
+      if (node.kind === 'file') {
+        void graph.refresh(node.path)
+      }
+    })
+    events.subscribe(Events.NodeMoved, ({ node, previousPath }) => {
+      graph.forgetPath(previousPath)
+      if (node.kind === 'file') {
+        void graph.refresh(node.path)
+      }
+    })
+    events.subscribe(Events.NodeRemoved, ({ path }) => {
+      graph.forgetPath(path)
+    })
+    // A save is where a newly written `<reference>` becomes real, and the
+    // announcement already carries the text that reached storage.
+    events.subscribe(Events.DocumentSaved, ({ documentId, path, content }) => {
+      graph.update({ id: documentId, path, title: titleOf(path) }, content)
+    })
   }
 }

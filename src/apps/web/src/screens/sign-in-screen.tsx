@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactElement } from 'react'
 import { ApiError, type SessionDto, type XmledClient } from '@xmled/sdk'
-import type { Logger } from '@xmled/observability'
+import type { Logger } from '@xmled/observability/abstractions'
 import { AppScreen, Button, Callout, Field } from '@xmled/ui'
 
 /**

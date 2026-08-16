@@ -1,4 +1,8 @@
-import { traceDocument, type ProfileSink, type ProfileSpan } from '@xmled/observability'
+import {
+  traceDocument,
+  type ProfileSink,
+  type ProfileSpan,
+} from '@xmled/observability/abstractions'
 import type { StorageDriver } from '@xmled/storage/abstractions'
 
 /**

@@ -1,4 +1,5 @@
-import { ObservabilityTokens } from '@xmled/observability'
+import { EventTokens } from '@xmled/events/abstractions'
+import { ObservabilityTokens } from '@xmled/observability/abstractions'
 import type { MutableContainer, ServiceProvider } from '@xmled/ioc'
 import { StorageFacade } from './facade/storage-facade'
 import { NodeService } from './services/node-service'
@@ -27,6 +28,7 @@ export class StorageServiceProvider implements ServiceProvider {
             c.resolve(StorageTokens.Driver),
             new NodeService(c.resolve(StorageTokens.Driver)),
             c.resolve(ObservabilityTokens.Logger).child('storage'),
+            c.resolve(EventTokens.Bus),
           ),
           c.resolve(StorageTokens.Driver),
         ),

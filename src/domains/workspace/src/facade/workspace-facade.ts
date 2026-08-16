@@ -164,6 +164,36 @@ export class WorkspaceFacade {
   }
 
   /**
+   * Opens a view as a tab, or brings the open one forward.
+   *
+   * A view is a tab with no document behind it. Making it one rather than a
+   * panel of its own is what gives it dragging, splitting and closing for
+   * free — the placement capability moves tabs, and this is a tab (ADR 030).
+   *
+   * @param view - Identifier the workbench renders by.
+   * @param title - Title shown on the tab.
+   * @returns The tab now showing the view.
+   */
+  public openView(view: string, title: string): TabState {
+    const existing = layout.tabsOf(this.state.layout).find((tab) => tab.view === view)
+    if (existing) {
+      this.activateTab(existing.id)
+      return existing
+    }
+    const tab: TabState = {
+      id: uid('tab'),
+      documentId: '',
+      path: '',
+      title,
+      mode: 'editor',
+      view,
+    }
+    this.store.setLayout(layout.addTab(this.state.layout, this.state.activePanelId, tab))
+    this.scheduleSessionSave()
+    return tab
+  }
+
+  /**
    * Closes a tab and forgets it's buffer when no other tab shows it.
    *
    * @param tabId - Tab to close.

@@ -37,10 +37,21 @@ export interface GraphNode {
   readonly id: DocumentId
   /** Display title. */
   readonly title: string
-  /** Absolute path of the document. */
+  /**
+   * Absolute path of the document. For a node that does not exist yet this is
+   * where it *would* be, which is what makes creating it a single click.
+   */
   readonly path: string
   /** Number of edges touching the node. */
   readonly degree: number
+  /**
+   * True when nothing is written at that path.
+   *
+   * A reference to a document that does not exist is a node too. Leaving it
+   * out hides the mistake, and hiding it is why a broken link survives: the
+   * graph looked complete.
+   */
+  readonly missing: boolean
 }
 
 /**

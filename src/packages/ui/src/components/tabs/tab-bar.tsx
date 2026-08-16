@@ -27,8 +27,16 @@ export interface TabBarProps {
   readonly onSelect: (id: string) => void
   /** Called with the identifier of the tab, the user closed. */
   readonly onClose: (id: string) => void
-  /** Controls rendered at the right end of the bar. */
+  /** Controls that act on the active tab. */
   readonly actions?: ReactNode
+  /**
+   * Controls that act on the panel itself.
+   *
+   * Kept apart from {@link TabBarProps.actions} because they apply whatever
+   * the panel is showing — splitting works the same whether the tab holds a
+   * document or a view.
+   */
+  readonly panelActions?: ReactNode
   /**
    * Extra DOM attributes applied to one tab, built by the host.
    *
@@ -51,6 +59,7 @@ export function TabBar({
   onSelect,
   onClose,
   actions,
+  panelActions,
   tabProps,
 }: TabBarProps): ReactElement {
   const close = (event: MouseEvent<HTMLElement>, id: string): void => {
@@ -86,7 +95,12 @@ export function TabBar({
           </span>
         </div>
       ))}
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
+      {actions || panelActions ? (
+        <div className={styles.actions}>
+          {actions}
+          {panelActions}
+        </div>
+      ) : null}
     </div>
   )
 }

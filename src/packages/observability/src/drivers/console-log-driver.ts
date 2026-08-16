@@ -1,5 +1,6 @@
 import type { LogDriver } from '../contracts'
 import type { LogRecord, Severity } from '../model'
+import { render } from '../serialization/describe'
 
 /**
  * The console methods this driver uses.
@@ -22,32 +23,72 @@ const method: Readonly<Record<Severity, keyof ConsoleLike>> = {
 }
 
 /**
+ * Settings of {@link ConsoleLogDriver}.
+ */
+export interface ConsoleLogDriverOptions {
+  /** Console to write to. */
+  readonly output?: ConsoleLike
+  /**
+   * True to pass the structured payload as a second argument, so browser
+   * devtools can expand it.
+   *
+   * Off by default, because not every console inspects objects: Electron
+   * forwards a renderer's console to the terminal by stringifying each
+   * argument, where an object arrives as `[object Object]` and the payload —
+   * the reason the line was written — is lost.
+   */
+  readonly inspect?: boolean
+}
+
+/**
  * Writes readable records to a console.
  *
- * Meant for a developer watching a terminal or the browser devtools: the
- * message stays scannable and the structure is passed as an object, so it can
- * still be expanded and inspected rather than being flattened into a string.
+ * Everything the record carries ends up in the line itself: a console that
+ * cannot expand an object still shows the payload, and a line stays greppable.
+ * The record's `code` leads it, because the file and line a console appends
+ * point at this driver rather than at whatever wrote the entry.
  */
 export class ConsoleLogDriver implements LogDriver {
   /** {@inheritDoc LogDriver.name} */
   public readonly name = 'console'
 
+  private readonly output: ConsoleLike
+
   /**
    * Creates the driver.
    *
-   * @param output - Console to write to.
+   * @param options - Console to write to, and whether to pass objects through.
+   * A console may also be passed directly, which is what most hosts do.
    */
-  public constructor(private readonly output: ConsoleLike = console) {}
+  public constructor(options: ConsoleLogDriverOptions | ConsoleLike = {}) {
+    const settings = isConsole(options) ? { output: options } : options
+    this.output = settings.output ?? console
+    this.inspect = settings.inspect ?? false
+  }
+
+  private readonly inspect: boolean
 
   /** {@inheritDoc LogDriver.write} */
   public write(record: LogRecord): void {
     const duration = record.durationMs === undefined ? '' : ` (${record.durationMs}ms)`
-    const headline = `[${record.scope}] ${record.message}${duration}`
     const details = {
       ...record.context,
       trace: record.trace.traceId,
       ...(record.error ? { error: record.error } : {}),
     }
-    this.output[method[record.severity]](headline, details)
+    const rendered = render(details)
+    const headline = `[${record.code ?? record.scope}] ${record.message}${duration}${
+      rendered ? ` · ${rendered}` : ''
+    }`
+    if (this.inspect) {
+      this.output[method[record.severity]](headline, details)
+      return
+    }
+    this.output[method[record.severity]](headline)
   }
+}
+
+/** Tells a console apart from an options object. */
+function isConsole(value: ConsoleLogDriverOptions | ConsoleLike): value is ConsoleLike {
+  return typeof (value as ConsoleLike).error === 'function'
 }

@@ -1,0 +1,26 @@
+.chip {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xm-size-2);
+  max-width: 260px;
+  padding: var(--xm-size-1) var(--xm-size-3);
+  border: 1px solid var(--xm-border);
+  border-radius: var(--xm-radius-md);
+  background: var(--xm-bg-raised);
+  color: var(--xm-text);
+  font-family: var(--xm-font-ui);
+  font-size: var(--xm-text-sm);
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--xm-shadow-md);
+  pointer-events: none;
+}
+
+.icon {
+  opacity: 0.7;
+}

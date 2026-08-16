@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createApplicationContainer } from '@xmled/app-config'
 import { createInMemoryRuntime } from '@xmled/fakes'
 import type { Container } from '@xmled/ioc'
+import { NotificationTokens } from '@xmled/notifications'
 import { StorageTokens } from '@xmled/storage'
 import { WorkspaceTokens } from '@xmled/workspace'
 import { ContainerProvider } from '@xmled/workbench'
@@ -133,6 +134,26 @@ describe('managing the workspace from the file tree', () => {
     expect(await container.resolve(StorageTokens.Facade).exists('/w/guide.xml')).toBe(false)
   })
 
+  it('offers both operations for a file, so a folder may accept the move', async () => {
+    await renderExplorer()
+    const dataTransfer = fakeTransfer()
+
+    dispatchDrag('dragStart', screen.getByText('guide.xml'), dataTransfer)
+
+    // jsdom does not enforce it, but a browser refuses a `move` drop outright
+    // when the source advertises `copy` alone: not-allowed, and no drop event.
+    expect(dataTransfer.effectAllowed).toBe('copyMove')
+  })
+
+  it('offers only a move for a folder, which cannot be opened in a panel', async () => {
+    await renderExplorer()
+    const dataTransfer = fakeTransfer()
+
+    dispatchDrag('dragStart', screen.getByText('notes'), dataTransfer)
+
+    expect(dataTransfer.effectAllowed).toBe('move')
+  })
+
   it('moves a file into the folder it was dropped on', async () => {
     const container = await renderExplorer()
     const storage = container.resolve(StorageTokens.Facade)
@@ -148,17 +169,40 @@ describe('managing the workspace from the file tree', () => {
     expect(await storage.exists('/w/guide.xml')).toBe(false)
   })
 
-  it('reports a move the domain refuses instead of failing silently', async () => {
-    await renderExplorer()
+  it('raises a notification when the domain refuses a move', async () => {
+    const container = await renderExplorer()
+    const centre = container.resolve(NotificationTokens.Centre)
     const dataTransfer = fakeTransfer()
 
-    // A folder dropped on itself: the domain refuses, and the user is told.
+    // A folder dropped on itself: the domain refuses, and the user is told —
+    // through the notification centre, so every edge reports it its own way.
     dispatchDrag('dragStart', screen.getByText('notes'), dataTransfer)
     dispatchDrag('dragOver', screen.getByText('notes'), dataTransfer)
     await act(async () => {
       dispatchDrag('drop', screen.getByText('notes'), dataTransfer)
     })
 
-    expect(await screen.findByRole('status')).toHaveTextContent('cannot be moved into itself')
+    await waitFor(() => expect(centre.current).toHaveLength(1))
+    expect(centre.current[0]).toMatchObject({
+      tone: 'warning',
+      title: 'Could not move that',
+      code: 'STORAGE',
+    })
+    expect(centre.current[0]?.detail).toContain('cannot be moved into itself')
+  })
+
+  it('raises a notification when a delete is refused', async () => {
+    const container = await renderExplorer()
+    const centre = container.resolve(NotificationTokens.Centre)
+    const storage = container.resolve(StorageTokens.Facade)
+    await storage.remove({ path: '/w/guide.xml' }, 'file')
+
+    // The row is still on screen until the tree refreshes, so deleting it
+    // again is the ordinary "someone else got there first" case.
+    openMenu('guide.xml')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    await waitFor(() => expect(centre.current).toHaveLength(1))
+    expect(centre.current[0]).toMatchObject({ tone: 'danger', title: 'Could not delete that' })
   })
 })

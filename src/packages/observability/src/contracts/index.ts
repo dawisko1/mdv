@@ -84,6 +84,11 @@ export interface LoggingSettings {
   readonly severity: Severity
   /** Scope given to the root logger. */
   readonly scope: string
+  /**
+   * Stable identifier of the component, derived from the scope when absent.
+   * This is what replaces the file and line a console would otherwise attach.
+   */
+  readonly code?: string
   /** Context added to every record. */
   readonly context?: Readonly<Record<string, unknown>>
 }

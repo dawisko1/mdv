@@ -10,11 +10,14 @@ import type { LinkFacade } from '@xmled/link-viewer/abstractions'
  *
  * @param workspace - Facade every command acts on.
  * @param links - Link facade, absent when the graph is not installed.
+ * @param createMissing - Creates the document a broken reference names, absent
+ * when the host offers no way to write one.
  * @returns The commands to register.
  */
 export function workbenchCommands(
   workspace: WorkspaceFacade,
   links: LinkFacade | null,
+  createMissing?: (path: string) => Promise<boolean>,
 ): readonly Command[] {
   const withActiveTab = (action: (documentId: string, tabId: string) => void): (() => void) => {
     return () => {
@@ -109,12 +112,13 @@ export function workbenchCommands(
         }),
     },
     {
-      id: 'view.toggleGraph',
-      title: 'Toggle document graph',
+      id: 'view.graph',
+      title: 'Open document graph',
       category: 'View',
       keybinding: 'Ctrl-G',
-      run: () =>
-        void workspace.updatePreferences({ showGraph: !workspace.state.preferences.showGraph }),
+      // A tab rather than a panel of its own, so it can be dragged, split
+      // beside a document and closed like anything else (ADR 030).
+      run: () => workspace.openView('graph', 'Graph'),
     },
     {
       id: 'view.toggleTheme',
@@ -132,6 +136,23 @@ export function workbenchCommands(
             title: 'Rebuild document graph',
             category: 'Links',
             run: () => void links.indexWorkspace(workspace.state.root),
+          },
+        ]
+      : []),
+    ...(links && createMissing
+      ? [
+          {
+            id: 'links.createMissing',
+            title: 'Create documents missing from references',
+            category: 'Links',
+            // Deliberately its own command rather than part of fix-all: that
+            // button is a single undoable text edit, and writing a file is not
+            // undone by an editor's undo stack (ADR 022).
+            run: async () => {
+              for (const node of links.graph().nodes.filter((candidate) => candidate.missing)) {
+                await createMissing(node.path)
+              }
+            },
           },
         ]
       : []),

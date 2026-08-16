@@ -1,0 +1,105 @@
+.canvas {
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  touch-action: none;
+  user-select: none;
+  display: block;
+}
+
+.edges {
+  /* Drawn as one group so every line sits under every node, whatever order
+     the graph happens to list them in. */
+  isolation: isolate;
+}
+
+.edge {
+  /* The old line was a hairline in the border colour: technically present,
+     practically invisible. A relationship is the point of this view, so it is
+     drawn in its own role at a weight that survives a bright background. */
+  stroke: var(--xm-role-connection, var(--xm-text-muted));
+  stroke-width: 1.6;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+  transition:
+    stroke-opacity var(--xm-transition),
+    stroke-width var(--xm-transition);
+}
+
+.broken {
+  stroke: var(--xm-role-caution, var(--xm-warning));
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.75;
+}
+
+.lit {
+  stroke-opacity: 0.95;
+  stroke-width: 2.2;
+}
+
+/* Halved from what it was: enough to push the unrelated back, not so much
+   that the rest of the graph disappears while the pointer wanders. */
+.dimmed {
+  opacity: 0.6;
+}
+
+.node {
+  cursor: grab;
+  transition: opacity var(--xm-transition);
+}
+
+.node:active {
+  cursor: grabbing;
+}
+
+.dot {
+  fill: var(--xm-role-focus, var(--xm-accent));
+  stroke: var(--xm-role-ground, var(--xm-bg));
+  stroke-width: 1.5;
+  transition:
+    fill var(--xm-transition),
+    r var(--xm-transition);
+}
+
+/* A soft ring that only appears under the pointer: enough to say "this one"
+   without the jitter of resizing the node itself. */
+.halo {
+  fill: rgb(var(--xm-role-focus-rgb, 91 91 214) / 0%);
+  transition: fill var(--xm-transition);
+}
+
+.node:hover .halo,
+.focused .halo {
+  fill: rgb(var(--xm-role-focus-rgb, 91 91 214) / 22%);
+}
+
+.node text {
+  fill: var(--xm-role-aside, var(--xm-text-muted));
+  font-family: var(--xm-font-ui);
+  font-size: 9.5px;
+  text-anchor: middle;
+  pointer-events: none;
+  transition: fill var(--xm-transition);
+}
+
+.node:hover text,
+.focused text {
+  fill: var(--xm-role-reading, var(--xm-text));
+}
+
+/* A document that is referred to but has never been written. Deliberately
+   quiet: it is a gap, not an error, and clicking it fills the gap. */
+.missing .dot {
+  fill: var(--xm-role-absence, var(--xm-bg-hover));
+  stroke: var(--xm-role-edge, var(--xm-border));
+  stroke-dasharray: 2.5 2.5;
+}
+
+.missing:hover .dot {
+  fill: var(--xm-role-caution, var(--xm-warning));
+  stroke-dasharray: none;
+}
+
+.missing text {
+  font-style: italic;
+}

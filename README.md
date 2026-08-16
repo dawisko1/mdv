@@ -57,6 +57,9 @@ The workbench is then on <http://localhost:8080> and the API on
 | Self-close a tag by typing `/`     | `domains/editor` `SelfClosingService` → `codemirror/self-closing.ts`   |
 | Document tree / viewer mode        | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
 | Document graph                     | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
+| Graph stays current                | events: a file added, moved or saved re-indexes it (ADR 027)           |
+| Broken link is a grey node         | click it to create the document it names (ADR 028)                     |
+| Draggable, weight-sized graph      | `workbench/src/views/force-graph.tsx` — no graph library               |
 | File tree                          | `domains/workspace` `FileTreeService` → `views/file-explorer.tsx`      |
 | Command palette                    | `domains/workspace` `CommandRegistry` → `views/command-palette.tsx`    |
 | Tabs and split panels              | `domains/workspace` `layout-operations.ts` → `views/panel-tree.tsx`    |
@@ -72,6 +75,7 @@ The workbench is then on <http://localhost:8080> and the API on
 | Desktop shell                      | `apps/desktop` — main, preload, renderer                               |
 | Sign in / register (web)           | `apps/web/src/screens` — real screens, not an HTML stub                |
 | Structured logs, traces, timing    | `packages/observability` — `log` · `unsafe` · `measure`                |
+| User-facing messages               | `packages/notifications` intents → toasts, corner set by `NOTIFY_EDGE` |
 
 Phase 2 (API, auth, SDK, web) and phase 3 (mobile) are scaffolded with real
 contracts and marked in each app's README.
@@ -83,7 +87,7 @@ architecture/     ADRs, C4 diagrams, developer notes
 dist/builds/      per-app, per-version build output
 src/apps/         desktop, web, api, api_docs, docs, mobile, storybook
 src/packages/     common, ioc, ui, workbench, sdk, fakes, observability,
-                  storage-drivers, config
+                  events, notifications, storage-drivers, config
 src/domains/      editor, link-viewer, indexer, storage, workspace, api
 src/database/     schema builder, migrations, entities, seeds
 src/config/       application settings and the IoC composition root
@@ -131,7 +135,17 @@ ioc/common  container, tokens, ports, helpers
 - **Observability** is one instrument — `log`, `unsafe`, `measure` — resolved
   from the container and written through a driver, so no package knows whether
   records end up in a console, in JSON or in memory (ADR 019). `LOG_SEVERITY`
-  sets the threshold.
+  sets the threshold, `PROFILER_ENABLE` keeps the timings as a trace file
+  (ADR 025), and every payload is reduced to plain data before it is written,
+  so nothing arrives as `[object Object]`.
+- **Notifications** are the same idea pointed at the user: the product raises an
+  intent, each edge decides whether that is a toast, a status line or a system
+  notification (ADR 026).
+- **Three lanes** carry everything: a container token when you need a
+  collaborator, a facade call when you need something done and want the
+  outcome, and the **event bus** when you are announcing a fact and nobody owes
+  you an answer. Past tense only, no replies, no load-bearing subscribers
+  (ADR 027).
 
 Input libraries stop at the edge. Dragging a file onto a panel is translated by
 `workbench/src/dnd` into a `Placement` — a panel, or a panel and one of its

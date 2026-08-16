@@ -1,0 +1,19 @@
+{
+  "name": "@xmled/theme",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Colour by intent: five foundations, every role derived from them",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./abstractions": "./src/abstractions.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xmled/ioc": "*"
+  }
+}

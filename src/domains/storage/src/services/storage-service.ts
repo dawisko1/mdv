@@ -1,5 +1,6 @@
 import { Emitter, err, ok, uid, type Observable, type Result } from '@xmled/common'
-import type { Logger } from '@xmled/observability'
+import { Events, type EventBus } from '@xmled/events/abstractions'
+import type { Logger } from '@xmled/observability/abstractions'
 import type { StorageDriver } from '../contracts'
 import {
   StorageRefusal,
@@ -36,11 +37,14 @@ export class StorageService {
    * @param driver - Storage every operation goes through.
    * @param nodes - Rules of the domain.
    * @param logger - Instrument, already scoped to the domain.
+   * @param events - Where changes are announced. The domain does not learn who
+   * listens: a graph, an index, both, or nothing at all (ADR 027).
    */
   public constructor(
     private readonly driver: StorageDriver,
     private readonly nodes: NodeService,
     private readonly logger: Logger,
+    private readonly events: EventBus,
   ) {}
 
   /** Announced after every change, so views never poll. */
@@ -76,7 +80,7 @@ export class StorageService {
         driver: this.driver.name,
       }
       this.openRoots.set(root.id, root)
-      this.changed.emit({ kind: 'root-opened', root })
+      this.announce({ kind: 'root-opened', root })
       return ok(root)
     })
   }
@@ -88,7 +92,7 @@ export class StorageService {
    */
   public closeFolder(rootId: string): void {
     if (this.openRoots.delete(rootId)) {
-      this.changed.emit({ kind: 'root-closed', rootId })
+      this.announce({ kind: 'root-closed', rootId })
     }
   }
 
@@ -125,7 +129,7 @@ export class StorageService {
       } else {
         await this.driver.write(node.path, intent.contents ?? '')
       }
-      this.changed.emit({ kind: 'created', node })
+      this.announce({ kind: 'created', node })
       return ok(node)
     })
   }
@@ -148,7 +152,7 @@ export class StorageService {
       }
       const previousPath = normalisePath(intent.path)
       await this.driver.move(previousPath, planned.value.path)
-      this.changed.emit({ kind: 'renamed', node: planned.value, previousPath })
+      this.announce({ kind: 'renamed', node: planned.value, previousPath })
       return ok(planned.value)
     })
   }
@@ -171,7 +175,7 @@ export class StorageService {
       }
       const previousPath = normalisePath(intent.path)
       await this.driver.move(previousPath, planned.value.path)
-      this.changed.emit({ kind: 'moved', node: planned.value, previousPath })
+      this.announce({ kind: 'moved', node: planned.value, previousPath })
       return ok(planned.value)
     })
   }
@@ -196,7 +200,7 @@ export class StorageService {
         return this.refuse(new StorageRefusal('not-found', 'That item is no longer there.', path))
       }
       await this.driver.remove(path, kind, intent.recursive ?? kind === 'folder')
-      this.changed.emit({ kind: 'removed', path })
+      this.announce({ kind: 'removed', path })
       return ok(path)
     })
   }
@@ -240,6 +244,40 @@ export class StorageService {
     return this.logger.unsafeAsync('storage.browse', browse, { fallback: null })
   }
 
+  /**
+   * Publishes a change on both lanes.
+   *
+   * The observable is for whoever already holds this domain; the bus is for
+   * everyone who should not have to — the graph and the index among them.
+   */
+  private announce(change: StorageChange): void {
+    this.changed.emit(change)
+    switch (change.kind) {
+      case 'created':
+        this.events.publish(Events.NodeCreated, { node: announced(change.node) })
+        break
+      case 'renamed':
+      case 'moved':
+        this.events.publish(Events.NodeMoved, {
+          node: announced(change.node),
+          previousPath: change.previousPath,
+        })
+        break
+      case 'removed':
+        this.events.publish(Events.NodeRemoved, { path: change.path })
+        break
+      case 'root-opened':
+        this.events.publish(Events.RootOpened, {
+          path: change.root.path,
+          label: change.root.label,
+        })
+        break
+      default:
+        // A closed root concerns this session's window and nothing outside it.
+        break
+    }
+  }
+
   /** Records a refusal and returns it as a failed result. */
   private refuse<T>(refusal: StorageRefusal): Result<T, StorageRefusal> {
     this.logger.warn('storage refused an intent', {
@@ -248,6 +286,11 @@ export class StorageService {
     })
     return err(refusal)
   }
+}
+
+/** Reduces a node to what the bus publishes. */
+function announced(node: StorageNode): { path: string; name: string; kind: 'file' | 'folder' } {
+  return { path: node.path, name: node.name, kind: node.kind }
 }
 
 /** Orders a listing the way a file tree shows it. */

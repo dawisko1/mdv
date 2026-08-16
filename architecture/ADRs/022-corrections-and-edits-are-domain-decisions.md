@@ -94,8 +94,26 @@ holds no correction logic of its own.
 - The fold service reads the document text on every query. The facade caches
   trees by source, so the parse is paid once per document state.
 
+## Amendment, revision 2 — a broken reference has one honest resolution
+
+The original text says a broken reference is never fixed. That was reasoning
+about **rewriting the link**: choosing a different document for the author is a
+guess, and it still is, so that ban stands.
+
+Creating the document they actually named is not a guess. `<reference to="api"/>`
+with no `api.xml` has exactly one resolution that invents nothing: write
+`api.xml`. That is now offered — from the graph, where a missing document is a
+grey node, and from the `links.createMissing` command.
+
+It is deliberately **not** part of the fix-all button. Fix-all is a text
+operation: one transaction, one `Ctrl+Z`, and the reason it can be applied
+without a confirmation. Creating a file is not undone by an editor's undo
+stack, so folding it in would quietly break the property the button rests on.
+It is a separate, explicit action, and it says so.
+
 ## Metadata
 
-| Date       | Author    | Revision | Related          |
-| ---------- | --------- | -------- | ---------------- |
-| 2026-08-15 | Core team | 1        | ADR 004, ADR 005 |
+| Date       | Author    | Revision | Related                                |
+| ---------- | --------- | -------- | -------------------------------------- |
+| 2026-08-15 | Core team | 1        | ADR 004, ADR 005                       |
+| 2026-08-16 | Core team | 2        | ADR 024, ADR 028 — creating the target |
