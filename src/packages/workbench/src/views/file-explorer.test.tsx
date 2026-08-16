@@ -134,6 +134,38 @@ describe('managing the workspace from the file tree', () => {
     expect(await container.resolve(StorageTokens.Facade).exists('/w/guide.xml')).toBe(false)
   })
 
+  it('creates a folder in the root from the toolbar', async () => {
+    const container = await renderExplorer()
+
+    // The toolbar offered a new file but no new folder, so the only way to make
+    // one was to right-click a folder that already existed.
+    await userEvent.click(screen.getByRole('button', { name: 'New folder in the workspace root' }))
+    await userEvent.type(screen.getByLabelText('Name'), 'drafts')
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+    await waitFor(() =>
+      expect(container.resolve(StorageTokens.Facade).exists('/w/drafts')).resolves.toBe(true),
+    )
+  })
+
+  it('moves a file back to the root when dropped below the tree', async () => {
+    const container = await renderExplorer()
+    const storage = container.resolve(StorageTokens.Facade)
+    const dataTransfer = fakeTransfer()
+    const root = screen.getByLabelText('Workspace root')
+
+    // The tree lists the root's *children*, so the root itself has no row:
+    // anything dragged into a folder could never be dragged back out.
+    dispatchDrag('dragStart', screen.getByText('one.xml'), dataTransfer)
+    dispatchDrag('dragOver', root, dataTransfer)
+    await act(async () => {
+      dispatchDrag('drop', root, dataTransfer)
+    })
+
+    await waitFor(() => expect(storage.exists('/w/one.xml')).resolves.toBe(true))
+    expect(await storage.exists('/w/notes/one.xml')).toBe(false)
+  })
+
   it('offers both operations for a file, so a folder may accept the move', async () => {
     await renderExplorer()
     const dataTransfer = fakeTransfer()

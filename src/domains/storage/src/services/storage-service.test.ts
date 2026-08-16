@@ -209,6 +209,51 @@ describe('removing a node', () => {
   })
 })
 
+describe('a storage that fails', () => {
+  it('reports a failed write as a refusal rather than throwing', async () => {
+    const { storage, driver } = harness()
+    jest.spyOn(driver, 'write').mockRejectedValue(new Error('403 Forbidden'))
+
+    const created = await storage.create({ parentPath: '/w', name: 'fresh.xml', kind: 'file' })
+
+    // Thrown from an event handler this became an unhandled rejection the
+    // browser discarded, so a failing request looked like nothing happening.
+    expect(created.ok).toBe(false)
+    expect(!created.ok && created.error.reason).toBe('failed')
+    expect(!created.ok && created.error.message).toContain('403')
+  })
+
+  it('reports a failure while working out what to do', async () => {
+    const { storage, driver } = harness()
+    jest.spyOn(driver, 'exists').mockRejectedValue(new Error('network down'))
+
+    const created = await storage.create({ parentPath: '/w', name: 'fresh.xml', kind: 'file' })
+
+    // Planning asks the storage what is already there, which on a remote
+    // storage is the request most likely to fail.
+    expect(!created.ok && created.error.reason).toBe('failed')
+  })
+
+  it('reports a failed move, and announces nothing', async () => {
+    const { storage, driver, announced } = harness()
+    jest.spyOn(driver, 'move').mockRejectedValue(new Error('device busy'))
+
+    const moved = await storage.move({ path: '/w/guide.xml', destination: '/w/notes' }, 'file')
+
+    expect(!moved.ok && moved.error.reason).toBe('failed')
+    expect(announced).toEqual([])
+  })
+
+  it('records the failure, so it is not only the user who hears about it', async () => {
+    const { storage, driver, records } = harness()
+    jest.spyOn(driver, 'write').mockRejectedValue(new Error('403 Forbidden'))
+
+    await storage.create({ parentPath: '/w', name: 'fresh.xml', kind: 'file' })
+
+    expect(records.records.some((record) => record.severity === 'error')).toBe(true)
+  })
+})
+
 describe('what the domain announces and records', () => {
   it('announces every change', async () => {
     const { storage, changes } = harness()

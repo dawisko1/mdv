@@ -23,6 +23,7 @@ import type {
   TabState,
   WorkspaceState,
 } from '../model'
+import { isViewTab } from '../model'
 import { createPanel } from '../services/layout-operations'
 import * as layout from '../services/layout-operations'
 import type { CommandRegistry } from '../services/command-registry'
@@ -449,6 +450,13 @@ export class WorkspaceFacade {
   private async restore(snapshot: SessionSnapshot): Promise<void> {
     let restored: PanelNode = snapshot.layout
     for (const tab of layout.tabsOf(snapshot.layout)) {
+      // A view has no document behind it, so there is nothing to reopen and
+      // nothing to drop: it comes back exactly as it was. Asking storage for
+      // its empty path resolved to the workspace root, which exists, and then
+      // reading that root failed with EISDIR (ADR 030).
+      if (isViewTab(tab)) {
+        continue
+      }
       const document = await this.documents.open(tab.path)
       if (!document) {
         restored = layout.closeTab(restored, tab.id)

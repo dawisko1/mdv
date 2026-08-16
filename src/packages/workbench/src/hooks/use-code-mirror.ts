@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import type { EditorFacade } from '@xmled/editor/abstractions'
 import type { Preferences } from '@xmled/workspace/abstractions'
 import { buildEditorExtensions } from '../codemirror/extensions'
+import { useRelintOnWorkspaceChange } from './use-relint'
 
 /**
  * Inputs of {@link useCodeMirror}.
@@ -41,6 +42,11 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
   latest.current = options
 
   const { documentId, preferences, editor } = options
+
+  // A diagnostic can go stale without this document changing: resolving a
+  // broken link creates a file elsewhere, and every other open tab still shows
+  // the old squiggle until something makes it look again.
+  useRelintOnWorkspaceChange(view)
 
   useEffect(() => {
     const parent = host.current

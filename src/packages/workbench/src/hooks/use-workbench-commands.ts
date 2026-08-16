@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { LinkTokens } from '@xmled/link-viewer/abstractions'
+import { ThemeTokens } from '@xmled/theme/abstractions'
 import { WorkspaceTokens, type Command } from '@xmled/workspace/abstractions'
 import { useOptionalService, useService } from '../container/container-context'
 import { workbenchCommands } from '@xmled/workbench'
@@ -13,10 +14,11 @@ import { useCreateMissingDocument } from './use-missing-document'
 export function useWorkbenchCommands(): void {
   const workspace = useService(WorkspaceTokens.Facade)
   const links = useOptionalService(LinkTokens.Facade)
+  const themes = useOptionalService(ThemeTokens.Themes)
   const createMissing = useCreateMissingDocument()
 
   useEffect(() => {
-    const commands = workbenchCommands(workspace, links, createMissing)
+    const commands = workbenchCommands(workspace, links, createMissing, themes)
     const unregister = workspace.registerCommands(commands)
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -32,7 +34,7 @@ export function useWorkbenchCommands(): void {
       window.removeEventListener('keydown', onKeyDown)
       unregister()
     }
-  }, [workspace, links, createMissing])
+  }, [workspace, links, createMissing, themes])
 }
 
 /** Tests a keyboard event against the chord of a command. */

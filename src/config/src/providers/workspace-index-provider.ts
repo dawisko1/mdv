@@ -61,9 +61,12 @@ export class WorkspaceIndexServiceProvider implements ServiceProvider {
     })
     // A file that appears without passing through the editor still belongs in
     // the corpus: created from the file tree, or by resolving a broken link.
-    events.subscribe(Events.NodeCreated, ({ node }) => {
+    // Returned rather than discarded: handing the promise back puts a read that
+    // fails inside the bus's failure boundary instead of leaving an unhandled
+    // rejection behind.
+    events.subscribe(Events.NodeCreated, async ({ node }) => {
       if (node.kind === 'file') {
-        void refreshFromStorage(container, indexer, node.path)
+        await refreshFromStorage(container, indexer, node.path)
       }
     })
     events.subscribe(Events.NodeRemoved, ({ path }) => {

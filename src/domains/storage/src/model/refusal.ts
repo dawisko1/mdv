@@ -1,12 +1,20 @@
 /**
- * Why the domain declined to carry out an intent.
+ * Why an intent was not carried out.
  *
- * Every one of these is a decision the domain made before touching a driver,
+ * All but the last are decisions the domain made before touching a driver,
  * which is what makes them testable without a storage and reportable to the
- * user in their own words.
+ * user in their own words. `failed` is the storage itself saying no — a
+ * network error, a permission, a full disk — carried back the same way, so a
+ * caller has one thing to handle rather than a result *and* an exception.
  */
 export type RefusalReason =
-  'empty-name' | 'illegal-name' | 'already-exists' | 'not-found' | 'into-itself' | 'unsupported'
+  | 'empty-name'
+  | 'illegal-name'
+  | 'already-exists'
+  | 'not-found'
+  | 'into-itself'
+  | 'unsupported'
+  | 'failed'
 
 /**
  * A refused storage operation.

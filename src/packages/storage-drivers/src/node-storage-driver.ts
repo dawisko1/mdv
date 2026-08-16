@@ -65,8 +65,15 @@ export class NodeStorageDriver implements StorageDriver {
   }
 
   /** {@inheritDoc @xmled/storage#StorageDriver.read} */
-  public read(path: string): Promise<string> {
-    return readFile(this.guard(path), 'utf8')
+  public async read(path: string): Promise<string> {
+    const target = this.guard(path)
+    // Reading a directory fails as `EISDIR` from inside the platform, several
+    // frames below anything that knows what was being attempted. Saying so
+    // here costs one stat and produces an error a caller can act on.
+    if ((await stat(target)).isDirectory()) {
+      throw new Error(`Not a file: ${path}`)
+    }
+    return readFile(target, 'utf8')
   }
 
   /** {@inheritDoc @xmled/storage#StorageDriver.write} */
@@ -117,6 +124,12 @@ export class NodeStorageDriver implements StorageDriver {
 
   /** Rejects any path that would escape the confinement root. */
   private guard(path: string): string {
+    if (path.trim().length === 0) {
+      // An empty path resolves to the confinement root, which exists — so it
+      // passes every check and then fails at the operation. Refusing it here
+      // turns a puzzling error into an obvious one.
+      throw new Error('A path is required.')
+    }
     const root = this.confinement()
     const target = isAbsolute(path) ? resolve(path) : resolve(root ?? '.', path)
     if (!root) {

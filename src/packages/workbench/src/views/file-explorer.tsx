@@ -123,6 +123,11 @@ export function FileExplorer(): ReactElement {
     }
   }
 
+  // The tree shows the root's *children*, so the root itself had no row and
+  // nothing to drop onto: anything dragged into a folder could never come back
+  // out. The empty space below the tree is that missing target.
+  const rootDrop = nodes.propsFor({ path: state.root, kind: 'folder' })
+
   return (
     <Surface sunken className={styles.explorer}>
       <Toolbar
@@ -135,15 +140,26 @@ export function FileExplorer(): ReactElement {
               </IconButton>
             ) : null}
             {storage.capabilities.create ? (
-              <IconButton
-                label="New file"
-                onClick={() => {
-                  setProblem(null)
-                  setPrompt({ kind: 'create', parentPath: state.root, nodeKind: 'file' })
-                }}
-              >
-                ＋
-              </IconButton>
+              <>
+                <IconButton
+                  label="New file in the workspace root"
+                  onClick={() => {
+                    setProblem(null)
+                    setPrompt({ kind: 'create', parentPath: state.root, nodeKind: 'file' })
+                  }}
+                >
+                  ＋
+                </IconButton>
+                <IconButton
+                  label="New folder in the workspace root"
+                  onClick={() => {
+                    setProblem(null)
+                    setPrompt({ kind: 'create', parentPath: state.root, nodeKind: 'folder' })
+                  }}
+                >
+                  🗀
+                </IconButton>
+              </>
             ) : null}
             <IconButton label="Refresh files" onClick={() => void refresh()}>
               ⟳
@@ -151,42 +167,51 @@ export function FileExplorer(): ReactElement {
           </>
         }
       />
-      {items.length === 0 ? (
-        <EmptyState title="Empty workspace" hint="Add an XML file to this folder to get started." />
-      ) : (
-        <TreeView
-          label="Workspace files"
-          items={items}
-          defaultExpanded={items.filter((item) => item.children?.length).map((item) => item.id)}
-          onSelect={(path) => {
-            if (documents.has(path)) {
-              void workspace.openPath(path)
-            }
-          }}
-          onItemDragStart={(path, event) => {
-            // A dragged file means two things at once, settled by where it is
-            // released: opened when it lands on a panel, moved when it lands
-            // on a folder. A folder can only be moved.
-            if (documents.has(path)) {
-              startDrag(path, event)
-            }
-            nodes.start({ path, kind: folders.has(path) ? 'folder' : 'file' }, event)
-          }}
-          itemProps={(item) => ({
-            ...nodes.propsFor({ path: item.id, kind: folders.has(item.id) ? 'folder' : 'file' }),
-            ...(nodes.over === item.id ? { 'data-drop-target': 'true' } : {}),
-            onContextMenu: (event) => {
-              event.preventDefault()
-              setProblem(null)
-              setMenu({
-                at: { x: event.clientX, y: event.clientY },
-                path: item.id,
-                isFolder: folders.has(item.id),
-              })
-            },
-          })}
-        />
-      )}
+      <div
+        className={`${styles.drop} ${nodes.over === state.root ? styles.dropTarget : ''}`}
+        aria-label="Workspace root"
+        {...rootDrop}
+      >
+        {items.length === 0 ? (
+          <EmptyState
+            title="Empty workspace"
+            hint="Add an XML file to this folder to get started."
+          />
+        ) : (
+          <TreeView
+            label="Workspace files"
+            items={items}
+            defaultExpanded={items.filter((item) => item.children?.length).map((item) => item.id)}
+            onSelect={(path) => {
+              if (documents.has(path)) {
+                void workspace.openPath(path)
+              }
+            }}
+            onItemDragStart={(path, event) => {
+              // A dragged file means two things at once, settled by where it is
+              // released: opened when it lands on a panel, moved when it lands
+              // on a folder. A folder can only be moved.
+              if (documents.has(path)) {
+                startDrag(path, event)
+              }
+              nodes.start({ path, kind: folders.has(path) ? 'folder' : 'file' }, event)
+            }}
+            itemProps={(item) => ({
+              ...nodes.propsFor({ path: item.id, kind: folders.has(item.id) ? 'folder' : 'file' }),
+              ...(nodes.over === item.id ? { 'data-drop-target': 'true' } : {}),
+              onContextMenu: (event) => {
+                event.preventDefault()
+                setProblem(null)
+                setMenu({
+                  at: { x: event.clientX, y: event.clientY },
+                  path: item.id,
+                  isFolder: folders.has(item.id),
+                })
+              },
+            })}
+          />
+        )}
+      </div>
       {menu ? (
         <ContextMenu
           label="File actions"

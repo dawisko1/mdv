@@ -1,3 +1,19 @@
+/* Fills the sidebar below the toolbar so a drop anywhere in the empty space
+   counts as a drop on the workspace root. */
+.drop {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dropTarget {
+  outline: var(--xm-hairline, 1px) dashed var(--xm-role-focus, var(--xm-accent));
+  outline-offset: -3px;
+  background: rgb(var(--xm-role-focus-rgb, 91 91 214) / 8%);
+}
+
 .explorer {
   flex: 0 0 auto;
   width: 240px;

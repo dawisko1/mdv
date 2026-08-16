@@ -15,6 +15,7 @@
     "@xmled/fakes": "*",
     "@xmled/ioc": "*",
     "@xmled/link-viewer": "*",
+    "@xmled/theme": "*",
     "@xmled/ui": "*",
     "@xmled/workbench": "*",
     "@xmled/workspace": "*",

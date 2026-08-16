@@ -1,5 +1,11 @@
 import type { Command, WorkspaceFacade } from '@xmled/workspace/abstractions'
 import type { LinkFacade } from '@xmled/link-viewer/abstractions'
+import type { ThemeService } from '@xmled/theme/abstractions'
+
+/** What the platform currently asks for, when it asks for anything. */
+function prefersDark(): boolean {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true
+}
 
 /**
  * Builds the commands of the workbench.
@@ -12,12 +18,14 @@ import type { LinkFacade } from '@xmled/link-viewer/abstractions'
  * @param links - Link facade, absent when the graph is not installed.
  * @param createMissing - Creates the document a broken reference names, absent
  * when the host offers no way to write one.
+ * @param themes - Theme catalogue, absent when the host paints itself.
  * @returns The commands to register.
  */
 export function workbenchCommands(
   workspace: WorkspaceFacade,
   links: LinkFacade | null,
   createMissing?: (path: string) => Promise<boolean>,
+  themes?: ThemeService | null,
 ): readonly Command[] {
   const withActiveTab = (action: (documentId: string, tabId: string) => void): (() => void) => {
     return () => {
@@ -120,15 +128,30 @@ export function workbenchCommands(
       // beside a document and closed like anything else (ADR 030).
       run: () => workspace.openView('graph', 'Graph'),
     },
-    {
-      id: 'view.toggleTheme',
-      title: 'Toggle dark mode',
-      category: 'View',
-      run: () =>
-        void workspace.updatePreferences({
-          theme: workspace.state.preferences.theme === 'dark' ? 'light' : 'dark',
-        }),
-    },
+    ...(themes
+      ? [
+          {
+            id: 'view.toggleTheme',
+            title: 'Toggle dark mode',
+            category: 'View',
+            // Pins a scheme on the theme in use. Writing the bare words
+            // `light` and `dark` is what broke this: they stopped being theme
+            // identifiers when a palette started carrying both readings, so
+            // the preference was stored and then quietly ignored (ADR 029).
+            run: () => {
+              const current = themes.resolve(workspace.state.preferences.theme, prefersDark())
+              const wanted = current.scheme === 'dark' ? 'light' : 'dark'
+              void workspace.updatePreferences({ theme: `${current.id}:${wanted}` })
+            },
+          },
+          {
+            id: 'view.systemTheme',
+            title: 'Follow the system colour scheme',
+            category: 'View',
+            run: () => void workspace.updatePreferences({ theme: 'system' }),
+          },
+        ]
+      : []),
     ...(links
       ? [
           {

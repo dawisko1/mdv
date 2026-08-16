@@ -119,15 +119,30 @@ export class StorageService {
    */
   public async create(intent: CreateNodeIntent): Promise<Result<StorageNode, StorageRefusal>> {
     return this.logger.measureAsync('storage.create', async () => {
-      const planned = await this.nodes.planCreate(intent)
-      if (!planned.ok) {
-        return this.refuse(planned.error)
+      // Planning asks the driver what is already there, so it fails for the
+      // same reasons writing does — on a remote storage, more often.
+      const plan = await this.attempt(
+        'storage.create',
+        () => this.nodes.planCreate(intent),
+        intent.parentPath,
+      )
+      if (!plan.ok) {
+        return err(plan.error)
       }
-      const node = planned.value
-      if (node.kind === 'folder') {
-        await this.driver.createFolder(node.path)
-      } else {
-        await this.driver.write(node.path, intent.contents ?? '')
+      if (!plan.value.ok) {
+        return this.refuse(plan.value.error)
+      }
+      const node = plan.value.value
+      const written = await this.attempt(
+        'storage.create',
+        () =>
+          node.kind === 'folder'
+            ? this.driver.createFolder(node.path)
+            : this.driver.write(node.path, intent.contents ?? ''),
+        node.path,
+      )
+      if (!written.ok) {
+        return err(written.error)
       }
       this.announce({ kind: 'created', node })
       return ok(node)
@@ -146,12 +161,27 @@ export class StorageService {
     kind: StorageNode['kind'],
   ): Promise<Result<StorageNode, StorageRefusal>> {
     return this.logger.measureAsync('storage.rename', async () => {
-      const planned = await this.nodes.planRename(intent, kind)
-      if (!planned.ok) {
-        return this.refuse(planned.error)
+      const plan = await this.attempt(
+        'storage.rename',
+        () => this.nodes.planRename(intent, kind),
+        intent.path,
+      )
+      if (!plan.ok) {
+        return err(plan.error)
       }
+      if (!plan.value.ok) {
+        return this.refuse(plan.value.error)
+      }
+      const planned = plan.value
       const previousPath = normalisePath(intent.path)
-      await this.driver.move(previousPath, planned.value.path)
+      const moved = await this.attempt(
+        'storage.rename',
+        () => this.driver.move(previousPath, planned.value.path),
+        previousPath,
+      )
+      if (!moved.ok) {
+        return err(moved.error)
+      }
       this.announce({ kind: 'renamed', node: planned.value, previousPath })
       return ok(planned.value)
     })
@@ -169,12 +199,27 @@ export class StorageService {
     kind: StorageNode['kind'],
   ): Promise<Result<StorageNode, StorageRefusal>> {
     return this.logger.measureAsync('storage.move', async () => {
-      const planned = await this.nodes.planMove(intent, kind)
-      if (!planned.ok) {
-        return this.refuse(planned.error)
+      const plan = await this.attempt(
+        'storage.move',
+        () => this.nodes.planMove(intent, kind),
+        intent.path,
+      )
+      if (!plan.ok) {
+        return err(plan.error)
       }
+      if (!plan.value.ok) {
+        return this.refuse(plan.value.error)
+      }
+      const planned = plan.value
       const previousPath = normalisePath(intent.path)
-      await this.driver.move(previousPath, planned.value.path)
+      const moved = await this.attempt(
+        'storage.move',
+        () => this.driver.move(previousPath, planned.value.path),
+        previousPath,
+      )
+      if (!moved.ok) {
+        return err(moved.error)
+      }
       this.announce({ kind: 'moved', node: planned.value, previousPath })
       return ok(planned.value)
     })
@@ -196,10 +241,21 @@ export class StorageService {
         return this.refuse(new StorageRefusal('unsupported', 'This storage is read-only.'))
       }
       const path = normalisePath(intent.path)
-      if (!(await this.driver.exists(path))) {
+      const present = await this.attempt('storage.remove', () => this.driver.exists(path), path)
+      if (!present.ok) {
+        return err(present.error)
+      }
+      if (!present.value) {
         return this.refuse(new StorageRefusal('not-found', 'That item is no longer there.', path))
       }
-      await this.driver.remove(path, kind, intent.recursive ?? kind === 'folder')
+      const removed = await this.attempt(
+        'storage.remove',
+        () => this.driver.remove(path, kind, intent.recursive ?? kind === 'folder'),
+        path,
+      )
+      if (!removed.ok) {
+        return err(removed.error)
+      }
       this.announce({ kind: 'removed', path })
       return ok(path)
     })
@@ -242,6 +298,27 @@ export class StorageService {
       return null
     }
     return this.logger.unsafeAsync('storage.browse', browse, { fallback: null })
+  }
+
+  /**
+   * Runs a driver operation, turning a failure into a refusal.
+   *
+   * The domain promises a `Result`, and a promise that rejects is not one: in
+   * a React handler it becomes an unhandled rejection nobody sees. Whatever
+   * the storage says went wrong reaches the user as words instead.
+   */
+  private async attempt<T>(
+    operation: string,
+    run: () => Promise<T>,
+    path?: string,
+  ): Promise<Result<T, StorageRefusal>> {
+    try {
+      return ok(await run())
+    } catch (thrown) {
+      const reason = thrown instanceof Error ? thrown.message : String(thrown)
+      this.logger.error(`${operation} failed`, { ...(path ? { path } : {}), reason })
+      return err(new StorageRefusal('failed', reason, path))
+    }
   }
 
   /**

@@ -128,6 +128,31 @@ describe('WorkspaceFacade', () => {
     expect(second.facade.state.buffers.guide?.caret).toBe(7)
   })
 
+  it('brings a view tab back without asking storage for a document', async () => {
+    const first = await harness()
+    await first.facade.openPath('/w/guide.xml')
+    first.facade.openView('graph', 'Graph')
+    await first.facade.shutdown()
+
+    const second = await harness(first.sessions)
+
+    // A view has no document behind it. Restoring one used to hand its empty
+    // path to storage, which resolved to the workspace root — a directory that
+    // exists, and then fails on read with EISDIR.
+    const restored = tabsOf(second.facade.state.layout)
+    expect(restored.map((tab) => tab.view ?? tab.documentId)).toEqual(['guide', 'graph'])
+  })
+
+  it('keeps a view tab even when every document is gone', async () => {
+    const first = await harness()
+    first.facade.openView('graph', 'Graph')
+    await first.facade.shutdown()
+
+    const second = await harness(first.sessions)
+
+    expect(tabsOf(second.facade.state.layout).map((tab) => tab.view)).toEqual(['graph'])
+  })
+
   it('drops tabs whose file disappeared between runs', async () => {
     const first = await harness()
     await first.facade.openPath('/w/guide.xml')

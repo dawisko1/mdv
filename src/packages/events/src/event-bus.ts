@@ -5,6 +5,10 @@ import type { EventType } from './event-type'
 /**
  * Receives one announced fact.
  *
+ * Declared as returning nothing, which is the point: a subscriber has no answer
+ * to give. TypeScript still lets an `async` listener satisfy it, so the bus
+ * treats whatever comes back as something that might yet fail.
+ *
  * @typeParam T - Payload the event carries.
  */
 export type EventListener<T> = (payload: T) => void
@@ -25,7 +29,9 @@ export type EventListener<T> = (payload: T) => void
  *   still correct. A feature that only works because something happened to
  *   subscribe belongs in the container.
  * - **A failed listener is contained.** One subscriber throwing must not stop
- *   the others or the publisher; it is recorded and the rest still run.
+ *   the others or the publisher; it is recorded and the rest still run. A
+ *   subscriber that does its work asynchronously is contained the same way:
+ *   rejecting later is still the bystander failing, not the publisher.
  * - **Delivery is synchronous and in subscription order**, so a test can
  *   publish and assert on the next line.
  */
@@ -54,10 +60,36 @@ export class EventBus {
     for (const listener of [...subscribed]) {
       // Contained on purpose: a subscriber is a bystander, and a bystander
       // must not be able to break the thing that spoke.
-      this.logger.unsafe(`event.${type.name}`, () => (listener as EventListener<T>)(event), {
-        context: { event: type.name },
-      })
+      const outcome = this.logger.unsafe<unknown>(
+        `event.${type.name}`,
+        () => (listener as EventListener<T>)(event) as unknown,
+        { context: { event: type.name } },
+      )
+      this.containLater(type.name, outcome)
     }
+  }
+
+  /**
+   * Extends the failure boundary over a subscriber that answers later.
+   *
+   * A listener returns `void`, so one that reaches storage hands back a promise
+   * nobody looks at. `unsafe` has already returned by the time that promise
+   * rejects, and an unhandled rejection takes down the whole process — the
+   * publisher killed by a bystander, which is the one thing the bus forbids.
+   *
+   * @param name - Event being delivered, recorded with the failure.
+   * @param outcome - Whatever the listener returned.
+   */
+  private containLater(name: string, outcome: unknown): void {
+    if (!(outcome instanceof Promise)) {
+      return
+    }
+    outcome.catch((thrown: unknown) => {
+      this.logger.error(`event.${name} subscriber failed`, {
+        event: name,
+        reason: thrown instanceof Error ? thrown.message : String(thrown),
+      })
+    })
   }
 
   /**

@@ -5,6 +5,21 @@ import type { DocumentDescriptor, DocumentId, EditorDocument } from '../model'
 const XML_EXTENSION = /\.xml$/i
 
 /**
+ * Tests whether a path could name a document at all.
+ *
+ * The same rule the workspace walk applies, used before a read rather than
+ * after one. An empty path is refused explicitly: it resolves to the workspace
+ * root on every platform, which exists, and reading a directory is an error
+ * the caller cannot do anything with.
+ *
+ * @param path - Path to judge.
+ * @returns True when the path names something readable as a document.
+ */
+function isDocumentPath(path: string): boolean {
+  return path.trim().length > 0 && XML_EXTENSION.test(path)
+}
+
+/**
  * Document persistence backed by the file system boundary.
  *
  * The repository owns the mapping between paths and document identifiers, so
@@ -32,7 +47,10 @@ export class FileDocumentRepository implements DocumentRepository {
 
   /** {@inheritDoc DocumentRepository.findByPath} */
   public async findByPath(path: string): Promise<EditorDocument | null> {
-    if (!(await this.files.exists(path))) {
+    // `exists` answers "is there something here", and a folder is something.
+    // Only a path that names a document is worth reading: reading a directory
+    // fails deep inside the platform, with an error nothing above can act on.
+    if (!isDocumentPath(path) || !(await this.files.exists(path))) {
       return null
     }
     const content = await this.files.read(path)
