@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { Placement } from '@xmled/workspace'
+import type { Placement } from '@xmled/workspace/abstractions'
 import styles from './drop-indicator.module.css'
 
 /**

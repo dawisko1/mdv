@@ -1,4 +1,8 @@
-import { defaultPreferences, type Preferences, type PreferencesRepository } from '@xmled/workspace'
+import {
+  defaultPreferences,
+  type Preferences,
+  type PreferencesRepository,
+} from '@xmled/workspace/abstractions'
 
 /**
  * Settings repository backed by a field.

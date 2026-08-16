@@ -1,4 +1,4 @@
-import type { SessionRepository, SessionSnapshot } from '@xmled/workspace'
+import type { SessionRepository, SessionSnapshot } from '@xmled/workspace/abstractions'
 
 /**
  * Return point repository backed by a field.

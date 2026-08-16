@@ -7,6 +7,7 @@ import {
   type Severity,
   type TraceIdentity,
 } from '../model'
+import type { Profiler } from '../profiling/profiler'
 
 /**
  * How a failure inside {@link Logger.unsafe} should be handled.
@@ -51,6 +52,9 @@ export class Logger {
    * @param traces - Produces trace and span identifiers.
    * @param settings - Threshold, scope and base context.
    * @param trace - Trace this logger writes under.
+   * @param profiler - Collector every measured span is offered to. Absent
+   * means nothing is collected, which is what a host that never turned
+   * profiling on gets.
    */
   public constructor(
     private readonly driver: LogDriver,
@@ -58,6 +62,7 @@ export class Logger {
     private readonly traces: TraceFactory,
     private readonly settings: LoggingSettings,
     private readonly trace: TraceIdentity = { traceId: 'root' },
+    private readonly profiler?: Profiler,
   ) {}
 
   /** Scope every record of this logger carries. */
@@ -91,6 +96,7 @@ export class Logger {
         context: { ...this.settings.context, ...context },
       },
       this.trace,
+      this.profiler,
     )
   }
 
@@ -109,6 +115,7 @@ export class Logger {
       this.traces,
       { ...this.settings, context: { ...this.settings.context, ...context } },
       { traceId },
+      this.profiler,
     )
   }
 
@@ -265,6 +272,18 @@ export class Logger {
     }
   }
 
+  /**
+   * Flushes whatever the profiler has collected.
+   *
+   * A host calls this before it exits: a profile still sitting in a buffer is
+   * a profile nobody gets to read.
+   *
+   * @returns A promise resolved once the spans have been written.
+   */
+  public flushProfile(): Promise<void> {
+    return this.profiler?.flush() ?? Promise.resolve()
+  }
+
   /** Opens a span and returns how to close it. */
   private startSpan(operation: string): {
     finish: (input: {
@@ -276,16 +295,30 @@ export class Logger {
     }) => void
   } {
     const spanId = this.traces.create()
+    const startedAt = this.time.now()
     return {
       finish: (input) => {
+        const durationMs = round(this.time.monotonic() - input.started)
         this.write({
           severity: input.severity,
           message: `${operation} ${input.outcome}`,
           context: { ...input.context, outcome: input.outcome },
           operation,
-          durationMs: round(this.time.monotonic() - input.started),
+          durationMs,
           spanId,
           ...(input.thrown === undefined ? {} : { thrown: input.thrown }),
+        })
+        // Offered unconditionally: a disabled profiler discards it for the
+        // cost of reading one boolean, and `measure` stays free of a flag.
+        this.profiler?.record({
+          operation,
+          scope: this.settings.scope,
+          startedAt,
+          durationMs,
+          outcome: input.outcome,
+          traceId: this.trace.traceId,
+          spanId,
+          context: { ...this.settings.context, ...input.context },
         })
       },
     }

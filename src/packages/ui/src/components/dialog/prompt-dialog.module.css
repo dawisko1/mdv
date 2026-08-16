@@ -1,0 +1,32 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--xm-overlay);
+}
+
+.content {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -30%);
+  width: min(420px, calc(100vw - 2 * var(--xm-size-4)));
+  padding: var(--xm-size-4);
+  border: 1px solid var(--xm-border);
+  border-radius: var(--xm-radius-lg);
+  background: var(--xm-bg-raised);
+  box-shadow: var(--xm-shadow-lg);
+}
+
+.title {
+  margin: 0 0 var(--xm-size-3);
+  font-size: var(--xm-text-lg);
+  font-weight: 600;
+  color: var(--xm-text);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--xm-size-2);
+  margin-top: var(--xm-size-4);
+}

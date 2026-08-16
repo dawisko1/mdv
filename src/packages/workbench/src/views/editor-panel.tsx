@@ -1,10 +1,11 @@
 import { type ReactElement } from 'react'
-import { WorkspaceTokens, isDirty, type PanelLeaf } from '@xmled/workspace'
+import { WorkspaceTokens, isDirty, type PanelLeaf } from '@xmled/workspace/abstractions'
 import { EmptyState, IconButton, Surface, TabBar } from '@xmled/ui'
 import { useService } from '@xmled/workbench'
 import { useWorkspaceState } from '@xmled/workbench'
 import { DropIndicator } from '@xmled/workbench'
 import { useDocumentDrop } from '@xmled/workbench'
+import { useTabDrag } from '@xmled/workbench'
 import { EditorSurface } from './editor-surface'
 import { OutlineView } from './outline-view'
 import styles from './editor-panel.module.css'
@@ -29,6 +30,7 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
   const active = panel.tabs.find((tab) => tab.id === panel.activeTabId) ?? null
   const focused = state.activePanelId === panel.id
   const { dropProps, preview } = useDocumentDrop(panel.id)
+  const tabDragProps = useTabDrag()
 
   return (
     <Surface
@@ -49,6 +51,7 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
         activeId={panel.activeTabId}
         onSelect={(id) => workspace.activateTab(id)}
         onClose={(id) => workspace.closeTab(id)}
+        tabProps={(item) => tabDragProps(item.id)}
         actions={
           active ? (
             <>
@@ -66,6 +69,12 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
                 onClick={() => workspace.format(active.documentId)}
               >
                 ⌁
+              </IconButton>
+              <IconButton
+                label="Fix all typos and warnings"
+                onClick={() => workspace.fixAll(active.documentId)}
+              >
+                ✓
               </IconButton>
               <IconButton label="Split right" onClick={() => workspace.splitPanel('row', panel.id)}>
                 ⫿

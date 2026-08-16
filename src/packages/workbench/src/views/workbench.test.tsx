@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
 import { LinkViewerServiceProvider, LinkTokens } from '@xmled/link-viewer'
+import { ObservabilityServiceProvider } from '@xmled/observability'
+import { StorageServiceProvider, StorageTokens } from '@xmled/storage'
+import { MemoryStorageDriver } from '@xmled/storage-drivers'
 import { WorkspaceServiceProvider, WorkspaceTokens } from '@xmled/workspace'
 import {
   FixedClock,
@@ -25,7 +28,10 @@ async function bootedContainer(
   container.value(WorkspaceTokens.Documents, new MemoryDocumentGateway(files))
   container.value(WorkspaceTokens.PreferencesRepository, new MemoryPreferencesRepository())
   container.value(WorkspaceTokens.SessionRepository, sessions)
+  container.value(StorageTokens.Driver, new MemoryStorageDriver({ ...sampleWorkspace }))
   await installProviders(container, [
+    new ObservabilityServiceProvider({ severity: 'error', scope: 'test' }),
+    new StorageServiceProvider(),
     new EditorServiceProvider({ workspaceRoot: '/w' }),
     new LinkViewerServiceProvider(),
     new WorkspaceServiceProvider({ workspaceRoot: '/w' }),

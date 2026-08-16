@@ -1,6 +1,7 @@
 import { range } from '@xmled/common'
-import type { LanguageRule } from '@xmled/editor'
+import type { LanguageRule } from '../../contracts'
 import type { Diagnostic } from '../../model'
+import { capitalise } from './casing'
 import { readWords } from './words'
 
 /**
@@ -43,9 +44,4 @@ export class CapitalisationRule implements LanguageRule {
 /** Tests whether a character is a lower case letter. */
 function isLowerCaseLetter(character: string): boolean {
   return character >= 'a' && character <= 'z'
-}
-
-/** Upper-cases the first character of a word. */
-function capitalise(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1)
 }

@@ -12,7 +12,7 @@ import {
   type SqliteDriver as SqliteEngine,
 } from '@xmled/database'
 import { desktopPersistenceConfig } from '@xmled/app-config'
-import type { PreferencesRepository, SessionRepository } from '@xmled/workspace'
+import type { PreferencesRepository, SessionRepository } from '@xmled/workspace/abstractions'
 
 /**
  * Drivers the desktop application can supply.

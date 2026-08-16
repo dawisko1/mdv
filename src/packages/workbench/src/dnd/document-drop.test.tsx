@@ -5,19 +5,28 @@ import type { Container } from '@xmled/ioc'
 import { WorkspaceCapabilities, WorkspaceTokens, tabsOf, panelsOf } from '@xmled/workspace'
 import { ContainerProvider } from '@xmled/workbench'
 import { Workbench } from '@xmled/workbench'
-import { DOCUMENT_MEDIA_TYPE } from '@xmled/workbench'
+import { DOCUMENT_MEDIA_TYPE, TAB_MEDIA_TYPE } from '@xmled/workbench'
 
-/** A `DataTransfer` good enough for the handlers under test. */
+/**
+ * A `DataTransfer` good enough for the handlers under test.
+ *
+ * `"Text"` is normalised to `text/plain` the way a real transfer does, because
+ * that is the alias CodeMirror reads a dropped payload through: a fake that
+ * skipped it would hide the very bug these tests guard against.
+ */
 function fakeTransfer(): DataTransfer {
   const entries = new Map<string, string>()
+  const normalise = (format: string): string =>
+    format.toLowerCase() === 'text' ? 'text/plain' : format.toLowerCase()
   return {
     get types(): string[] {
       return [...entries.keys()]
     },
-    setData: (format: string, value: string) => entries.set(format, value),
-    getData: (format: string) => entries.get(format) ?? '',
+    setData: (format: string, value: string) => entries.set(normalise(format), value),
+    getData: (format: string) => entries.get(normalise(format)) ?? '',
     dropEffect: 'none',
     effectAllowed: 'none',
+    files: [],
   } as unknown as DataTransfer
 }
 
@@ -78,6 +87,27 @@ function dragFileOnto(fileName: string, panel: HTMLElement, at: { x: number; y: 
   dispatchDrag('drop', panel, { dataTransfer, clientX: at.x, clientY: at.y })
 }
 
+/**
+ * The element CodeMirror listens on.
+ *
+ * Its handlers sit on the content, not on the host we render, so a drop has to
+ * be dispatched there for the test to face what a user faces.
+ */
+function contentOf(host: HTMLElement): HTMLElement {
+  return host.querySelector<HTMLElement>('.cm-content') ?? host
+}
+
+/** Drags a file from the tree and releases it over the open editor. */
+function dropOnEditor(fileName: string, at: { x: number; y: number }): void {
+  const panel = panelElements()[0] as HTMLElement
+  measure(panel)
+  const target = contentOf(screen.getAllByTestId(/^editor-/)[0] as HTMLElement)
+  const dataTransfer = fakeTransfer()
+  dispatchDrag('dragStart', screen.getByText(fileName), { dataTransfer })
+  dispatchDrag('dragOver', target, { dataTransfer, clientX: at.x, clientY: at.y })
+  dispatchDrag('drop', target, { dataTransfer, clientX: at.x, clientY: at.y })
+}
+
 describe('dragging a document onto the workbench', () => {
   it('carries the path of the dragged file', async () => {
     await renderWorkbench()
@@ -87,6 +117,54 @@ describe('dragging a document onto the workbench', () => {
 
     expect(dataTransfer.types).toContain(DOCUMENT_MEDIA_TYPE)
     expect(dataTransfer.getData(DOCUMENT_MEDIA_TYPE)).toBe('/w/guide.xml')
+  })
+
+  it('offers no plain text, which an editor would insert as prose', async () => {
+    await renderWorkbench()
+    const dataTransfer = fakeTransfer()
+
+    dispatchDrag('dragStart', screen.getByText('guide.xml'), { dataTransfer })
+
+    expect(dataTransfer.types).not.toContain('text/plain')
+    expect(dataTransfer.getData('Text')).toBe('')
+  })
+
+  it('opens the document without typing its path into the one already open', async () => {
+    const container = await renderWorkbench()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    await act(async () => {
+      await workspace.openPath('/w/guide.xml')
+    })
+    await screen.findByTestId('editor-guide')
+    const original = workspace.state.buffers['guide']?.content
+
+    // Released over the text of the open document, which is a drop target in
+    // its own right and would otherwise insert whatever the drag carries.
+    dropOnEditor('notes.xml', { x: 200, y: 150 })
+
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(2))
+    expect(workspace.state.buffers['guide']?.content).toBe(original)
+    expect(original).not.toContain('/w/notes.xml')
+  })
+
+  it('moves a tab dropped over an open document without typing into it', async () => {
+    const container = await renderWorkbench()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    await act(async () => {
+      await workspace.openPath('/w/guide.xml')
+    })
+    const content = await screen.findByTestId('editor-guide')
+    const before = workspace.state.buffers['guide']?.content
+    const dataTransfer = fakeTransfer()
+    const panel = panelElements()[0] as HTMLElement
+    measure(panel)
+
+    dispatchDrag('dragStart', screen.getByRole('tab'), { dataTransfer })
+    dispatchDrag('dragOver', contentOf(content), { dataTransfer, clientX: 200, clientY: 150 })
+    dispatchDrag('drop', contentOf(content), { dataTransfer, clientX: 200, clientY: 150 })
+
+    expect(workspace.state.buffers['guide']?.content).toBe(before)
+    expect(tabsOf(workspace.state.layout)).toHaveLength(1)
   })
 
   it('opens the document in the panel it was dropped on', async () => {
@@ -172,6 +250,42 @@ describe('dragging a document onto the workbench', () => {
 
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(2))
     expect(tabsOf(workspace.state.layout).map((tab) => tab.documentId)).toEqual(['guide', 'guide'])
+    expect(Object.keys(workspace.state.buffers)).toEqual(['guide'])
+  })
+
+  it('carries the tab, not the path, when a tab is dragged', async () => {
+    await renderWorkbench()
+    const [panel] = panelElements()
+    measure(panel as HTMLElement)
+    dragFileOnto('guide.xml', panel as HTMLElement, { x: 200, y: 150 })
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
+    const dataTransfer = fakeTransfer()
+
+    dispatchDrag('dragStart', screen.getByRole('tab'), { dataTransfer })
+
+    expect(dataTransfer.types).toContain(TAB_MEDIA_TYPE)
+    expect(dataTransfer.types).not.toContain(DOCUMENT_MEDIA_TYPE)
+  })
+
+  it('moves the tab into the panel it was dropped on rather than reopening it', async () => {
+    const container = await renderWorkbench()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const [first] = panelElements()
+    measure(first as HTMLElement)
+    dragFileOnto('guide.xml', first as HTMLElement, { x: 200, y: 150 })
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
+
+    // Against the right edge: the panel splits and the tab relocates into the
+    // new half, leaving the one it came from empty and therefore gone.
+    const dataTransfer = fakeTransfer()
+    const panel = panelElements()[0] as HTMLElement
+    measure(panel)
+    dispatchDrag('dragStart', screen.getByRole('tab'), { dataTransfer })
+    dispatchDrag('dragOver', panel, { dataTransfer, clientX: 394, clientY: 150 })
+    dispatchDrag('drop', panel, { dataTransfer, clientX: 394, clientY: 150 })
+
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
+    expect(tabsOf(workspace.state.layout).map((tab) => tab.documentId)).toEqual(['guide'])
     expect(Object.keys(workspace.state.buffers)).toEqual(['guide'])
   })
 

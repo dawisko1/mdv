@@ -17,14 +17,20 @@ import {
   LanguageDiagnosticProvider,
   SyntaxDiagnosticProvider,
 } from './services/diagnostic-service'
+import { FoldingService } from './services/folding-service'
 import { IndexedSchemaProvider } from './services/indexed-schema-provider'
 import { LanguageChecker } from './services/language-checker'
 import { NullReferenceIndex } from './services/null-reference-index'
+import { NullVocabularyIndex } from './services/null-vocabulary-index'
 import { OutlineService } from './services/outline-service'
+import { QuickFixService } from './services/quick-fix-service'
+import { SelfClosingService } from './services/self-closing-service'
 import { TagMatcher } from './services/tag-matcher'
+import { WorkspaceSchemaProvider } from './services/workspace-schema-provider'
 import { XmlFormatter } from './services/xml-formatter'
 import { XmlParser } from './services/xml-parser'
 import { XmlScanner } from './services/xml-scanner'
+import { XmlVocabularyExtractor } from './services/xml-vocabulary-extractor'
 import {
   ArticleRule,
   CapitalisationRule,
@@ -86,6 +92,12 @@ export class EditorServiceProvider implements ServiceProvider {
     )
     container.singleton(EditorTokens.Outline, () => new OutlineService())
     container.singleton(EditorTokens.TagMatcher, () => new TagMatcher())
+    container.singleton(EditorTokens.Folding, () => new FoldingService())
+    container.singleton(EditorTokens.SelfClosing, () => new SelfClosingService())
+    container.singleton(
+      EditorTokens.QuickFixes,
+      (c) => new QuickFixService(c.resolve(EditorTokens.Diagnostics)),
+    )
   }
 
   /** Binds the language check and its replaceable word knowledge. */
@@ -111,7 +123,19 @@ export class EditorServiceProvider implements ServiceProvider {
   /** Binds completion and the vocabulary it draws from. */
   private registerCompletion(container: MutableContainer): void {
     container.singleton(EditorTokens.SchemaIndex, () => new IndexedSchemaProvider())
-    container.singleton(EditorTokens.Schema, (c) => c.resolve(EditorTokens.SchemaIndex))
+    container.singleton(EditorTokens.VocabularyIndex, () => new NullVocabularyIndex())
+    container.singleton(
+      EditorTokens.Vocabulary,
+      (c) => new XmlVocabularyExtractor(c.resolve(EditorTokens.Parser)),
+    )
+    container.singleton(
+      EditorTokens.Schema,
+      (c) =>
+        new WorkspaceSchemaProvider(
+          c.resolve(EditorTokens.SchemaIndex),
+          c.resolve(EditorTokens.VocabularyIndex),
+        ),
+    )
     container.singleton(EditorTokens.ReferenceIndex, () => new NullReferenceIndex())
     container.singleton(
       EditorTokens.Completion,
@@ -147,6 +171,10 @@ export class EditorServiceProvider implements ServiceProvider {
           c.resolve(EditorTokens.Outline),
           c.resolve(EditorTokens.Documents),
           c.resolve(EditorTokens.SchemaIndex),
+          c.resolve(EditorTokens.QuickFixes),
+          c.resolve(EditorTokens.Folding),
+          c.resolve(EditorTokens.SelfClosing),
+          c.resolve(EditorTokens.Vocabulary),
         ),
     )
   }

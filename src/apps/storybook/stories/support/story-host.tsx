@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
 import { createInMemoryRuntime } from '@xmled/fakes'
 import type { Container } from '@xmled/ioc'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { ContainerProvider } from '@xmled/workbench'
 
 /**

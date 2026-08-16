@@ -1,6 +1,7 @@
 import { range } from '@xmled/common'
-import type { DictionaryPort, LanguageRule } from '@xmled/editor'
+import type { DictionaryPort, LanguageRule } from '../../contracts'
 import type { Diagnostic } from '../../model'
+import { matchCase } from './casing'
 import { readWords } from './words'
 
 /**
@@ -34,7 +35,9 @@ export class SpellingRule implements LanguageRule {
         severity: 'warning',
         source: 'language',
         code: this.id,
-        suggestions: this.dictionary.suggest(lower),
+        suggestions: this.dictionary
+          .suggest(lower)
+          .map((suggestion) => matchCase(word.text, suggestion)),
       })
     }
     return found

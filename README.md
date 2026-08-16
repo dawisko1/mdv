@@ -44,26 +44,34 @@ The workbench is then on <http://localhost:8080> and the API on
 
 ## What works today
 
-| Requirement                      | Where it lives                                                         |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| Auto-close tags, quotes, indent  | `packages/workbench/src/codemirror/extensions.ts`                      |
-| Syntax highlighting              | `@codemirror/lang-xml` + `codemirror/theme.ts` (design tokens)         |
-| Closing-tag highlighting         | `domains/editor` `TagMatcher` → `codemirror/matching-tag.ts`           |
-| Document-based completion        | `domains/editor` `CompletionService` + `IndexedSchemaProvider`         |
-| English check with squigglies    | `domains/editor` `LanguageChecker` rules → `codemirror/lint-source.ts` |
-| Auto-format button               | `domains/editor` `XmlFormatter` (refuses broken markup)                |
-| Document tree / viewer mode      | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
-| Document graph                   | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
-| File tree                        | `domains/workspace` `FileTreeService` → `views/file-explorer.tsx`      |
-| Command palette                  | `domains/workspace` `CommandRegistry` → `views/command-palette.tsx`    |
-| Tabs and split panels            | `domains/workspace` `layout-operations.ts` → `views/panel-tree.tsx`    |
-| Drag a file onto a panel or edge | `domains/workspace` placement module → `workbench/src/dnd`             |
-| One document in several tabs     | `domains/workspace` sync module — shared buffer, reconciled on save    |
-| Return point across restarts     | `domains/workspace` `SessionService` + SQLite                          |
-| Preferences                      | `domains/workspace` `PreferenceService` + SQLite                       |
-| Desktop shell                    | `apps/desktop` — main, preload, renderer                               |
-| Sign in / register (web)         | `apps/web/src/screens` — real screens, not an HTML stub                |
-| Structured logs, traces, timing  | `packages/observability` — `log` · `unsafe` · `measure`                |
+| Requirement                        | Where it lives                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| Auto-close tags, quotes, indent    | `packages/workbench/src/codemirror/extensions.ts`                      |
+| Syntax highlighting                | `@codemirror/lang-xml` + `codemirror/theme.ts` (design tokens)         |
+| Closing-tag highlighting           | `domains/editor` `TagMatcher` → `codemirror/matching-tag.ts`           |
+| Workspace-wide completion          | `domains/indexer` corpus + `domains/editor` `CompletionService`        |
+| English check with squigglies      | `domains/editor` `LanguageChecker` rules → `codemirror/lint-source.ts` |
+| Auto-format button                 | `domains/editor` `XmlFormatter` (refuses broken markup)                |
+| Fix-all button                     | `domains/editor` `QuickFixService` — never guesses at a reference      |
+| Folding                            | `domains/editor` `FoldingService` → `codemirror/folding.ts`            |
+| Self-close a tag by typing `/`     | `domains/editor` `SelfClosingService` → `codemirror/self-closing.ts`   |
+| Document tree / viewer mode        | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
+| Document graph                     | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
+| File tree                          | `domains/workspace` `FileTreeService` → `views/file-explorer.tsx`      |
+| Command palette                    | `domains/workspace` `CommandRegistry` → `views/command-palette.tsx`    |
+| Tabs and split panels              | `domains/workspace` `layout-operations.ts` → `views/panel-tree.tsx`    |
+| Drag a file onto a panel or edge   | `domains/workspace` placement module → `workbench/src/dnd`             |
+| Drag a tab into another panel      | same placement module — the tab moves, the document is not reopened    |
+| Open any folder                    | `domains/storage` — a driver supplies the picker, the domain the rest  |
+| New / rename / delete file, folder | `domains/storage` intents → `workbench/src/views/file-explorer.tsx`    |
+| Drag a file or folder to move it   | `domains/storage` `MoveNodeIntent` → `workbench/src/dnd/use-node-drag` |
+| Profile where the time goes        | `PROFILER_ENABLE=true` — Trace Event JSON for Perfetto (ADR 025)       |
+| One document in several tabs       | `domains/workspace` sync module — shared buffer, reconciled on save    |
+| Return point across restarts       | `domains/workspace` `SessionService` + SQLite                          |
+| Preferences                        | `domains/workspace` `PreferenceService` + SQLite                       |
+| Desktop shell                      | `apps/desktop` — main, preload, renderer                               |
+| Sign in / register (web)           | `apps/web/src/screens` — real screens, not an HTML stub                |
+| Structured logs, traces, timing    | `packages/observability` — `log` · `unsafe` · `measure`                |
 
 Phase 2 (API, auth, SDK, web) and phase 3 (mobile) are scaffolded with real
 contracts and marked in each app's README.
@@ -74,8 +82,9 @@ contracts and marked in each app's README.
 architecture/     ADRs, C4 diagrams, developer notes
 dist/builds/      per-app, per-version build output
 src/apps/         desktop, web, api, api_docs, docs, mobile, storybook
-src/packages/     common, ioc, ui, workbench, sdk, fakes, observability, config
-src/domains/      editor, link-viewer, workspace, api
+src/packages/     common, ioc, ui, workbench, sdk, fakes, observability,
+                  storage-drivers, config
+src/domains/      editor, link-viewer, indexer, storage, workspace, api
 src/database/     schema builder, migrations, entities, seeds
 src/config/       application settings and the IoC composition root
 tests/            stubs, fixtures — shared test support only
@@ -94,7 +103,8 @@ apps        bind the boundaries of their host, mount a view
   ↓
 workbench   React views, CodeMirror adapters — no business rules
   ↓
-domains     editor · link-viewer · workspace · api   (facades + repositories)
+domains     editor · link-viewer · indexer · storage · workspace · api
+            (facades + repositories)
   ↓
 ioc/common  container, tokens, ports, helpers
 ```
@@ -108,6 +118,10 @@ ioc/common  container, tokens, ports, helpers
 - **Providers** are the only files naming concrete classes.
 - **Ports** (`FileSystemPort`, `PreferencesRepository`, …) are implemented once
   per host: IPC on the desktop, HTTP in the browser, memory in tests.
+- **Storage drivers** are the same idea for the user's files: the storage domain
+  issues intents — create, rename, move — and one driver per platform carries
+  them out. No app holds file-system code of its own, and a new place for files
+  is one driver and one binding (ADR 024).
 - **Fakes** (`@xmled/fakes`) implement every port in memory, so Storybook and
   the suites run the real container with no disk and no database. Apps import
   the fakes, never `tests/` (ADR 014).

@@ -1,4 +1,10 @@
-import { useCallback, useState, type DragEvent, type ReactElement } from 'react'
+import {
+  useCallback,
+  useState,
+  type DragEvent,
+  type HTMLAttributes,
+  type ReactElement,
+} from 'react'
 import styles from './tree-view.module.css'
 
 /**
@@ -40,6 +46,14 @@ export interface TreeViewProps {
    * the consumer can describe the payload however its own layer requires.
    */
   readonly onItemDragStart?: (id: string, event: DragEvent<HTMLElement>) => void
+  /**
+   * Extra DOM attributes applied to one row, built by the host.
+   *
+   * This is how a row becomes a drop target or grows a context menu without
+   * this package learning what a file, a folder or a workspace is: the host
+   * supplies the handlers, the tree only spreads them.
+   */
+  readonly itemProps?: (item: TreeItem) => HTMLAttributes<HTMLElement>
 }
 
 /**
@@ -55,6 +69,7 @@ export function TreeView({
   defaultExpanded = [],
   label,
   onItemDragStart,
+  itemProps,
 }: TreeViewProps): ReactElement {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(defaultExpanded))
 
@@ -80,6 +95,7 @@ export function TreeView({
           onToggle={toggle}
           onSelect={onSelect}
           {...(onItemDragStart ? { onDragStart: onItemDragStart } : {})}
+          {...(itemProps ? { itemProps } : {})}
         />
       ))}
     </div>
@@ -94,6 +110,7 @@ interface TreeRowProps {
   readonly onToggle: (id: string) => void
   readonly onSelect: (id: string) => void
   readonly onDragStart?: (id: string, event: DragEvent<HTMLElement>) => void
+  readonly itemProps?: (item: TreeItem) => HTMLAttributes<HTMLElement>
 }
 
 /** Renders one row and, when open, it's children. */
@@ -105,6 +122,7 @@ function TreeRow({
   onToggle,
   onSelect,
   onDragStart,
+  itemProps,
 }: TreeRowProps): ReactElement {
   const children = item.children ?? []
   const branch = children.length > 0 || item.expandable === true
@@ -130,6 +148,7 @@ function TreeRow({
         onKeyDown={(event) => event.key === 'Enter' && activate()}
         draggable={item.draggable === true}
         onDragStart={(event) => onDragStart?.(item.id, event)}
+        {...itemProps?.(item)}
       >
         <span className={`${styles.twisty} ${open ? styles.open : ''}`}>{branch ? '▶' : ''}</span>
         <span className={styles.label}>{item.label}</span>
@@ -146,6 +165,7 @@ function TreeRow({
               onToggle={onToggle}
               onSelect={onSelect}
               {...(onDragStart ? { onDragStart } : {})}
+              {...(itemProps ? { itemProps } : {})}
             />
           ))
         : null}

@@ -4,7 +4,7 @@ import { app, BrowserWindow, session, shell } from 'electron'
 import { appConfig } from '@xmled/app-config'
 import { loadEnvironment } from '@xmled/app-config/environment'
 import { openStorage, type DesktopStorage } from './database'
-import { WorkspaceFileSystem } from './file-system'
+import { NodeStorageDriver } from '@xmled/storage-drivers/node'
 import { registerIpcHandlers } from './ipc'
 import { applyContentSecurityPolicy } from './security'
 import { seedWorkspace } from './workspace-seed'
@@ -98,7 +98,9 @@ void app.whenReady().then(async () => {
   storage = await openStorage(app.getPath('userData'))
 
   registerIpcHandlers({
-    files: new WorkspaceFileSystem(workspaceRoot),
+    // The root is read on every access, so confinement follows the user when
+    // they open a different folder.
+    files: new NodeStorageDriver({ root: () => workspaceRoot }),
     storage,
     workspaceRoot: () => workspaceRoot,
     setWorkspaceRoot: (root) => {

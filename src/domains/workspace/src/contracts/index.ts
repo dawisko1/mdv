@@ -48,6 +48,31 @@ export interface DocumentGateway {
    * @returns The formatted text, or the reason formatting was refused.
    */
   format(source: string): Result<string, Error>
+
+  /**
+   * Applies every correction the editing domain can make without guessing.
+   *
+   * @param documentId - Document the text belongs to.
+   * @param source - Text to correct.
+   * @returns The corrected text and an account of what changed.
+   */
+  fixAll(documentId: string, source: string): CorrectionOutcome
+}
+
+/**
+ * What correcting a document achieved.
+ *
+ * The counts are what the workbench reports back to the user: how much was
+ * repaired, and how much still needs a person — a reference pointing at a
+ * document that does not exist cannot be guessed at.
+ */
+export interface CorrectionOutcome {
+  /** Text after every applicable correction. */
+  readonly content: string
+  /** Corrections that were applied. */
+  readonly applied: number
+  /** Findings that no correction could resolve. */
+  readonly unfixable: number
 }
 
 /**

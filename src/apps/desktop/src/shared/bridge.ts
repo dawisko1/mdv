@@ -1,5 +1,5 @@
-import type { FileEntry } from '@xmled/common'
-import type { Preferences, SessionSnapshot } from '@xmled/workspace'
+import type { StorageBridge } from '@xmled/storage-drivers'
+import type { Preferences, SessionSnapshot } from '@xmled/workspace/abstractions'
 
 /**
  * Names of the IPC channels, shared by the main and preload processes.
@@ -9,6 +9,10 @@ export const Channels = {
   fileWrite: 'fs:write',
   fileList: 'fs:list',
   fileExists: 'fs:exists',
+  fileCreateFolder: 'fs:create-folder',
+  fileRemove: 'fs:remove',
+  fileMove: 'fs:move',
+  fileBrowse: 'fs:browse',
   preferencesLoad: 'preferences:load',
   preferencesSave: 'preferences:save',
   sessionLoad: 'session:load',
@@ -24,13 +28,14 @@ export const Channels = {
  * the renderer, behind the domain ports.
  */
 export interface DesktopBridge {
-  /** File access, restricted to the workspace root by the main process. */
-  readonly files: {
-    read(path: string): Promise<string>
-    write(path: string, contents: string): Promise<void>
-    list(path: string): Promise<FileEntry[]>
-    exists(path: string): Promise<boolean>
-  }
+  /**
+   * Storage access, restricted to the opened folder by the main process.
+   *
+   * The shape is the driver package's own {@link StorageBridge}, so the
+   * renderer wraps it in `BridgeStorageDriver` and adds nothing: the operations
+   * are the same on both sides of the wire.
+   */
+  readonly files: StorageBridge
   /** User settings stored in SQLite. */
   readonly preferences: {
     load(): Promise<Preferences>

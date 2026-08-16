@@ -1,3 +1,5 @@
+import { DEFAULT_EDGE_THRESHOLD } from './placement'
+
 /**
  * Color scheme of the application.
  */
@@ -23,6 +25,12 @@ export interface Preferences {
   readonly showFileTree: boolean
   /** True when the graph panel is visible. */
   readonly showGraph: boolean
+  /**
+   * Distance in pixels from a panel's border within which a drop splits the
+   * panel instead of adding a tab to it. A wider band is easier to hit with a
+   * touchpad; a narrower one makes an accidental split less likely.
+   */
+  readonly edgeThreshold: number
 }
 
 /**
@@ -37,4 +45,5 @@ export const defaultPreferences: Preferences = {
   formatOnSave: false,
   showFileTree: true,
   showGraph: false,
+  edgeThreshold: DEFAULT_EDGE_THRESHOLD,
 }

@@ -27,6 +27,14 @@
   font-size: var(--xm-text-md);
   cursor: pointer;
   transition: background var(--xm-transition);
+  /* A tab is a handle, not prose: dragging one must move it, and a stray
+     double-click must not leave the title highlighted. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tab[draggable='true']:active {
+  cursor: grabbing;
 }
 
 .tab:hover {

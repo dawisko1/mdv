@@ -1,5 +1,9 @@
 import { documentIdFromPath, ok, type Result } from '@xmled/common'
-import type { DocumentGateway, OpenedDocument } from '@xmled/workspace'
+import type {
+  CorrectionOutcome,
+  DocumentGateway,
+  OpenedDocument,
+} from '@xmled/workspace/abstractions'
 import type { MemoryFileSystem } from './memory-file-system'
 
 /**
@@ -47,5 +51,20 @@ export class MemoryDocumentGateway implements DocumentGateway {
   /** {@inheritDoc @xmled/workspace#DocumentGateway.format} */
   public format(source: string): Result<string, Error> {
     return ok(source.trim())
+  }
+
+  /**
+   * Reports that nothing could be corrected.
+   *
+   * The fake has no language check to correct anything with, so it says so
+   * rather than pretending. Anything testing real corrections binds the real
+   * gateway.
+   *
+   * @param _documentId - Document the text belongs to, unused here.
+   * @param source - Text handed back untouched.
+   * @returns An outcome with no corrections applied.
+   */
+  public fixAll(_documentId: string, source: string): CorrectionOutcome {
+    return { content: source, applied: 0, unfixable: 0 }
   }
 }

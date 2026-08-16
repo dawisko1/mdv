@@ -2,7 +2,7 @@
 
 import type { Result } from '@xmled/common'
 import type { EditorFacade } from '@xmled/editor'
-import type { DocumentGateway, OpenedDocument } from '@xmled/workspace'
+import type { CorrectionOutcome, DocumentGateway, OpenedDocument } from '@xmled/workspace'
 
 /**
  * Connects the workspace to the editing domain.
@@ -35,5 +35,15 @@ export class EditorDocumentGateway implements DocumentGateway {
   /** {@inheritDoc @xmled/workspace#DocumentGateway.format} */
   public format(source: string): Result<string, Error> {
     return this.editor.format(source)
+  }
+
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
+  public fixAll(documentId: string, source: string): CorrectionOutcome {
+    const outcome = this.editor.fixAll(documentId, source)
+    return {
+      content: outcome.content,
+      applied: outcome.applied.length,
+      unfixable: outcome.unfixable,
+    }
   }
 }

@@ -7,10 +7,9 @@
  *
  * @packageDocumentation
  */
-export * from './model'
-export * from './contracts'
-export * from './tokens'
-export * from './facade/workspace-facade'
+export * from './abstractions'
+// Named rather than starred: see the note in the storage domain's entry point.
+export { WorkspaceFacade, initialWorkspaceState } from './facade/workspace-facade'
 export * from './provider'
 
 export * from './modules'

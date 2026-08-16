@@ -1,8 +1,8 @@
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useEffect, useRef, type RefObject } from 'react'
-import type { EditorFacade } from '@xmled/editor'
-import type { Preferences } from '@xmled/workspace'
+import type { EditorFacade } from '@xmled/editor/abstractions'
+import type { Preferences } from '@xmled/workspace/abstractions'
 import { buildEditorExtensions } from '../codemirror/extensions'
 
 /**

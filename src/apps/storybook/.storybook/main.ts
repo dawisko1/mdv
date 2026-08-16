@@ -39,8 +39,30 @@ const config = {
           '@xmled/ioc': resolve(repoRoot, 'src/packages/ioc/src/index.ts'),
           '@xmled/ui': resolve(repoRoot, 'src/packages/ui/src/index.ts'),
           '@xmled/workbench': resolve(repoRoot, 'src/packages/workbench/src/index.ts'),
+          '@xmled/storage-drivers': resolve(repoRoot, 'src/packages/storage-drivers/src/index.ts'),
+          '@xmled/storage/abstractions': resolve(
+            repoRoot,
+            'src/domains/storage/src/abstractions.ts',
+          ),
+          '@xmled/storage': resolve(repoRoot, 'src/domains/storage/src/index.ts'),
+          // The subpath alias is listed first: Vite matches in declaration
+          // order, and the bare name would otherwise swallow `/abstractions`.
+          '@xmled/editor/abstractions': resolve(repoRoot, 'src/domains/editor/src/abstractions.ts'),
           '@xmled/editor': resolve(repoRoot, 'src/domains/editor/src/index.ts'),
+          '@xmled/indexer/abstractions': resolve(
+            repoRoot,
+            'src/domains/indexer/src/abstractions.ts',
+          ),
+          '@xmled/indexer': resolve(repoRoot, 'src/domains/indexer/src/index.ts'),
+          '@xmled/link-viewer/abstractions': resolve(
+            repoRoot,
+            'src/domains/link-viewer/src/abstractions.ts',
+          ),
           '@xmled/link-viewer': resolve(repoRoot, 'src/domains/link-viewer/src/index.ts'),
+          '@xmled/workspace/abstractions': resolve(
+            repoRoot,
+            'src/domains/workspace/src/abstractions.ts',
+          ),
           '@xmled/workspace': resolve(repoRoot, 'src/domains/workspace/src/index.ts'),
           '@xmled/app-config': resolve(repoRoot, 'src/config/src/index.ts'),
           // Never alias @xmled/testing here: it reaches Node-only doubles and

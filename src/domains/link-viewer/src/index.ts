@@ -7,10 +7,9 @@
  *
  * @packageDocumentation
  */
-export * from './model'
-export * from './contracts'
-export * from './tokens'
-export * from './facade/link-facade'
+export * from './abstractions'
+// Named rather than starred: see the note in the storage domain's entry point.
+export { LinkFacade } from './facade/link-facade'
 export * from './provider'
 
 export { ReferenceExtractor } from './services/reference-extractor'

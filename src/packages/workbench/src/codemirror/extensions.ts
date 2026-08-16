@@ -6,7 +6,7 @@ import {
 } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { autoCloseTags, xml } from '@codemirror/lang-xml'
-import { bracketMatching, indentOnInput, indentUnit } from '@codemirror/language'
+import { bracketMatching, foldKeymap, indentOnInput, indentUnit } from '@codemirror/language'
 import { lintKeymap, linter, lintGutter } from '@codemirror/lint'
 import { searchKeymap } from '@codemirror/search'
 import { EditorState, type Extension } from '@codemirror/state'
@@ -20,11 +20,13 @@ import {
   lineNumbers,
   rectangularSelection,
 } from '@codemirror/view'
-import type { EditorFacade } from '@xmled/editor'
-import type { Preferences } from '@xmled/workspace'
+import type { EditorFacade } from '@xmled/editor/abstractions'
+import type { Preferences } from '@xmled/workspace/abstractions'
 import { xmlCompletionSource } from './completion-source'
+import { xmlFolding } from './folding'
 import { xmlLintSource } from './lint-source'
 import { matchingTagHighlighter } from './matching-tag'
+import { selfClosingTags } from './self-closing'
 import { editorTheme } from './theme'
 
 const LINT_DELAY_MS = 400
@@ -71,7 +73,12 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     bracketMatching(),
     closeBrackets(),
     xml(),
+    // Ahead of the language's own input handling: a slash that closes an
+    // element has to be read as that before `autoCloseTags` reads it as the
+    // start of a closing tag. Returning false hands it straight back.
+    selfClosingTags(editor),
     autoCloseTags,
+    xmlFolding(editor),
     matchingTagHighlighter(editor),
     autocompletion({ override: [xmlCompletionSource(editor, documentId)], activateOnTyping: true }),
     linter(xmlLintSource(editor, documentId, preferences.languageCheck), { delay: LINT_DELAY_MS }),
@@ -85,6 +92,7 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
       ...completionKeymap,
       ...searchKeymap,
       ...lintKeymap,
+      ...foldKeymap,
       indentWithTab,
     ]),
     changeReporter(options),

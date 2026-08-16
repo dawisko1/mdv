@@ -1,6 +1,6 @@
 import { useMemo, type ReactElement } from 'react'
-import { EditorTokens } from '@xmled/editor'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { EditorTokens } from '@xmled/editor/abstractions'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { StatusBar, type StatusItem } from '@xmled/ui'
 import { useService } from '@xmled/workbench'
 import { useWorkspaceState } from '@xmled/workbench'

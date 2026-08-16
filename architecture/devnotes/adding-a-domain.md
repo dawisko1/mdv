@@ -26,6 +26,12 @@ The checklist, using `link-viewer` as the worked example.
 
 8. **Publish tokens** in `src/tokens.ts`, one per abstraction.
 
+8b. **Publish the stable surface** in `src/abstractions.ts` — model, contracts,
+tokens, and the facade as a `type` — and add
+`"./abstractions": "./src/abstractions.ts"` to the package `exports`. This is
+what every consumer outside `src/config` imports, and ESLint fails the build if
+one reaches for the full entry point instead (ADR 023).
+
 9. **Write the provider** in `src/provider.ts`. It is the only file allowed to
    name the concrete classes of the domain. Use `boot()` for anything that must
    happen after every other provider registered — that is where `link-viewer`
@@ -40,9 +46,17 @@ The checklist, using `link-viewer` as the worked example.
 12. **Record the decision** if the domain introduces one: a new ADR, numbered,
     kebab-case, following `000-adr-template.md`.
 
+Steps 1, 2, 8b and 10 have companions that are easy to forget: add **both**
+paths (the package and its `/abstractions`) to `tsconfig.base.json` and to the
+alias maps in `apps/web/vite.config.ts`,
+`apps/desktop/electron.vite.config.ts` and `apps/storybook/.storybook/main.ts`
+— subpath first, since Vite matches in declaration order — add the domain to the
+restricted-import list in `eslint.config.mjs`, and run `npm install` so npm
+links the new workspace.
+
 ## Extending another domain without coupling to it
 
-Two mechanisms, both used by `link-viewer`:
+Three mechanisms:
 
 - **Implement its port.** `LinkReferenceIndex` implements the editor's
   `ReferenceIndexPort`; the provider binds it over the editor's null default, so
@@ -50,3 +64,8 @@ Two mechanisms, both used by `link-viewer`:
 - **Register into its registry.** `LinkDiagnosticProvider` is added to
   `editor.diagnostic-providers` in `boot()`, so broken links appear as
   underlines alongside XML and language findings.
+- **Let the configuration layer introduce them.** When neither domain should
+  depend on the other — the editor and the index (ADR 021) — each declares the
+  interface it needs, `config` writes the two adapters, and a provider in
+  `config` registers them. Prefer this whenever a dependency arrow between the
+  two domains would look arbitrary in the container diagram.

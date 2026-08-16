@@ -18,6 +18,7 @@
     "@xmled/common": "*",
     "@xmled/observability": "*",
     "@xmled/editor": "*",
+    "@xmled/indexer": "*",
     "@xmled/ioc": "*",
     "@xmled/link-viewer": "*",
     "@xmled/workspace": "*"

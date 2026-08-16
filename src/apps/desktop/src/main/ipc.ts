@@ -1,6 +1,6 @@
 import { dialog, ipcMain, type BrowserWindow } from 'electron'
-import type { FileSystemPort } from '@xmled/common'
-import type { Preferences, SessionSnapshot } from '@xmled/workspace'
+import type { NodeKind, StorageDriver } from '@xmled/storage/abstractions'
+import type { Preferences, SessionSnapshot } from '@xmled/workspace/abstractions'
 import { Channels } from '../shared/bridge'
 import type { DesktopStorage } from './database'
 
@@ -8,8 +8,8 @@ import type { DesktopStorage } from './database'
  * Collaborators the handlers act on.
  */
 export interface IpcContext {
-  /** File access confined to the workspace. */
-  readonly files: FileSystemPort
+  /** The real file system, confined to the opened folder. */
+  readonly files: StorageDriver
   /** Local persistence. */
   readonly storage: DesktopStorage
   /** Workspace the window was opened on. */
@@ -32,6 +32,25 @@ export function registerIpcHandlers(context: IpcContext): void {
   )
   ipcMain.handle(Channels.fileList, (_event, path: string) => context.files.list(path))
   ipcMain.handle(Channels.fileExists, (_event, path: string) => context.files.exists(path))
+  ipcMain.handle(Channels.fileCreateFolder, (_event, path: string) =>
+    context.files.createFolder(path),
+  )
+  ipcMain.handle(Channels.fileRemove, (_event, path: string, kind: NodeKind, recursive: boolean) =>
+    context.files.remove(path, kind, recursive),
+  )
+  ipcMain.handle(Channels.fileMove, (_event, from: string, to: string) =>
+    context.files.move(from, to),
+  )
+  ipcMain.handle(Channels.fileBrowse, async () => {
+    const chosen = await pickFolder(context, 'Open folder')
+    if (chosen) {
+      // The driver confines every access to the current root, so the root has
+      // to follow the user here: without this, the folder they just chose is
+      // outside the boundary and every operation in it is refused.
+      context.setWorkspaceRoot(chosen)
+    }
+    return chosen
+  })
 
   ipcMain.handle(Channels.preferencesLoad, () => context.storage.preferences.load())
   ipcMain.handle(Channels.preferencesSave, (_event, preferences: Preferences) =>
@@ -45,19 +64,29 @@ export function registerIpcHandlers(context: IpcContext): void {
 
   ipcMain.handle(Channels.workspaceRoot, () => context.workspaceRoot())
   ipcMain.handle(Channels.workspacePick, async () => {
-    const window = context.window()
-    if (!window) {
-      return null
+    const chosen = await pickFolder(context, 'Open workspace folder')
+    if (chosen) {
+      context.setWorkspaceRoot(chosen)
     }
-    const result = await dialog.showOpenDialog(window, {
-      title: 'Open workspace folder',
-      properties: ['openDirectory'],
-    })
-    const chosen = result.filePaths[0]
-    if (!chosen) {
-      return null
-    }
-    context.setWorkspaceRoot(chosen)
     return chosen
   })
+}
+
+/**
+ * Shows the folder picker.
+ *
+ * The dialog is the one part of "open a folder" that only the shell can do,
+ * which is why the storage domain asks a driver for it instead of owning it.
+ *
+ * @param context - Collaborators the handlers act on.
+ * @param title - Title of the dialog.
+ * @returns The chosen folder, or `null` when the user cancelled.
+ */
+async function pickFolder(context: IpcContext, title: string): Promise<string | null> {
+  const window = context.window()
+  if (!window) {
+    return null
+  }
+  const result = await dialog.showOpenDialog(window, { title, properties: ['openDirectory'] })
+  return result.filePaths[0] ?? null
 }

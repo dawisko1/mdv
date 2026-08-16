@@ -116,6 +116,38 @@ export function closeTab(node: PanelNode, tabId: string): PanelNode {
 }
 
 /**
+ * Moves a tab into another panel, dropping the panel it leaves behind when
+ * that panel becomes empty.
+ *
+ * The tab keeps its identity and its buffer: this is the same tab in a new
+ * place, not a second view of the document.
+ *
+ * @param node - Layout to update.
+ * @param tabId - Tab to move.
+ * @param panelId - Panel receiving the tab.
+ * @returns The updated layout, unchanged when the tab is already there.
+ */
+export function moveTab(node: PanelNode, tabId: string, panelId: string): PanelNode {
+  const source = panelOfTab(node, tabId)
+  const moved = source?.tabs.find((tab) => tab.id === tabId)
+  if (!source || !moved || source.id === panelId) {
+    return node
+  }
+  const detached = mapPanels(node, (panel) => {
+    if (panel.id !== source.id) {
+      return panel
+    }
+    const tabs = panel.tabs.filter((tab) => tab.id !== tabId)
+    const active =
+      panel.activeTabId === tabId ? (tabs[tabs.length - 1]?.id ?? null) : panel.activeTabId
+    return { ...panel, tabs, activeTabId: active }
+  })
+  // Attach before pruning: an emptied source disappears, the target keeps
+  // the tab it has just been given.
+  return prune(addTab(detached, panelId, moved))
+}
+
+/**
  * Splits a panel in two, giving the new half no tabs.
  *
  * @param node - Layout to update.

@@ -45,7 +45,7 @@ describe('createInMemoryRuntime', () => {
       workspaceRoot: '/demo',
     })
 
-    expect(await runtime.fileSystem.read('/demo/one.xml')).toBe('<one />')
+    expect(await runtime.files.read('/demo/one.xml')).toBe('<one />')
   })
 
   it('boots the real application container', async () => {
@@ -76,7 +76,7 @@ describe('createInMemoryRuntime', () => {
     await workspace.save('guide')
 
     expect(tab?.documentId).toBe('guide')
-    expect(await runtime.fileSystem.read('/w/guide.xml')).toContain('edited')
+    expect(await runtime.files.read('/w/guide.xml')).toContain('edited')
     expect(
       container.resolve(EditorTokens.Facade).diagnose('guide', '<p>Please seperate it.</p>'),
     ).not.toEqual([])

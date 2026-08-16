@@ -1,6 +1,6 @@
 import type { Diagnostic as CodeMirrorDiagnostic } from '@codemirror/lint'
 import type { EditorView } from '@codemirror/view'
-import type { Diagnostic, EditorFacade } from '@xmled/editor'
+import type { Diagnostic, EditorFacade } from '@xmled/editor/abstractions'
 
 /**
  * Adapts the aggregated domain diagnostics to the CodeMirror linter, which

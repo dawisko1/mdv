@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { LinkTokens } from '@xmled/link-viewer'
-import { WorkspaceTokens, type Command } from '@xmled/workspace'
+import { LinkTokens } from '@xmled/link-viewer/abstractions'
+import { WorkspaceTokens, type Command } from '@xmled/workspace/abstractions'
 import { useOptionalService, useService } from '../container/container-context'
 import { workbenchCommands } from '@xmled/workbench'
 

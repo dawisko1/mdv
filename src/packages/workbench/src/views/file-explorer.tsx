@@ -1,33 +1,155 @@
-import { useMemo, type ReactElement } from 'react'
-import { WorkspaceTokens, type FileNode } from '@xmled/workspace'
-import { EmptyState, IconButton, Surface, Toolbar, TreeView, type TreeItem } from '@xmled/ui'
+import { useMemo, useState, type ReactElement } from 'react'
+import { StorageTokens, parentOf, type NodeKind } from '@xmled/storage/abstractions'
+import { WorkspaceTokens, type FileNode } from '@xmled/workspace/abstractions'
+import {
+  Callout,
+  ContextMenu,
+  EmptyState,
+  IconButton,
+  PromptDialog,
+  Surface,
+  Toolbar,
+  TreeView,
+  type TreeItem,
+} from '@xmled/ui'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from '../hooks/use-workspace-state'
 import { useDocumentDrag } from '../dnd'
+import { useNodeDragAndDrop } from '../dnd/use-node-drag'
 import styles from './file-explorer.module.css'
+
+/** What the explorer is currently asking the user for. */
+type Prompt =
+  | { readonly kind: 'create'; readonly parentPath: string; readonly nodeKind: NodeKind }
+  | { readonly kind: 'rename'; readonly path: string; readonly name: string }
+
+/** Where the context menu is open, and on what. */
+interface MenuState {
+  readonly at: { readonly x: number; readonly y: number }
+  readonly path: string
+  readonly isFolder: boolean
+}
 
 /**
  * File tree of the open workspace.
+ *
+ * Everything it offers — opening a folder, creating, renaming, moving,
+ * deleting — is an intent handed to the storage domain. The tree knows what
+ * the user pointed at; it never knows what a file system is.
  *
  * @returns The rendered sidebar.
  */
 export function FileExplorer(): ReactElement {
   const workspace = useService(WorkspaceTokens.Facade)
+  const storage = useService(StorageTokens.Facade)
   const state = useWorkspaceState()
   const items = useMemo(() => state.files.map(toTreeItem), [state.files])
   const documents = useMemo(() => collectFilePaths(state.files), [state.files])
+  const folders = useMemo(() => collectFolderPaths(state.files), [state.files])
   const startDrag = useDocumentDrag()
+  const nodes = useNodeDragAndDrop()
+
+  const [prompt, setPrompt] = useState<Prompt | null>(null)
+  const [menu, setMenu] = useState<MenuState | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const refresh = async (): Promise<void> => {
+    await workspace.refreshFiles()
+  }
+
+  const openFolder = async (): Promise<void> => {
+    const opened = await storage.openFolder()
+    if (opened.ok) {
+      await workspace.boot(opened.value.path)
+    } else if (opened.error.reason !== 'not-found') {
+      setProblem(opened.error.message)
+    }
+  }
+
+  const submitPrompt = async (value: string): Promise<void> => {
+    const outcome =
+      prompt?.kind === 'create'
+        ? await storage.create({
+            parentPath: prompt.parentPath,
+            name: value,
+            kind: prompt.nodeKind,
+            ...(prompt.nodeKind === 'file' ? { contents: newDocument(value) } : {}),
+          })
+        : prompt
+          ? await storage.rename(
+              { path: prompt.path, name: value },
+              folders.has(prompt.path) ? 'folder' : 'file',
+            )
+          : null
+    if (!outcome) {
+      return
+    }
+    if (outcome.ok) {
+      setPrompt(null)
+      setProblem(null)
+      await refresh()
+    } else {
+      setProblem(outcome.error.message)
+    }
+  }
+
+  const remove = async (path: string): Promise<void> => {
+    const outcome = await storage.remove({ path }, folders.has(path) ? 'folder' : 'file')
+    setProblem(outcome.ok ? null : outcome.error.message)
+    if (outcome.ok) {
+      await refresh()
+    }
+  }
+
+  const chooseFromMenu = (id: string): void => {
+    const target = menu
+    setMenu(null)
+    if (!target) {
+      return
+    }
+    const parentPath = target.isFolder ? target.path : parentOf(target.path)
+    if (id === 'new-file' || id === 'new-folder') {
+      setProblem(null)
+      setPrompt({ kind: 'create', parentPath, nodeKind: id === 'new-file' ? 'file' : 'folder' })
+    } else if (id === 'rename') {
+      setProblem(null)
+      setPrompt({ kind: 'rename', path: target.path, name: nameOf(target.path) })
+    } else if (id === 'delete') {
+      void remove(target.path)
+    }
+  }
 
   return (
     <Surface sunken className={styles.explorer}>
       <Toolbar
         title="Files"
         actions={
-          <IconButton label="Refresh files" onClick={() => void workspace.refreshFiles()}>
-            ⟳
-          </IconButton>
+          <>
+            {storage.capabilities.browse ? (
+              <IconButton label="Open folder" onClick={() => void openFolder()}>
+                🗀
+              </IconButton>
+            ) : null}
+            {storage.capabilities.create ? (
+              <IconButton
+                label="New file"
+                onClick={() => {
+                  setProblem(null)
+                  setPrompt({ kind: 'create', parentPath: state.root, nodeKind: 'file' })
+                }}
+              >
+                ＋
+              </IconButton>
+            ) : null}
+            <IconButton label="Refresh files" onClick={() => void refresh()}>
+              ⟳
+            </IconButton>
+          </>
         }
       />
+      {prompt === null && (problem ?? nodes.refusal) ? (
+        <Callout tone="warning" title={problem ?? nodes.refusal?.message ?? ''} />
+      ) : null}
       {items.length === 0 ? (
         <EmptyState title="Empty workspace" hint="Add an XML file to this folder to get started." />
       ) : (
@@ -41,14 +163,77 @@ export function FileExplorer(): ReactElement {
             }
           }}
           onItemDragStart={(path, event) => {
+            // A dragged file means two things at once, settled by where it is
+            // released: opened when it lands on a panel, moved when it lands
+            // on a folder. A folder can only be moved.
             if (documents.has(path)) {
               startDrag(path, event)
             }
+            nodes.start({ path, kind: folders.has(path) ? 'folder' : 'file' }, event)
           }}
+          itemProps={(item) => ({
+            ...nodes.propsFor({ path: item.id, kind: folders.has(item.id) ? 'folder' : 'file' }),
+            ...(nodes.over === item.id ? { 'data-drop-target': 'true' } : {}),
+            onContextMenu: (event) => {
+              event.preventDefault()
+              setProblem(null)
+              setMenu({
+                at: { x: event.clientX, y: event.clientY },
+                path: item.id,
+                isFolder: folders.has(item.id),
+              })
+            },
+          })}
         />
       )}
+      {menu ? (
+        <ContextMenu
+          label="File actions"
+          at={menu.at}
+          items={[
+            { id: 'new-file', label: 'New file…', disabled: !storage.capabilities.create },
+            { id: 'new-folder', label: 'New folder…', disabled: !storage.capabilities.create },
+            { id: 'rename', label: 'Rename…', disabled: !storage.capabilities.move },
+            { id: 'delete', label: 'Delete', danger: true, disabled: !storage.capabilities.remove },
+          ]}
+          onChoose={chooseFromMenu}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
+      <PromptDialog
+        open={prompt !== null}
+        title={promptTitle(prompt)}
+        label="Name"
+        initialValue={prompt?.kind === 'rename' ? prompt.name : ''}
+        confirmLabel={prompt?.kind === 'rename' ? 'Rename' : 'Create'}
+        error={problem}
+        onConfirm={(value) => void submitPrompt(value)}
+        onClose={() => {
+          setPrompt(null)
+          setProblem(null)
+        }}
+      />
     </Surface>
   )
+}
+
+/** Heading of the prompt, given what it is asking for. */
+function promptTitle(prompt: Prompt | null): string {
+  if (prompt?.kind === 'create') {
+    return prompt.nodeKind === 'folder' ? 'New folder' : 'New file'
+  }
+  return 'Rename'
+}
+
+/** Contents a new document starts with, so it opens as valid XML. */
+function newDocument(name: string): string {
+  const root = name.replace(/\.xml$/i, '').replace(/[^A-Za-z0-9_-]/g, '-') || 'document'
+  return `<${root}>\n</${root}>\n`
+}
+
+/** Last segment of a path. */
+function nameOf(path: string): string {
+  return path.split('/').pop() ?? path
 }
 
 /**
@@ -72,6 +257,21 @@ function collectFilePaths(nodes: readonly FileNode[]): ReadonlySet<string> {
   return paths
 }
 
+/** Collects the paths that name a folder. */
+function collectFolderPaths(nodes: readonly FileNode[]): ReadonlySet<string> {
+  const paths = new Set<string>()
+  const visit = (list: readonly FileNode[]): void => {
+    for (const node of list) {
+      if (node.directory) {
+        paths.add(node.path)
+        visit(node.children)
+      }
+    }
+  }
+  visit(nodes)
+  return paths
+}
+
 /** Maps a workspace file node onto a tree row. */
 function toTreeItem(node: FileNode): TreeItem {
   return {
@@ -79,6 +279,6 @@ function toTreeItem(node: FileNode): TreeItem {
     label: node.name,
     children: node.children.map(toTreeItem),
     expandable: node.directory,
-    draggable: !node.directory,
+    draggable: true,
   }
 }

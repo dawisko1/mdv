@@ -13,12 +13,9 @@ import {
 } from '@xmled/observability'
 import { ApiError, HttpClient, XmledClient, type SessionDto } from '@xmled/sdk'
 import { ContainerProvider, Workbench } from '@xmled/workbench'
-import { WorkspaceTokens } from '@xmled/workspace'
-import {
-  HttpFileSystem,
-  LocalPreferencesRepository,
-  LocalSessionRepository,
-} from './adapters/http-adapters'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
+import { HttpStorageDriver } from '@xmled/storage-drivers'
+import { LocalPreferencesRepository, LocalSessionRepository } from './adapters/http-adapters'
 import { SessionStore } from './session/session-store'
 import { SignInScreen } from './screens/sign-in-screen'
 import { BootingScreen, FailureScreen } from './screens/status-screen'
@@ -83,7 +80,7 @@ export function App(): ReactElement {
         const built = await createApplicationContainer({
           workspaceRoot: WORKSPACE_ROOT,
           scope: 'web',
-          fileSystem: new HttpFileSystem(client, WORKSPACE_ROOT),
+          storage: new HttpStorageDriver(client, { root: WORKSPACE_ROOT }),
           preferences: new LocalPreferencesRepository(),
           sessions: new LocalSessionRepository(),
           logDriver: new ConsoleLogDriver(),

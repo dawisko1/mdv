@@ -9,6 +9,9 @@
  * @packageDocumentation
  */
 export * from './document-transfer'
+export * from './node-transfer'
 export * from './use-document-drag'
+export * from './use-node-drag'
+export * from './use-tab-drag'
 export * from './use-document-drop'
 export * from './drop-indicator'

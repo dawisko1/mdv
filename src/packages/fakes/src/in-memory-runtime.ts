@@ -1,8 +1,13 @@
-import type { ClockPort, FileSystemPort, LoggerPort } from '@xmled/common'
+import type { ClockPort, LoggerPort } from '@xmled/common'
 import { FixedTimeSource, MemoryLogDriver } from '@xmled/observability'
-import type { PreferencesRepository, Preferences, SessionRepository } from '@xmled/workspace'
+import { MemoryStorageDriver } from '@xmled/storage-drivers'
+import type { StorageDriver } from '@xmled/storage/abstractions'
+import type {
+  PreferencesRepository,
+  Preferences,
+  SessionRepository,
+} from '@xmled/workspace/abstractions'
 import { FixedClock } from './fixed-clock'
-import { MemoryFileSystem } from './memory-file-system'
 import { MemoryLogger } from './memory-logger'
 import { MemoryPreferencesRepository } from './memory-preferences-repository'
 import { MemorySessionRepository } from './memory-session-repository'
@@ -17,8 +22,15 @@ import { sampleWorkspace, sampleWorkspaceRoot } from './sample-workspace'
 export interface InMemoryRuntime {
   /** Absolute path of the workspace. */
   readonly workspaceRoot: string
-  /** Storage boundary. */
-  readonly fileSystem: FileSystemPort
+  /**
+   * The system holding the files, all of it in memory.
+   *
+   * There is deliberately one of these and not two: a runtime that handed out
+   * a second, independent store would let a test write through the product and
+   * read back the version it started with, and agree with itself while doing
+   * it.
+   */
+  readonly storage: StorageDriver
   /** Storage of the user settings. */
   readonly preferences: PreferencesRepository
   /** Storage of the return point. */
@@ -31,8 +43,8 @@ export interface InMemoryRuntime {
   readonly logDriver: MemoryLogDriver
   /** Clocks a test controls. */
   readonly time: FixedTimeSource
-  /** The file system, typed concretely so a caller can inspect it. */
-  readonly files: MemoryFileSystem
+  /** The same storage, typed concretely so a caller can inspect it. */
+  readonly files: MemoryStorageDriver
 }
 
 /**
@@ -58,10 +70,10 @@ export interface InMemoryRuntimeOptions {
  * @returns The boundaries, plus the concrete file system for inspection.
  */
 export function createInMemoryRuntime(options: InMemoryRuntimeOptions = {}): InMemoryRuntime {
-  const files = new MemoryFileSystem(options.documents ?? sampleWorkspace)
+  const files = new MemoryStorageDriver(options.documents ?? sampleWorkspace)
   return {
     workspaceRoot: options.workspaceRoot ?? sampleWorkspaceRoot,
-    fileSystem: files,
+    storage: files,
     files,
     preferences: options.preferences
       ? new MemoryPreferencesRepository(options.preferences)

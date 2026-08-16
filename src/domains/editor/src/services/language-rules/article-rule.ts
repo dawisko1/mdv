@@ -1,6 +1,7 @@
 import { range } from '@xmled/common'
-import type { LanguageRule } from '@xmled/editor'
+import type { LanguageRule } from '../../contracts'
 import type { Diagnostic } from '../../model'
+import { matchCase } from './casing'
 import { readWords } from './words'
 
 const VOWELS = new Set(['a', 'e', 'i', 'o', 'u'])
@@ -36,7 +37,7 @@ export class ArticleRule implements LanguageRule {
           severity: 'warning',
           source: 'language',
           code: this.id,
-          suggestions: [article.text[0] === 'A' ? capitalise(expected) : expected],
+          suggestions: [matchCase(article.text, expected)],
         })
       }
     }
@@ -53,9 +54,4 @@ function startsWithVowelSound(word: string): boolean {
     return false
   }
   return VOWELS.has(word[0] ?? '')
-}
-
-/** Upper-cases the first character of a word. */
-function capitalise(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1)
 }

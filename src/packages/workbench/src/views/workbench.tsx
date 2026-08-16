@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { EmptyState } from '@xmled/ui'
 import { useService } from '../container/container-context'
 import { useWorkbenchCommands } from '../hooks/use-workbench-commands'

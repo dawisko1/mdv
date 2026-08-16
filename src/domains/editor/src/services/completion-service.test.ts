@@ -16,7 +16,7 @@ const corpus = `
 
 function schemaOfCorpus(): SchemaProvider {
   const provider = new IndexedSchemaProvider()
-  provider.learn(parser.parse(corpus))
+  provider.learn('corpus', parser.parse(corpus))
   return provider
 }
 

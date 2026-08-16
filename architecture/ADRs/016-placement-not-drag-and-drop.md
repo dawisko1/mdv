@@ -87,6 +87,12 @@ under the pointer, so the document appears on the side the user aimed at.
 - `TreeView` grew an optional `draggable` flag and a drag-start callback. It
   still knows nothing about documents: it forwards the event and lets the
   consumer describe the payload.
+- A workbench drag carries **only** its private media type, and the drop zone
+  handles the gesture in the **capture** phase, claiming it before anything
+  inside the panel sees it. Both are required: an editor is a drop target in its
+  own right, so a `text/plain` copy of the path would be inserted into the open
+  document as prose, and CodeMirror would draw a text cursor while the pointer
+  crossed it. Foreign drags are untouched and still land in the editor.
 
 ## Metadata
 

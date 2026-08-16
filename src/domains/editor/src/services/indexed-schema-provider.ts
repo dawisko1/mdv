@@ -1,25 +1,31 @@
-import type { DocumentSchema, SchemaProvider } from '../contracts'
+import type { DocumentSchema, LocalVocabulary } from '../contracts'
 import type { DocumentId, XmlDocumentTree } from '../model'
-import { SchemaIndex } from '@xmled/editor'
+import { SchemaIndex } from './schema-index'
 
 /**
- * Keeps one vocabulary per workspace and grows it as documents are opened and
- * saved, which is what makes completion document-based.
+ * Keeps one vocabulary per session and grows it as documents are opened and
+ * saved, which is what keeps completion working on markup that has never been
+ * written to disk.
+ *
+ * What each document contributes is remembered separately so that teaching the
+ * same document again replaces its contribution instead of adding to it — an
+ * element renamed on Tuesday must not go on being proposed all week.
  */
-export class IndexedSchemaProvider implements SchemaProvider {
-  private readonly index = new SchemaIndex()
+export class IndexedSchemaProvider implements LocalVocabulary {
+  private readonly documents = new Map<DocumentId, XmlDocumentTree>()
 
-  /** {@inheritDoc SchemaProvider.schemaFor} */
+  private index = new SchemaIndex()
+
+  /** {@inheritDoc LocalVocabulary.schemaFor} */
   public schemaFor(_documentId: DocumentId): DocumentSchema {
     return this.index
   }
 
-  /**
-   * Adds the vocabulary of a document to the shared index.
-   *
-   * @param tree - Parsed document to learn from.
-   */
-  public learn(tree: XmlDocumentTree): void {
-    this.index.learn(tree)
+  /** {@inheritDoc LocalVocabulary.learn} */
+  public learn(documentId: DocumentId, tree: XmlDocumentTree): void {
+    this.documents.set(documentId, tree)
+    // Rebuilding beats subtracting: the corpus here is the handful of
+    // documents touched in this session, and a rebuild cannot drift.
+    this.index = SchemaIndex.fromTrees([...this.documents.values()])
   }
 }

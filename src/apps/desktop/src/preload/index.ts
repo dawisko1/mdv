@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { FileEntry } from '@xmled/common'
-import type { Preferences, SessionSnapshot } from '@xmled/workspace'
+import type { NodeKind, StorageNode } from '@xmled/storage/abstractions'
+import type { Preferences, SessionSnapshot } from '@xmled/workspace/abstractions'
 import { Channels, type DesktopBridge } from '../shared/bridge'
 
 /**
@@ -14,8 +14,15 @@ const bridge: DesktopBridge = {
     read: (path: string) => ipcRenderer.invoke(Channels.fileRead, path) as Promise<string>,
     write: (path: string, contents: string) =>
       ipcRenderer.invoke(Channels.fileWrite, path, contents) as Promise<void>,
-    list: (path: string) => ipcRenderer.invoke(Channels.fileList, path) as Promise<FileEntry[]>,
+    list: (path: string) => ipcRenderer.invoke(Channels.fileList, path) as Promise<StorageNode[]>,
     exists: (path: string) => ipcRenderer.invoke(Channels.fileExists, path) as Promise<boolean>,
+    createFolder: (path: string) =>
+      ipcRenderer.invoke(Channels.fileCreateFolder, path) as Promise<void>,
+    remove: (path: string, kind: NodeKind, recursive: boolean) =>
+      ipcRenderer.invoke(Channels.fileRemove, path, kind, recursive) as Promise<void>,
+    move: (from: string, to: string) =>
+      ipcRenderer.invoke(Channels.fileMove, from, to) as Promise<void>,
+    browse: () => ipcRenderer.invoke(Channels.fileBrowse) as Promise<string | null>,
   },
   preferences: {
     load: () => ipcRenderer.invoke(Channels.preferencesLoad) as Promise<Preferences>,

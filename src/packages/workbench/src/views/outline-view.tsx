@@ -1,6 +1,6 @@
 import { useMemo, type ReactElement } from 'react'
-import { EditorTokens, type OutlineNode } from '@xmled/editor'
-import { WorkspaceTokens, type TabState } from '@xmled/workspace'
+import { EditorTokens, type OutlineNode } from '@xmled/editor/abstractions'
+import { WorkspaceTokens, type TabState } from '@xmled/workspace/abstractions'
 import { EmptyState, TreeView, type TreeItem } from '@xmled/ui'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from '../hooks/use-workspace-state'

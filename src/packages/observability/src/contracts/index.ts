@@ -1,4 +1,4 @@
-import type { LogRecord, Severity } from '../model'
+import type { LogRecord, ProfileSpan, Severity } from '../model'
 
 /**
  * Where records go.
@@ -17,6 +17,27 @@ export interface LogDriver {
    * @param record - Entry to write.
    */
   write(record: LogRecord): void
+}
+
+/**
+ * Where collected profile spans go.
+ *
+ * Separate from {@link LogDriver} because the destinations differ in kind: a
+ * log line is written one at a time to something line-oriented, a profile is
+ * written in batches to something a tool will open later. A host that can
+ * write files binds a file sink; one that cannot keeps spans in memory.
+ */
+export interface ProfileSink {
+  /** Diagnostic name of the sink. */
+  readonly name: string
+
+  /**
+   * Takes a batch of spans.
+   *
+   * @param spans - Spans collected since the last write.
+   * @returns A promise resolved once the batch has been taken.
+   */
+  write(spans: readonly ProfileSpan[]): Promise<void>
 }
 
 /**

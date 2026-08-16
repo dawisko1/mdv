@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react'
-import { LinkTokens } from '@xmled/link-viewer'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { LinkTokens } from '@xmled/link-viewer/abstractions'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { EmptyState, Surface, Toolbar } from '@xmled/ui'
 import { useOptionalService, useService } from '../container/container-context'
 import styles from './graph-view.module.css'

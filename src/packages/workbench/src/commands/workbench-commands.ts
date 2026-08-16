@@ -1,5 +1,5 @@
-import type { Command, WorkspaceFacade } from '@xmled/workspace'
-import type { LinkFacade } from '@xmled/link-viewer'
+import type { Command, WorkspaceFacade } from '@xmled/workspace/abstractions'
+import type { LinkFacade } from '@xmled/link-viewer/abstractions'
 
 /**
  * Builds the commands of the workbench.
@@ -59,6 +59,13 @@ export function workbenchCommands(
       category: 'Editor',
       keybinding: 'Shift-Alt-F',
       run: withActiveTab((documentId) => workspace.format(documentId)),
+    },
+    {
+      id: 'editor.fixAll',
+      title: 'Fix all typos and warnings',
+      category: 'Editor',
+      keybinding: 'Shift-Alt-P',
+      run: withActiveTab((documentId) => workspace.fixAll(documentId)),
     },
     {
       id: 'editor.toggleOutline',

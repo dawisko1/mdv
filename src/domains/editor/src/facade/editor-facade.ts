@@ -1,13 +1,16 @@
 // noinspection TypeScriptRedundantGenericType
 
-import type { Result } from '@xmled/common'
+import type { Result, TextRange } from '@xmled/common'
 import type {
   CompletionProvider,
   DocumentFormatter,
   DocumentParser,
   DocumentRepository,
+  LocalVocabulary,
   OutlineBuilder,
   TagMatching,
+  VocabularyExtractor,
+  VocabularyObservation,
 } from '../contracts'
 import type {
   CompletionItem,
@@ -18,11 +21,14 @@ import type {
   EditorDocument,
   FormatOptions,
   OutlineNode,
+  SelfCloseEdit,
   TagMatch,
   XmlDocumentTree,
 } from '../model'
 import type { DiagnosticService } from '../services/diagnostic-service'
-import type { IndexedSchemaProvider } from '../services/indexed-schema-provider'
+import type { FoldingService } from '../services/folding-service'
+import type { FixOutcome, QuickFixService } from '../services/quick-fix-service'
+import type { SelfClosingService } from '../services/self-closing-service'
 
 const CACHE_SIZE = 8
 
@@ -46,7 +52,11 @@ export class EditorFacade {
    * @param tags - Pairs opening and closing tags.
    * @param outline - Builds the tree view model.
    * @param documents - Loads and stores documents.
-   * @param schema - Vocabulary index fed on open and save.
+   * @param schema - Session vocabulary fed on open and save.
+   * @param quickFixes - Applies the corrections diagnostics propose.
+   * @param folding - Computes the collapsible regions.
+   * @param selfClosing - Rewrites an open tag into a self-closed one.
+   * @param vocabulary - Reads the vocabulary out of a document.
    */
   public constructor(
     private readonly parser: DocumentParser,
@@ -56,7 +66,11 @@ export class EditorFacade {
     private readonly tags: TagMatching,
     private readonly outline: OutlineBuilder,
     private readonly documents: DocumentRepository,
-    private readonly schema: IndexedSchemaProvider,
+    private readonly schema: LocalVocabulary,
+    private readonly quickFixes: QuickFixService,
+    private readonly folding: FoldingService,
+    private readonly selfClosing: SelfClosingService,
+    private readonly vocabulary: VocabularyExtractor,
   ) {}
 
   /**
@@ -108,6 +122,54 @@ export class EditorFacade {
   }
 
   /**
+   * Applies every correction the diagnostics propose.
+   *
+   * Typos, repeated words, sentence casing, and article agreement are resolved
+   * in one pass; a reference that resolves nowhere is reported and left alone,
+   * because only the author knows which document was meant.
+   *
+   * @param documentId - Identifier of the analysed document.
+   * @param source - Text to correct.
+   * @returns The corrected text and an account of what changed.
+   */
+  public fixAll(documentId: DocumentId, source: string): FixOutcome {
+    return this.quickFixes.fixAll({ documentId, source, tree: this.parse(source) })
+  }
+
+  /**
+   * Finds the region that folds away from a line.
+   *
+   * @param source - Document text.
+   * @param lineStart - Offset of the first character of the line.
+   * @param lineEnd - Offset just past the last character of the line.
+   * @returns The range to collapse, or `null` when the line opens nothing.
+   */
+  public foldableAt(source: string, lineStart: number, lineEnd: number): TextRange | null {
+    return this.folding.foldableAt(this.parse(source), lineStart, lineEnd)
+  }
+
+  /**
+   * Computes the rewrite a slash typed inside an open tag stands for.
+   *
+   * @param source - Document text as it stands before the slash is inserted.
+   * @param offset - Caret offset at which the slash was typed.
+   * @returns The edit to apply, or `null` when the slash is just a slash.
+   */
+  public selfClose(source: string, offset: number): SelfCloseEdit | null {
+    return this.selfClosing.resolve(this.parse(source), offset)
+  }
+
+  /**
+   * Reads the markup vocabulary of a document.
+   *
+   * @param source - Document text.
+   * @returns The observations an index can learn from.
+   */
+  public vocabularyOf(source: string): readonly VocabularyObservation[] {
+    return this.vocabulary.extract(source)
+  }
+
+  /**
    * Finds the tag pair surrounding a caret.
    *
    * @param source - Document text.
@@ -137,7 +199,7 @@ export class EditorFacade {
   public async open(path: string): Promise<EditorDocument | null> {
     const document = await this.documents.findByPath(path)
     if (document) {
-      this.schema.learn(this.parse(document.content))
+      this.schema.learn(document.id, this.parse(document.content))
     }
     return document
   }
@@ -150,7 +212,7 @@ export class EditorFacade {
    */
   public async save(document: EditorDocument): Promise<EditorDocument> {
     const saved = await this.documents.save(document)
-    this.schema.learn(this.parse(saved.content))
+    this.schema.learn(saved.id, this.parse(saved.content))
     return saved
   }
 

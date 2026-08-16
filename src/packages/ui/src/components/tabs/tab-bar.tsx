@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactElement, ReactNode } from 'react'
+import type { HTMLAttributes, MouseEvent, ReactElement, ReactNode } from 'react'
 import styles from './tab-bar.module.css'
 
 /**
@@ -29,6 +29,14 @@ export interface TabBarProps {
   readonly onClose: (id: string) => void
   /** Controls rendered at the right end of the bar. */
   readonly actions?: ReactNode
+  /**
+   * Extra DOM attributes applied to one tab, built by the host.
+   *
+   * This is how a tab becomes draggable without this package learning what a
+   * document, a panel, or a workspace is: the host supplies `draggable` and the
+   * handlers, the bar only spreads them.
+   */
+  readonly tabProps?: (item: TabItem) => HTMLAttributes<HTMLElement> & { draggable?: boolean }
 }
 
 /**
@@ -37,7 +45,14 @@ export interface TabBarProps {
  * @param props - Tab bar props.
  * @returns The rendered bar.
  */
-export function TabBar({ items, activeId, onSelect, onClose, actions }: TabBarProps): ReactElement {
+export function TabBar({
+  items,
+  activeId,
+  onSelect,
+  onClose,
+  actions,
+  tabProps,
+}: TabBarProps): ReactElement {
   const close = (event: MouseEvent<HTMLElement>, id: string): void => {
     event.stopPropagation()
     onClose(id)
@@ -56,6 +71,7 @@ export function TabBar({ items, activeId, onSelect, onClose, actions }: TabBarPr
           onClick={() => onSelect(item.id)}
           onKeyDown={(event) => event.key === 'Enter' && onSelect(item.id)}
           onAuxClick={(event) => event.button === 1 && close(event, item.id)}
+          {...tabProps?.(item)}
         >
           <span className={styles.label}>{item.title}</span>
           {item.dirty ? <span className={styles.dot} aria-label="unsaved changes" /> : null}

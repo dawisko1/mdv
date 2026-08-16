@@ -1,5 +1,5 @@
 import { range } from '@xmled/common'
-import type { LanguageRule } from '@xmled/editor'
+import type { LanguageRule } from '../../contracts'
 import type { Diagnostic } from '../../model'
 import { readWords } from './words'
 

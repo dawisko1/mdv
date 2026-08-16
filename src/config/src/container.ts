@@ -3,20 +3,29 @@ import {
   ObservabilityServiceProvider,
   ObservabilityTokens,
   type LogDriver,
+  type ProfileSink,
   type TimeSource,
 } from '@xmled/observability'
 import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } from '@xmled/ioc'
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
+import { IndexerServiceProvider, IndexerTokens } from '@xmled/indexer'
 import { LinkTokens, LinkViewerServiceProvider } from '@xmled/link-viewer'
+import { StorageServiceProvider, StorageTokens, type StorageDriver } from '@xmled/storage'
 import {
+  defaultPreferences,
   WorkspaceServiceProvider,
   WorkspaceTokens,
   type PreferencesRepository,
   type SessionRepository,
 } from '@xmled/workspace'
 import { formatConfig } from './editor'
+import { indexerConfig } from './indexer'
+import { workbenchConfig } from './workbench'
 import { observabilityConfig } from './observability'
+import { profilingSettings } from './profiler'
+import { DriverFileSystem } from './adapters/driver-file-system'
 import { EditorDocumentGateway } from './adapters/editor-document-gateway'
+import { WorkspaceIndexServiceProvider } from './providers/workspace-index-provider'
 
 /**
  * Boundaries the host runtime must supply.
@@ -27,8 +36,16 @@ import { EditorDocumentGateway } from './adapters/editor-document-gateway'
 export interface RuntimeBindings {
   /** Absolute path of the workspace being opened. */
   readonly workspaceRoot: string
-  /** Storage boundary of the host. */
-  readonly fileSystem: FileSystemPort
+  /**
+   * The system that actually holds the user's files.
+   *
+   * This is the one binding that decides what "the file system" means for a
+   * host: `node:fs` on a desktop main process, the preload bridge in its
+   * renderer, the API in a browser, a map in a test. Everything above it —
+   * including the narrow {@link FileSystemPort} the editor and the index read
+   * through — is derived from this (ADR 024).
+   */
+  readonly storage: StorageDriver
   /** Storage of the user settings. */
   readonly preferences: PreferencesRepository
   /** Storage of the return point. */
@@ -43,6 +60,11 @@ export interface RuntimeBindings {
   readonly logDriver?: LogDriver
   /** Clocks used for durations, defaulted to the platform's best. */
   readonly time?: TimeSource
+  /**
+   * Where a profile is written when `PROFILER_ENABLE` is on. A host that can
+   * write files binds a file sink; without one the spans are kept in memory.
+   */
+  readonly profileSink?: ProfileSink
   /** Scope of the root logger, usually the name of the host. */
   readonly scope?: string
   /** True to install the link viewer domain, on by default. */
@@ -67,7 +89,7 @@ export async function createApplicationContainer(
 
 /** Binds the boundaries the host owns. */
 function registerCoreBindings(container: ServiceContainer, runtime: RuntimeBindings): void {
-  container.value(CoreTokens.FileSystem, runtime.fileSystem)
+  container.value(StorageTokens.Driver, runtime.storage)
   container.value(CoreTokens.Clock, runtime.clock ?? { now: () => Date.now() })
   container.value(WorkspaceTokens.PreferencesRepository, runtime.preferences)
   container.value(WorkspaceTokens.SessionRepository, runtime.sessions)
@@ -82,6 +104,13 @@ function registerBridges(container: ServiceContainer): void {
     WorkspaceTokens.Documents,
     (c) => new EditorDocumentGateway(c.resolve(EditorTokens.Facade)),
   )
+  // Reading a file is the narrow half of storage, and the half three other
+  // domains need. They keep asking for a `FileSystemPort` and never learn that
+  // a driver, chosen by the host, is what answers.
+  container.singleton<FileSystemPort>(
+    CoreTokens.FileSystem,
+    (c) => new DriverFileSystem(c.resolve(StorageTokens.Facade)),
+  )
 }
 
 /** Lists the providers to install, in registration order. */
@@ -90,9 +119,14 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
     new ObservabilityServiceProvider({
       severity: observabilityConfig.severity,
       scope: runtime.scope ?? 'xmled',
+      profiling: profilingSettings(),
       ...(runtime.logDriver ? { driver: runtime.logDriver } : {}),
       ...(runtime.time ? { time: runtime.time } : {}),
+      ...(runtime.profileSink ? { profileSink: runtime.profileSink } : {}),
     }),
+    // Storage comes before the domains that read through it: its facade is
+    // what `CoreTokens.FileSystem` resolves to.
+    new StorageServiceProvider(),
     new EditorServiceProvider({
       workspaceRoot: runtime.workspaceRoot,
       formatOptions: formatConfig,
@@ -101,12 +135,30 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
   if (runtime.withLinkViewer !== false) {
     providers.push(new LinkViewerServiceProvider())
   }
-  providers.push(new WorkspaceServiceProvider({ workspaceRoot: runtime.workspaceRoot }))
+  providers.push(
+    new IndexerServiceProvider({
+      root: runtime.workspaceRoot,
+      extensions: indexerConfig.extensions,
+    }),
+    new WorkspaceServiceProvider({
+      workspaceRoot: runtime.workspaceRoot,
+      // Defaults only: whatever the user has already chosen is read back from
+      // storage on boot and wins over the deployment's settings.
+      preferences: { ...defaultPreferences, edgeThreshold: workbenchConfig.edgeThreshold },
+    }),
+    // Last: it boots by wiring three domains that must already be registered.
+    new WorkspaceIndexServiceProvider(),
+  )
   return providers
 }
 
 /**
- * Indexes the document graph once the container is ready.
+ * Reads the workspace into every index once the container is ready.
+ *
+ * Both passes are deliberately outside the boot sequence: a host that opens a
+ * large workspace can show its window first and let the corpus arrive after,
+ * and a host that has no corpus at all — a story, a test — simply never calls
+ * this.
  *
  * @param container - Booted container.
  * @param root - Workspace root to index.
@@ -117,5 +169,8 @@ export async function indexWorkspaceGraph(
 ): Promise<void> {
   if (container.has(LinkTokens.Facade)) {
     await container.resolve(LinkTokens.Facade).indexWorkspace(root)
+  }
+  if (container.has(IndexerTokens.Facade)) {
+    await container.resolve(IndexerTokens.Facade).scan()
   }
 }

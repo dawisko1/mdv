@@ -1,12 +1,9 @@
 import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
 import type { Container } from '@xmled/ioc'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { BridgeStorageDriver } from '@xmled/storage-drivers'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import type { DesktopBridge } from '../shared/bridge'
-import {
-  BridgeFileSystem,
-  BridgePreferencesRepository,
-  BridgeSessionRepository,
-} from './adapters/bridge-adapters'
+import { BridgePreferencesRepository, BridgeSessionRepository } from './adapters/bridge-adapters'
 
 /**
  * Container of a booted window, plus the workspace it was booted on.
@@ -28,9 +25,10 @@ export async function bootRenderer(bridge: DesktopBridge): Promise<BootedApplica
   const workspaceRoot = await bridge.workspace.root()
   const container = await createApplicationContainer({
     workspaceRoot,
-    fileSystem: new BridgeFileSystem(bridge),
+    storage: new BridgeStorageDriver(bridge.files),
     preferences: new BridgePreferencesRepository(bridge),
     sessions: new BridgeSessionRepository(bridge),
+    scope: 'desktop',
   })
 
   await container.resolve(WorkspaceTokens.Facade).boot(workspaceRoot)

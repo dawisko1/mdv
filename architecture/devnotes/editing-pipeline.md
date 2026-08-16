@@ -16,26 +16,58 @@ document is momentarily invalid.
 
 ## Where each feature gets its answer
 
-| Feature                 | Source of truth                                        |
-| ----------------------- | ------------------------------------------------------ |
-| Syntax colours          | `@codemirror/lang-xml` grammar + our `HighlightStyle`  |
-| Auto-close tag          | `autoCloseTags` from `@codemirror/lang-xml`            |
-| Auto-close quotes       | `closeBrackets` from `@codemirror/autocomplete`        |
-| Auto-indent             | `indentOnInput` + `indentUnit` from preferences        |
-| Closing-tag highlight   | our `TagMatcher` through the `matching-tag` plugin     |
-| Completion              | our `CompletionService` over `IndexedSchemaProvider`   |
-| Reference completion    | `ReferenceIndexPort`, bound by the link viewer         |
-| Squiggly on bad English | `LanguageChecker` rules, surfaced by the linter        |
-| Broken link warning     | `LinkDiagnosticProvider`, registered into the registry |
-| Format                  | `XmlFormatter`, refuses a document with syntax errors  |
+| Feature                 | Source of truth                                         |
+| ----------------------- | ------------------------------------------------------- |
+| Syntax colours          | `@codemirror/lang-xml` grammar + our `HighlightStyle`   |
+| Auto-close tag          | `autoCloseTags` from `@codemirror/lang-xml`             |
+| Auto-close quotes       | `closeBrackets` from `@codemirror/autocomplete`         |
+| Auto-indent             | `indentOnInput` + `indentUnit` from preferences         |
+| Closing-tag highlight   | our `TagMatcher` through the `matching-tag` plugin      |
+| Self-close on `/`       | our `SelfClosingService`, applied by `self-closing.ts`  |
+| Folding                 | our `FoldingService` through a CodeMirror `foldService` |
+| Completion              | our `CompletionService` over `WorkspaceSchemaProvider`  |
+| Reference completion    | `ReferenceIndexPort`, bound by the link viewer          |
+| Squiggly on bad English | `LanguageChecker` rules, surfaced by the linter         |
+| Broken link warning     | `LinkDiagnosticProvider`, registered into the registry  |
+| Format                  | `XmlFormatter`, refuses a document with syntax errors   |
+| Fix all                 | our `QuickFixService`, over every diagnostic provider   |
 
-## Completion is document-based
+## Completion is corpus-based
 
-There is no schema file. `IndexedSchemaProvider` learns element names, parent →
-child pairs, attribute names and attribute values from every document that is
-opened or saved, and ranks proposals by how often they were seen in that
-position. A brand new workspace proposes nothing except the `reference`
-snippet; after a few documents it proposes what the author actually writes.
+There is no schema file. Completion proposes what the workspace already
+contains, ranked by how often each name was seen in that position, and it reads
+from two places at once:
+
+- the **workspace index** — every document below the root, scanned after boot
+  and refreshed per document on save (ADR 021);
+- the **session vocabulary** — `IndexedSchemaProvider`, fed as documents are
+  opened and saved, which covers markup that has not reached the index yet.
+
+`WorkspaceSchemaProvider` merges the two, corpus first, dropping duplicates. A
+host that installs no index gets the session half alone, which is what the
+editor did before indexing existed.
+
+## Two edits the domain decides and CodeMirror applies
+
+Folding and the self-closing slash both read the tolerant tree rather than
+CodeMirror's grammar, so they agree with the outline and the tag highlight in a
+document that is momentarily invalid (ADR 022).
+
+Typing `/` inside an open tag rewrites `<item>|</item>` into `<item/>` in one
+transaction — one undo step. It deliberately does nothing inside an attribute
+value, in the middle of an attribute list, or when the element holds content
+that collapsing it would delete.
+
+## Fixing everything at once
+
+The ✓ button and `Shift-Alt-P` apply every correction the diagnostics propose:
+misspellings, repeated words, sentence casing, `a`/`an`. A diagnostic without a
+suggested replacement is reported and left alone — which is why a reference
+pointing at a missing document is never "fixed": only the author knows which
+document was meant.
+
+Fixes are applied back to front so earlier offsets stay valid, and overlapping
+fixes are dropped rather than stacked.
 
 ## Language check is precision-first
 

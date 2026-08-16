@@ -10,7 +10,7 @@ import {
   type Result,
 } from '@xmled/common'
 import type { Token } from '@xmled/ioc'
-import type { DocumentGateway, DocumentSaved } from '../contracts'
+import type { CorrectionOutcome, DocumentGateway, DocumentSaved } from '../contracts'
 import { CapabilityNotMountedError, type WorkspaceContext, type WorkspaceModule } from '../modules'
 import { DocumentOpener } from '../services/document-opener'
 import type {
@@ -329,6 +329,28 @@ export class WorkspaceFacade {
       this.store.patchBuffer(documentId, { content: result.value })
     }
     return result
+  }
+
+  /**
+   * Corrects a document in place.
+   *
+   * Every typo and every language mistake the editor can resolve on its own is
+   * applied in one step; what is left needs the author.
+   *
+   * @param documentId - Document to correct.
+   * @returns What the correction achieved, or `null` when the document is not
+   * open.
+   */
+  public fixAll(documentId: string): CorrectionOutcome | null {
+    const buffer = this.state.buffers[documentId]
+    if (!buffer) {
+      return null
+    }
+    const outcome = this.documents.fixAll(documentId, buffer.content)
+    if (outcome.applied > 0) {
+      this.store.patchBuffer(documentId, { content: outcome.content })
+    }
+    return outcome
   }
 
   /**

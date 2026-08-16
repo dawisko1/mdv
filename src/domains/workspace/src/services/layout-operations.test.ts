@@ -2,6 +2,7 @@ import {
   addTab,
   closeTab,
   createPanel,
+  moveTab,
   panelsOf,
   splitPanel,
   tabsOf,
@@ -40,6 +41,58 @@ describe('layout operations', () => {
       ['a'],
       ['b'],
     ])
+  })
+
+  it('moves a tab into another panel', () => {
+    const split = splitPanel(createPanel('p1'), 'p1', 'row', 'p2')
+    const layout = addTab(addTab(split, 'p1', tab('a')), 'p1', tab('b'))
+
+    const moved = moveTab(layout, 'b', 'p2')
+
+    expect(panelsOf(moved).map((panel) => panel.tabs.map((item) => item.id))).toEqual([
+      ['a'],
+      ['b'],
+    ])
+  })
+
+  it('activates the tab in the panel that receives it', () => {
+    const split = splitPanel(createPanel('p1'), 'p1', 'row', 'p2')
+    const layout = addTab(addTab(split, 'p1', tab('a')), 'p1', tab('b'))
+
+    const moved = moveTab(layout, 'b', 'p2')
+
+    expect(panelsOf(moved)[1]).toMatchObject({ activeTabId: 'b' })
+  })
+
+  it('activates what remains in the panel the tab left', () => {
+    const split = splitPanel(createPanel('p1'), 'p1', 'row', 'p2')
+    const layout = addTab(addTab(addTab(split, 'p1', tab('a')), 'p1', tab('b')), 'p2', tab('c'))
+
+    const moved = moveTab(layout, 'b', 'p2')
+
+    expect(panelsOf(moved)[0]).toMatchObject({ activeTabId: 'a' })
+  })
+
+  it('drops the panel a tab leaves empty', () => {
+    const split = splitPanel(createPanel('p1'), 'p1', 'row', 'p2')
+    const layout = addTab(addTab(split, 'p1', tab('a')), 'p2', tab('b'))
+
+    const moved = moveTab(layout, 'a', 'p2')
+
+    expect(panelsOf(moved)).toHaveLength(1)
+    expect(tabsOf(moved).map((item) => item.id)).toEqual(['b', 'a'])
+  })
+
+  it('keeps the layout as it was when the tab is already in the panel', () => {
+    const layout = addTab(createPanel('p1'), 'p1', tab('a'))
+
+    expect(moveTab(layout, 'a', 'p1')).toBe(layout)
+  })
+
+  it('keeps the layout as it was when the tab is unknown', () => {
+    const layout = addTab(createPanel('p1'), 'p1', tab('a'))
+
+    expect(moveTab(layout, 'gone', 'p1')).toBe(layout)
   })
 
   it('activates the previous tab when the active one closes', () => {

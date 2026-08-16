@@ -2,12 +2,13 @@ import { uid } from '@xmled/common'
 import {
   splitForEdge,
   type Bounds,
+  type MoveIntent,
   type OpenIntent,
   type Placement,
   type Point,
   type TabState,
 } from '../../model'
-import { splitPanel } from '../../services/layout-operations'
+import { moveTab, splitPanel, tabsOf } from '../../services/layout-operations'
 import type { WorkspaceContext } from '../workspace-module'
 import { resolvePlacement } from './placement-policy'
 
@@ -38,6 +39,14 @@ export interface PlacementCapability {
    * no document.
    */
   open(intent: OpenIntent): Promise<TabState | null>
+
+  /**
+   * Moves an open tab to a placement.
+   *
+   * @param intent - Tab and where it should land.
+   * @returns The tab in its new panel, or `null` when it is no longer open.
+   */
+  move(intent: MoveIntent): TabState | null
 }
 
 /**
@@ -53,7 +62,12 @@ export class PlacementService implements PlacementCapability {
 
   /** {@inheritDoc PlacementCapability.placementAt} */
   public placementAt(panelId: string, bounds: Bounds, point: Point): Placement {
-    return resolvePlacement(panelId, bounds, point)
+    return resolvePlacement(
+      panelId,
+      bounds,
+      point,
+      this.context.store.snapshot.preferences.edgeThreshold,
+    )
   }
 
   /** {@inheritDoc PlacementCapability.open} */
@@ -64,6 +78,21 @@ export class PlacementService implements PlacementCapability {
       this.context.store.setActivePanel(panelId)
       this.context.touched()
     }
+    return tab
+  }
+
+  /** {@inheritDoc PlacementCapability.move} */
+  public move(intent: MoveIntent): TabState | null {
+    const tab = tabsOf(this.context.store.snapshot.layout).find(
+      (candidate) => candidate.id === intent.tabId,
+    )
+    if (!tab) {
+      return null
+    }
+    const panelId = this.prepare(intent.placement)
+    this.context.store.setLayout(moveTab(this.context.store.snapshot.layout, intent.tabId, panelId))
+    this.context.store.setActivePanel(panelId)
+    this.context.touched()
     return tab
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { ContainerProvider, Workbench } from '@xmled/workbench'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import type { Container } from '@xmled/ioc'
 import { bootRenderer } from './bootstrap'
 

@@ -70,8 +70,24 @@ export interface OpenIntent {
 }
 
 /**
+ * A request to move an open tab somewhere else.
+ *
+ * Distinct from {@link OpenIntent} because the answer to "the document is
+ * already open" differs: opening may show it twice, moving never does.
+ */
+export interface MoveIntent {
+  /** Tab being moved. */
+  readonly tabId: string
+  /** Where it should land. */
+  readonly placement: Placement
+}
+
+/**
  * Distance from a panel edge, in pixels, within which a drop splits the panel
  * rather than opening inside it.
+ *
+ * The value users actually get comes from their preferences; this is the
+ * number a fresh installation starts with.
  */
 export const DEFAULT_EDGE_THRESHOLD = 20
 

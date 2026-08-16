@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Token } from '@xmled/ioc'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { useService } from '../container/container-context'
 
 /**

@@ -174,6 +174,58 @@ export interface DocumentSchema {
 }
 
 /**
+ * Family a vocabulary observation belongs to.
+ */
+export type VocabularyKind = 'element' | 'child' | 'attribute' | 'value'
+
+/**
+ * One thing the editor noticed about the markup of a document.
+ *
+ * The shape is deliberately flat and stringly-typed: it is what the editor
+ * hands to whichever index the host installed, and neither side should have to
+ * know the other's model to pass it along.
+ */
+export interface VocabularyObservation {
+  /** Family the term belongs to. */
+  readonly kind: VocabularyKind
+  /** Observed name or value. */
+  readonly term: string
+  /** Scope the term was observed in: a parent element, or `element@attribute`. */
+  readonly context?: string
+}
+
+/**
+ * Reads the markup vocabulary out of a document.
+ */
+export interface VocabularyExtractor {
+  /**
+   * Extracts every vocabulary observation of a document.
+   *
+   * @param source - Text to read.
+   * @returns The observations, in document order.
+   */
+  extract(source: string): readonly VocabularyObservation[]
+}
+
+/**
+ * Reads back the vocabulary of the whole corpus.
+ *
+ * Implemented over whatever index the host installed and bound in the
+ * container, so completion draws on every document of the workspace while the
+ * editor domain stays unaware of who is doing the indexing.
+ */
+export interface VocabularyIndexPort {
+  /**
+   * Lists the terms observed for a kind.
+   *
+   * @param kind - Family of terms to read.
+   * @param context - Scope to restrict the answer to.
+   * @returns The terms, most frequent first.
+   */
+  terms(kind: VocabularyKind, context?: string): readonly string[]
+}
+
+/**
  * Supplies the schema in use for a document.
  */
 export interface SchemaProvider {
@@ -184,6 +236,23 @@ export interface SchemaProvider {
    * @returns The schema to complete against.
    */
   schemaFor(documentId: DocumentId): DocumentSchema
+}
+
+/**
+ * Vocabulary of the documents handled in this session.
+ *
+ * Kept apart from the corpus index because it is fed by the act of editing —
+ * opening and saving — rather than by a scan.
+ */
+export interface LocalVocabulary extends SchemaProvider {
+  /**
+   * Teaches the session index what a document contains, replacing whatever it
+   * was previously taught about that same document.
+   *
+   * @param documentId - Document the tree belongs to.
+   * @param tree - Parsed document to learn from.
+   */
+  learn(documentId: DocumentId, tree: XmlDocumentTree): void
 }
 
 /**
