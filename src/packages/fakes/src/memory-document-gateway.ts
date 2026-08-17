@@ -41,6 +41,16 @@ export class MemoryDocumentGateway implements DocumentGateway {
     return { document, at }
   }
 
+  /**
+   * Hands the document straight back.
+   *
+   * @param document - Document being read.
+   * @returns The same document, positioned at its start.
+   */
+  public async revealByte(document: OpenedDocument): Promise<RevealedDocument> {
+    return { document, at: 0 }
+  }
+
   /** {@inheritDoc @xmled/workspace#DocumentGateway.open} */
   public async open(path: string): Promise<OpenedDocument | null> {
     if (!(await this.files.exists(path))) {
@@ -77,6 +87,14 @@ export class MemoryDocumentGateway implements DocumentGateway {
    * @param source - Text handed back untouched.
    * @returns An outcome with no corrections applied.
    */
+  // A fake holds every document whole, so correcting the file and correcting
+  // the held text are the same act.
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAllInFile} */
+  public async fixAllInFile(document: OpenedDocument): Promise<CorrectionOutcome> {
+    return this.fixAll(document.id, document.content)
+  }
+
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
   public fixAll(_documentId: string, source: string): CorrectionOutcome {
     return { content: source, applied: 0, unfixable: 0 }
   }

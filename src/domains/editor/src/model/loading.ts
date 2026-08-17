@@ -60,6 +60,16 @@ export interface DocumentSlice {
   readonly end: number
   /** Size of the whole document. */
   readonly totalBytes: number
+  /**
+   * Number of the document's line that the held text starts on.
+   *
+   * The editor counts the lines it holds and starts at one, so without this the
+   * gutter reads `1` beside line four million — the one number on screen that
+   * says where you are, saying the wrong thing confidently. Absent when the
+   * count has not reached this far, because no number is better than a wrong
+   * one (ADR 036).
+   */
+  readonly firstLine?: number
 }
 
 /**

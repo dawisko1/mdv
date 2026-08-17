@@ -103,6 +103,56 @@ window over the whole file and lose everything outside it.
 - A window is never moved out from under unsaved edits — replacing the held text
   with another part of the file would discard them.
 
+## A window is a fragment, not a document
+
+Found against a real two-gigabyte file: the editor reported "missing closing tag
+`</root>`" on a document whose last line is `</root>`, and "unexpected closing
+tag `</root>`" once the reader reached the end. Neither was a defect in the
+file. Both were the structural check asserting completeness about a _window_,
+where the element the window opens inside is closed somewhere the editor is not
+holding.
+
+`DiagnosticInput` therefore carries `partial`, and the syntax provider drops
+exactly the two findings that assert wholeness — `missing-close` and
+`unexpected-close` — when it is set. Nothing else is suppressed: a malformed tag
+is as wrong inside a fragment as anywhere, and trading a false report for a
+missing true one would be no improvement.
+
+## Reaching a position, not scrolling to it
+
+The same file exposed the other half: at half a window per page, the end of two
+gigabytes is thousands of pages away, and scrolling is the only way there. A
+position outside the held text has no offset _into_ it, so it cannot be asked
+for in the coordinates the editor speaks.
+
+`openAtByte` addresses the document directly, and `revealFraction` turns "the
+end" into a byte offset. `Ctrl+Shift+End` and `Ctrl+Shift+Home` are bound to it
+and do nothing for a document held whole, where the editor's own navigation
+already reaches both ends.
+
+## The controls have to mean the document too
+
+Binding a new key left the old ones lying. `Ctrl+End` still ran CodeMirror's
+`cursorDocEnd`, which travelled to the end of the _window_ and stopped — on the
+two-gigabyte file, about thirteen thousand lines in, with no sign that anything
+remained. The command was not wrong; it was answering a smaller question than
+the one being asked. `documentNavigation` binds `Mod-End` and `Mod-Home` above
+the default keymap, and returns nothing at all when the editor is not windowed,
+so the defaults stay in charge of every document held whole.
+
+The scrollbar has the same problem and cannot be fixed the same way: it measures
+what the editor holds, and it is not wrong either. So the editor does not try to
+make it lie. `DocumentPager` sits beneath the text and describes the document —
+which window of how many, which bytes of how many — stepping by whole windows,
+the unit a windowed document actually moves in. It is rendered only when a
+window exists, so an ordinary document keeps an ordinary scrollbar and gains no
+chrome.
+
+Its arithmetic names the first and last pages rather than calculating them. A
+document is almost never a whole number of windows long, so aiming the last page
+at where it "should" begin leaves the remainder unreachable — the same defect,
+reintroduced as rounding.
+
 ## The rest of the corpus
 
 Indexing and search read through `ResourceSource`, which gained the same
@@ -130,4 +180,4 @@ are.
 
 | Date       | Author | Revision | Related          |
 | ---------- | ------ | -------- | ---------------- |
-| 2026-08-17 | claude | 1        | ADR 017, ADR 024 |
+| 2026-08-17 | claude | 2        | ADR 017, ADR 024 |

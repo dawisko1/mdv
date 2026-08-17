@@ -1,0 +1,85 @@
+/*
+ * Sits above the editor and reports positions in the *file*, which is why it
+ * exists at all: the editor's own search can only see the window.
+ */
+.panel {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  max-height: 40%;
+  border-bottom: 1px solid var(--xm-border);
+  background: var(--xm-bg-sunken, var(--xm-bg));
+}
+
+.bar {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--xm-size-1);
+  align-items: center;
+  padding: var(--xm-size-1) var(--xm-size-2);
+}
+
+.query {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px var(--xm-size-1);
+  border: 1px solid var(--xm-border);
+  border-radius: var(--xm-radius-sm, 3px);
+  background: var(--xm-bg-raised);
+  color: var(--xm-text);
+  font-family: inherit;
+  font-size: var(--xm-text-sm);
+}
+
+.query:focus-visible {
+  outline: 2px solid var(--xm-role-focus, var(--xm-accent));
+  outline-offset: -1px;
+}
+
+.count {
+  flex: 0 0 auto;
+  color: var(--xm-text-muted);
+  font-size: var(--xm-text-sm);
+  white-space: nowrap;
+}
+
+.results {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  gap: var(--xm-size-2);
+  width: 100%;
+  padding: 1px var(--xm-size-2);
+  border: 0;
+  background: none;
+  color: var(--xm-text);
+  font-family: var(--xm-font-mono);
+  font-size: var(--xm-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover,
+.result:focus-visible {
+  background: var(--xm-bg-hover, var(--xm-bg-raised));
+}
+
+.line {
+  flex: 0 0 auto;
+  min-width: 5ch;
+  color: var(--xm-text-muted);
+  text-align: right;
+}
+
+.preview {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}

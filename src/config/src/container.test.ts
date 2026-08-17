@@ -7,6 +7,7 @@ import { IndexerTokens } from '@xmled/indexer'
 import { LinkTokens } from '@xmled/link-viewer'
 import { MemoryProfileSink, ObservabilityTokens } from '@xmled/observability'
 import { StorageTokens } from '@xmled/storage'
+import { TaskTokens } from '@xmled/tasks'
 import { WorkspaceTokens } from '@xmled/workspace'
 import { createApplicationContainer, indexWorkspaceGraph } from './container'
 
@@ -276,6 +277,27 @@ describe('what the assembled application offers', () => {
   })
 })
 
+/**
+ * Waits for an answer that arrives later, and returns it.
+ *
+ * Counting the lines of a large document happens behind the reader rather than
+ * in front of them, so the assertions about it have to wait for the answer the
+ * same way the gutter does (ADR 036).
+ *
+ * @param ask - Produces the answer, or `null` while it is not yet known.
+ * @returns The answer, once there is one.
+ */
+async function until<T>(ask: () => Promise<T | null>): Promise<T> {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const answer = await ask()
+    if (answer !== null) {
+      return answer
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error('the answer never arrived')
+}
+
 describe('working on a document too large to hold', () => {
   /** A document comfortably past the threshold, in numbered lines. */
   /**
@@ -285,9 +307,9 @@ describe('working on a document too large to hold', () => {
    * the file has been replaced by the window, because every line of filler is
    * identical to every other — a test that cannot fail.
    */
-  const HUGE = `${'<line n="0">text</line>\n'.repeat(
+  const HUGE = `<root>\n${'<line n="0">text</line>\n'.repeat(
     Math.ceil((LARGE_DOCUMENT_BYTES + 400_000) / 24),
-  )}<tail marker="the-very-end" />\n`
+  )}<tail marker="the-very-end" />\n</root>\n`
 
   async function opened(): Promise<{
     container: Awaited<ReturnType<typeof createApplicationContainer>>
@@ -363,6 +385,93 @@ describe('working on a document too large to hold', () => {
     // Longer by exactly what the edit added: nothing outside the window moved,
     // and nothing outside it was rewritten.
     expect(stored).toHaveLength(HUGE.length + 'EDITED'.length - '0'.length)
+  })
+
+  it('reaches the end of the document without scrolling to it', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+
+    await workspace.revealFraction(documentId, 1)
+
+    // At a few hundred kilobytes a page, the end of a large file is thousands
+    // of pages away; addressing the position is the only way there (ADR 034).
+    const buffer = workspace.state.buffers[documentId]!
+    expect(buffer.window!.end).toBe(buffer.window!.totalBytes)
+    expect(buffer.content).toContain('marker="the-very-end"')
+    expect(buffer.content.trimEnd().endsWith('</root>')).toBe(true)
+  })
+
+  it('numbers the first window from line one', async () => {
+    const { container, documentId } = await opened()
+
+    const window = container.resolve(WorkspaceTokens.Facade).state.buffers[documentId]!.window!
+    expect(window.firstLine).toBe(1)
+  })
+
+  /*
+   * The report: the gutter is out of sync with the file. CodeMirror numbers the
+   * document it holds, and for a windowed file that document begins wherever
+   * the window does — so the gutter read `1` beside a line most of the way
+   * through an eight-megabyte file.
+   */
+  it('says which line of the file the last window starts on', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+
+    await workspace.revealFraction(documentId, 1)
+
+    const window = workspace.state.buffers[documentId]!.window!
+    // Not read straight off the window: counting eight megabytes of line breaks
+    // is not a wait the reader agreed to, so the text arrives first and the
+    // number follows (ADR 036).
+    const editor = container.resolve(EditorTokens.Facade)
+    const counted = await until(() => editor.lineAt('/w/huge.xml', window.start, window.totalBytes))
+
+    // The definition of the answer, computed the slow obvious way over the text
+    // the test itself wrote.
+    expect(counted).toBe(HUGE.slice(0, window.start).split('\n').length)
+  })
+
+  it('reports the counting as work while it crosses the file', async () => {
+    const { container, documentId } = await opened()
+    const centre = container.resolve(TaskTokens.Centre)
+    const titles: string[] = []
+    centre.completions.subscribe((task) => titles.push(task.title))
+
+    await container.resolve(WorkspaceTokens.Facade).revealFraction(documentId, 1)
+
+    // Counting eight megabytes of line breaks is not instant, and a window that
+    // stops answering without saying why reads as a hang (ADR 036).
+    await until(async () => (titles.length > 0 ? titles : null))
+    expect(titles).toContain('Counting the lines of huge.xml')
+  })
+
+  it('comes back to the start again', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+
+    await workspace.revealFraction(documentId, 1)
+    await workspace.revealFraction(documentId, 0)
+
+    expect(workspace.state.buffers[documentId]!.window!.start).toBe(0)
+  })
+
+  it('checks a window as a fragment, not as a whole document', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const editor = container.resolve(EditorTokens.Facade)
+    const held = workspace.state.buffers[documentId]!.content
+
+    // The reported defect: a valid document whose last line is `</root>` was
+    // shown "missing closing tag </root>", because the head of it was being
+    // checked as though it were all of it.
+    const asWhole = editor.diagnose(documentId, held).map((finding) => finding.code)
+    const asFragment = editor
+      .diagnose(documentId, held, { partial: true })
+      .map((finding) => finding.code)
+
+    expect(asWhole).toContain('missing-close')
+    expect(asFragment).not.toContain('missing-close')
   })
 
   it('does not move the window out from under an unsaved edit', async () => {

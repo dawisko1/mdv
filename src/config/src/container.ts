@@ -14,6 +14,7 @@ import { LinkViewerServiceProvider } from '@xmled/link-viewer'
 import { EventServiceProvider } from '@xmled/events'
 import { ThemeServiceProvider } from '@xmled/theme'
 import { NotificationServiceProvider } from '@xmled/notifications'
+import { TaskServiceProvider, TaskTokens } from '@xmled/tasks'
 import { StorageServiceProvider, StorageTokens, type StorageDriver } from '@xmled/storage'
 import {
   defaultPreferences,
@@ -30,6 +31,7 @@ import { profilingSettings } from './profiler'
 import { DriverFileSystem } from './adapters/driver-file-system'
 import { DriverRanges } from './adapters/driver-ranges'
 import { OpenWorkspaceRoot } from './adapters/open-workspace-root'
+import { CentreLongWork } from './adapters/centre-long-work'
 import { EditorDocumentGateway } from './adapters/editor-document-gateway'
 import { ContainerLifecycleServiceProvider } from './providers/container-lifecycle-provider'
 import { NotificationBridgeServiceProvider } from './providers/notification-bridge-provider'
@@ -134,6 +136,13 @@ function registerBridges(container: ServiceContainer): void {
     EditorTokens.RangedStorage,
     (c) => new DriverRanges(c.resolve(StorageTokens.Driver)),
   )
+  // The editor asks for somewhere to report work too long for one frame; the
+  // task centre holds running work and knows nothing about documents. Neither
+  // learns of the other (ADR 036).
+  container.singleton(
+    EditorTokens.LongWork,
+    (c) => new CentreLongWork(c.resolve(TaskTokens.Centre), c.resolve(TaskTokens.Yielding)),
+  )
 }
 
 /** Lists the providers to install, in registration order. */
@@ -152,6 +161,8 @@ function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): Serv
     new EventServiceProvider(),
     new ThemeServiceProvider(),
     new NotificationServiceProvider({ edge: workbenchConfig.notificationEdge }),
+    // Before the domains: the editing domain reports its long work into it.
+    new TaskServiceProvider(),
     // Storage comes before the domains that read through it: its facade is
     // what `CoreTokens.FileSystem` resolves to.
     new StorageServiceProvider(),

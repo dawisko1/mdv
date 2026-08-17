@@ -38,6 +38,7 @@ function Host({ container }: { readonly container: Container }): ReactElement {
               extensions: buildEditorExtensions({
                 editor: container.resolve(EditorTokens.Facade),
                 documentId: 'guide',
+                content: REFERRING,
                 preferences: { ...defaultPreferences, languageCheck: false },
                 onChange: () => undefined,
                 onCaret: () => undefined,

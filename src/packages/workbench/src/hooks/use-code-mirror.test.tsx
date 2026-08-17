@@ -29,18 +29,22 @@ let mounted: EditorView | null = null
 function Host({
   editor,
   caret,
+  content,
+  onCaret,
 }: {
   readonly editor: EditorFacade
   readonly caret: number
+  readonly content: string
+  readonly onCaret?: (offset: number) => void
 }): ReactElement {
   const host = useCodeMirror({
     documentId: 'guide',
-    content: LONG,
+    content,
     caret,
     editor,
     preferences: PREFERENCES,
     onChange: () => undefined,
-    onCaret: () => undefined,
+    onCaret: (offset) => onCaret?.(offset),
   })
   return <div ref={host} />
 }
@@ -51,14 +55,18 @@ interface Mounted {
   moveTo(caret: number): void
 }
 
-async function mount(caret: number): Promise<Mounted> {
+async function mount(
+  caret: number,
+  content: string = LONG,
+  onCaret?: (offset: number) => void,
+): Promise<Mounted> {
   const container = await createApplicationContainer(
-    createInMemoryRuntime({ documents: { '/w/guide.xml': LONG }, workspaceRoot: '/w' }),
+    createInMemoryRuntime({ documents: { '/w/guide.xml': content }, workspaceRoot: '/w' }),
   )
   const editor = container.resolve(EditorTokens.Facade)
   const tree = (at: number): ReactElement => (
     <ContainerProvider container={container}>
-      <Host editor={editor} caret={at} />
+      <Host editor={editor} caret={at} content={content} {...(onCaret ? { onCaret } : {})} />
     </ContainerProvider>
   )
   const { container: host, rerender } = render(tree(caret))
@@ -131,5 +139,46 @@ describe('opening a document at a chosen position', () => {
     // The editor reports every caret move back to the workspace, which comes
     // straight back as a prop; acting on it would fight the user for the caret.
     await waitFor(() => expect(view.state.selection.main.head).toBe(5))
+  })
+})
+
+describe('opening a document written on Windows', () => {
+  /** The same document, written the way the desktop found it on disk. */
+  const WINDOWS = LONG.replace(/\n/g, '\r\n')
+  /** Where the workspace remembers the caret: an offset into that text. */
+  const END = WINDOWS.length
+
+  /*
+   * The report, from the desktop: opening the file threw
+   * `RangeError: Selection points outside of document` out of `EditorSurface`.
+   * A Windows line break costs two characters in the file and one in the
+   * editor, so a caret restored from the end of a four-hundred-line document
+   * pointed four hundred characters past the end of it.
+   */
+  it('opens at the end without pointing past it', async () => {
+    const { view } = await mount(END, WINDOWS)
+
+    expect(view.state.selection.main.head).toBe(view.state.doc.length)
+  })
+
+  it('opens at the element the outline asked for', async () => {
+    const { view } = await mount(WINDOWS.indexOf('<deep>'), WINDOWS)
+
+    // Not the raw offset: that one counts the file's line breaks. The character
+    // it lands on is what makes it the same position.
+    const at = view.state.selection.main.head
+    expect(view.state.doc.sliceString(at, at + '<deep>'.length)).toBe('<deep>')
+  })
+
+  it('reports the caret back in the offsets the workspace uses', async () => {
+    const seen: number[] = []
+    const { view } = await mount(0, WINDOWS, (offset) => seen.push(offset))
+
+    view.dispatch({ selection: { anchor: view.state.doc.length } })
+
+    // The workspace compares this against the text it holds, and a document
+    // read a window at a time turns it into a byte offset in the file — an
+    // offset short by one per line would move the window to the wrong place.
+    await waitFor(() => expect(seen.at(-1)).toBe(END))
   })
 })

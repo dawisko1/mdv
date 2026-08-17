@@ -36,6 +36,12 @@ export class EditorDocumentGateway implements DocumentGateway {
     return { document: toWorkspace(revealed.document), at: revealed.at }
   }
 
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.revealByte} */
+  public async revealByte(document: OpenedDocument, at: number): Promise<RevealedDocument> {
+    const revealed = await this.editor.revealAtByte(toEditor(document), at)
+    return { document: toWorkspace(revealed.document), at: revealed.at }
+  }
+
   /** {@inheritDoc @xmled/workspace#DocumentGateway.save} */
   public async save(document: OpenedDocument): Promise<void> {
     await this.editor.save(toEditor(document))
@@ -44,6 +50,20 @@ export class EditorDocumentGateway implements DocumentGateway {
   /** {@inheritDoc @xmled/workspace#DocumentGateway.format} */
   public format(source: string): Result<string, Error> {
     return this.editor.format(source)
+  }
+
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAllInFile} */
+  public async fixAllInFile(document: OpenedDocument): Promise<CorrectionOutcome> {
+    const sweep = await this.editor.fixAllInFile(
+      document.id,
+      document.path,
+      document.window?.totalBytes ?? 0,
+    )
+    // The text is deliberately the one that went in: the sweep wrote to the
+    // file, and what the buffer should now show is whatever the window reads
+    // back — not a string this adapter could assemble (ADR 036).
+    return { content: document.content, applied: sweep.applied, unfixable: sweep.unfixable }
   }
 
   /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
@@ -76,6 +96,12 @@ function toWorkspace(document: EditorDocument): OpenedDocument {
             start: document.window.start,
             end: document.window.end,
             totalBytes: document.window.totalBytes,
+            // Carried across rather than recomputed: which line a byte offset
+            // falls on costs a count, and the editing domain has already paid
+            // for it (ADR 036).
+            ...(document.window.firstLine === undefined
+              ? {}
+              : { firstLine: document.window.firstLine }),
           },
         }
       : {}),

@@ -1,18 +1,29 @@
 // noinspection TypeScriptRedundantGenericType
 
-import type { Result, TextRange } from '@xmled/common'
+import type { Observable, Result, TextRange } from '@xmled/common'
 import type {
   CompletionProvider,
   DocumentFormatter,
   DocumentParser,
   DocumentRepository,
   LocalVocabulary,
+  LongWork,
   OutlineBuilder,
   RevealedDocument,
   TagMatching,
   VocabularyExtractor,
   VocabularyObservation,
 } from '../contracts'
+import type { LineIndexService } from '../services/line-index-service'
+import type {
+  CorrectionSweep,
+  DocumentCorrectionService,
+} from '../services/document-correction-service'
+import type {
+  DocumentSearchOptions,
+  DocumentSearchOutcome,
+  DocumentSearchService,
+} from '../services/document-search-service'
 import type {
   CompletionItem,
   CompletionRequest,
@@ -72,7 +83,89 @@ export class EditorFacade {
     private readonly folding: FoldingService,
     private readonly selfClosing: SelfClosingService,
     private readonly vocabulary: VocabularyExtractor,
+    private readonly lines: LineIndexService,
+    private readonly documentSearch: DocumentSearchService,
+    private readonly corrections: DocumentCorrectionService,
+    private readonly work: LongWork,
   ) {}
+
+  /**
+   * Corrects a whole document, however much of it the editor is holding.
+   *
+   * {@link EditorFacade.fixAll} corrects the text it is given, which for a
+   * windowed document is the window — a promise the button does not keep. This
+   * sweeps the file itself, backwards and on line boundaries, reporting itself
+   * as work because on a large document it is (ADR 036).
+   *
+   * @param documentId - Document being corrected.
+   * @param path - Where it lives.
+   * @param totalBytes - Its size.
+   * @returns What the sweep achieved.
+   */
+  public fixAllInFile(
+    documentId: DocumentId,
+    path: string,
+    totalBytes: number,
+  ): Promise<CorrectionSweep> {
+    return this.work.run(`Correcting ${nameOf(path)}`, (progress) =>
+      this.corrections.sweep({ documentId, path, totalBytes }, progress),
+    )
+  }
+
+  /**
+   * Searches a whole document, however much of it the editor is holding.
+   *
+   * The editor's own search is a good search of the text it has, which for a
+   * windowed document is half a megabyte of a much larger file — so it reports
+   * "no matches" about documents full of them. This walks the file instead, and
+   * reports itself as work because on a large one it is (ADR 036).
+   *
+   * @param path - Document to search.
+   * @param totalBytes - Its size.
+   * @param query - Term to look for.
+   * @param options - How the comparison should read the text.
+   * @returns The matches, and whether they are all of them.
+   */
+  public findInDocument(
+    path: string,
+    totalBytes: number,
+    query: string,
+    options?: DocumentSearchOptions,
+  ): Promise<DocumentSearchOutcome> {
+    return this.work.run(`Searching ${nameOf(path)}`, (progress) =>
+      this.documentSearch.find(
+        { path, totalBytes, query, ...(options ? { options } : {}) },
+        progress,
+      ),
+    )
+  }
+
+  /**
+   * Which line of a document a byte offset falls on.
+   *
+   * Answers immediately from what has already been counted, and `null` when
+   * the count has not reached that far — starting one in the background rather
+   * than making the caller wait for a pass over the whole file. Whoever is
+   * showing the number watches {@link EditorFacade.linesCounted} for the
+   * answer arriving (ADR 036).
+   *
+   * @param path - Document to ask about.
+   * @param byte - Position in it.
+   * @param totalBytes - Size of the document.
+   * @returns The line number counting from one, or `null` when not yet known.
+   */
+  public lineAt(path: string, byte: number, totalBytes: number): Promise<number | null> {
+    return this.lines.lineAt(path, byte, totalBytes)
+  }
+
+  /**
+   * Announces, by path, that more of a document's lines are now known.
+   *
+   * @returns The observable of paths whose line count has moved on.
+   */
+  public get linesCounted(): Observable<string> {
+    return this.lines.counted
+  }
 
   /**
    * Parses a document, reusing the tree of an unchanged source.
@@ -116,10 +209,21 @@ export class EditorFacade {
    *
    * @param documentId - Identifier of the analysed document.
    * @param source - Text to analyze.
+   * @param options - `partial` when the text is a window of a larger document,
+   * which stops the check asserting that the document is complete (ADR 034).
    * @returns The diagnostics, ordered by position.
    */
-  public diagnose(documentId: DocumentId, source: string): readonly Diagnostic[] {
-    return this.diagnostics.collect({ documentId, source, tree: this.parse(source) })
+  public diagnose(
+    documentId: DocumentId,
+    source: string,
+    options: { readonly partial?: boolean } = {},
+  ): readonly Diagnostic[] {
+    return this.diagnostics.collect({
+      documentId,
+      source,
+      tree: this.parse(source),
+      partial: options.partial === true,
+    })
   }
 
   /**
@@ -220,6 +324,17 @@ export class EditorFacade {
   }
 
   /**
+   * Moves a partly-held document's window to a position in the document.
+   *
+   * @param document - Document being read.
+   * @param at - Byte offset in the whole document.
+   * @returns The document, and where that position sits in the held text.
+   */
+  public revealAtByte(document: EditorDocument, at: number): Promise<RevealedDocument> {
+    return this.documents.openAtByte(document, at)
+  }
+
+  /**
    * Stores a document and refreshes its vocabulary.
    *
    * @param document - Document to persist.
@@ -251,4 +366,9 @@ export class EditorFacade {
     }
     this.trees.set(source, tree)
   }
+}
+
+/** The file name of a path, for a title a person has to read. */
+function nameOf(path: string): string {
+  return path.split(/[\\/]/u).at(-1) ?? path
 }

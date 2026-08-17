@@ -10,10 +10,17 @@ import {
   type Result,
 } from '@xmled/common'
 import type { Token } from '@xmled/ioc'
-import type { CorrectionOutcome, DocumentGateway, DocumentSaved } from '../contracts'
+import type {
+  CorrectionOutcome,
+  DocumentGateway,
+  DocumentSaved,
+  OpenedDocument,
+  RevealedDocument,
+} from '../contracts'
 import { CapabilityNotMountedError, type WorkspaceContext, type WorkspaceModule } from '../modules'
 import { DocumentOpener } from '../services/document-opener'
 import type {
+  BufferState,
   Command,
   FileNode,
   PanelNode,
@@ -320,22 +327,77 @@ export class WorkspaceFacade {
    * @param documentId - Document being read.
    * @param at - Offset within the held text.
    */
+  public async revealFraction(documentId: string, fraction: number): Promise<void> {
+    const buffer = this.state.buffers[documentId]
+    if (!buffer?.window) {
+      return
+    }
+    await this.moveWindow(documentId, (document) =>
+      this.documents.revealByte(
+        document,
+        Math.round(Math.min(1, Math.max(0, fraction)) * buffer.window!.totalBytes),
+      ),
+    )
+  }
+
+  /**
+   * Moves a partly-held document's window to a byte offset in the document.
+   *
+   * What a search result is: a position in the *file*, which for a windowed
+   * document has no offset into the held text at all until the window has been
+   * moved to cover it (ADR 034).
+   *
+   * @param documentId - Document being read.
+   * @param byte - Byte offset in the whole document.
+   */
+  public async revealByte(documentId: string, byte: number): Promise<void> {
+    const buffer = this.state.buffers[documentId]
+    if (!buffer?.window) {
+      return
+    }
+    await this.moveWindow(documentId, (document) => this.documents.revealByte(document, byte))
+  }
+
+  /**
+   * Moves a partly-held document's window to cover a position.
+   *
+   * @param documentId - Document being read.
+   * @param at - Offset within the held text.
+   */
   public async reveal(documentId: string, at: number): Promise<void> {
     const buffer = this.state.buffers[documentId]
     const tab = layout.tabOfDocument(this.state.layout, documentId)
     if (!buffer?.window || !tab || buffer.content !== buffer.savedContent) {
       return
     }
-    const revealed = await this.documents.reveal(
-      {
-        id: documentId,
-        path: tab.path,
-        title: tab.title,
-        content: buffer.content,
-        window: buffer.window,
-      },
-      at,
-    )
+    await this.moveWindow(documentId, (document) => this.documents.reveal(document, at))
+  }
+
+  /**
+   * Runs one window move and adopts whatever came back.
+   *
+   * A buffer with unsaved edits is left alone: replacing its text with another
+   * part of the file would discard them (ADR 034).
+   *
+   * @param documentId - Document being read.
+   * @param move - How to ask for the new window.
+   */
+  private async moveWindow(
+    documentId: string,
+    move: (document: OpenedDocument) => Promise<RevealedDocument>,
+  ): Promise<void> {
+    const buffer = this.state.buffers[documentId]
+    const tab = layout.tabOfDocument(this.state.layout, documentId)
+    if (!buffer?.window || !tab || buffer.content !== buffer.savedContent) {
+      return
+    }
+    const revealed = await move({
+      id: documentId,
+      path: tab.path,
+      title: tab.title,
+      content: buffer.content,
+      window: buffer.window,
+    })
     const moved = revealed.document
     if (moved.window && moved.content !== buffer.content) {
       this.store.setBuffer(documentId, {
@@ -429,15 +491,54 @@ export class WorkspaceFacade {
    * @returns What the correction achieved, or `null` when the document is not
    * open.
    */
-  public fixAll(documentId: string): CorrectionOutcome | null {
+  public async fixAll(documentId: string): Promise<CorrectionOutcome | null> {
     const buffer = this.state.buffers[documentId]
     if (!buffer) {
       return null
     }
+    // The same rule the loading strategy follows: how much of a document can be
+    // worked on at once is decided by the document, not by the user (ADR 036).
+    return buffer.window
+      ? this.fixWholeFile(documentId, buffer)
+      : this.fixHeldText(documentId, buffer)
+  }
+
+  /** Corrects the text in hand, which for an ordinary document is all of it. */
+  private fixHeldText(documentId: string, buffer: BufferState): CorrectionOutcome {
     const outcome = this.documents.fixAll(documentId, buffer.content)
     if (outcome.applied > 0) {
       this.store.patchBuffer(documentId, { content: outcome.content })
     }
+    return outcome
+  }
+
+  /**
+   * Corrects a document too large to hold, then reloads what is on screen.
+   *
+   * Refused outright when the buffer has unsaved edits: the sweep writes to the
+   * file, and the buffer would then be measured against a baseline that no
+   * longer exists — which is how a window gets written over a whole file.
+   */
+  private async fixWholeFile(
+    documentId: string,
+    buffer: BufferState,
+  ): Promise<CorrectionOutcome | null> {
+    const tab = layout.tabOfDocument(this.state.layout, documentId)
+    if (!tab || buffer.content !== buffer.savedContent) {
+      return null
+    }
+    const outcome = await this.documents.fixAllInFile({
+      id: documentId,
+      path: tab.path,
+      title: tab.title,
+      content: buffer.content,
+      ...(buffer.window ? { window: buffer.window } : {}),
+    })
+    // The held text is now stale in every direction: the sweep changed lengths
+    // ahead of it and behind it. Re-read rather than patched.
+    await this.moveWindow(documentId, (document) =>
+      this.documents.revealByte(document, buffer.window?.start ?? 0),
+    )
     return outcome
   }
 

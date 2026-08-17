@@ -129,6 +129,24 @@ export function workbenchCommands(
       run: () => workspace.openView('graph', 'Graph'),
     },
     {
+      id: 'document.end',
+      title: 'Go to the end of the document',
+      category: 'Navigate',
+      keybinding: 'Ctrl-Shift-End',
+      // A document held a window at a time cannot be scrolled to its end: at a
+      // few hundred kilobytes a page, a two-gigabyte file is thousands of
+      // pages away. Addressing the position directly is the only way there
+      // (ADR 034).
+      run: () => void jumpTo(workspace, 1),
+    },
+    {
+      id: 'document.start',
+      title: 'Go to the start of the document',
+      category: 'Navigate',
+      keybinding: 'Ctrl-Shift-Home',
+      run: () => void jumpTo(workspace, 0),
+    },
+    {
       id: 'view.search',
       title: 'Search across the workspace',
       category: 'View',
@@ -190,4 +208,20 @@ export function workbenchCommands(
         ]
       : []),
   ]
+}
+
+/**
+ * Moves the active document's window to a fraction of the whole.
+ *
+ * Does nothing for a document held whole, where the editor's own navigation
+ * already reaches both ends.
+ *
+ * @param workspace - Facade owning the buffers.
+ * @param fraction - Position in the document, from zero to one.
+ */
+async function jumpTo(workspace: WorkspaceFacade, fraction: number): Promise<void> {
+  const tab = workspace.activeTab()
+  if (tab && tab.documentId !== '') {
+    await workspace.revealFraction(tab.documentId, fraction)
+  }
 }

@@ -13,6 +13,10 @@ export interface StoryHostProps {
   readonly height?: number
   /** True to show the graph panel next to the editor. */
   readonly showGraph?: boolean
+  /** Documents to fill the workspace with, in place of the usual sample. */
+  readonly documents?: Record<string, string>
+  /** Path to open once the workspace has booted. */
+  readonly open?: string
   /** Story content. */
   readonly children: ReactNode
 }
@@ -31,6 +35,8 @@ export interface StoryHostProps {
 export function StoryHost({
   height = 640,
   showGraph = true,
+  documents,
+  open,
   children,
 }: StoryHostProps): ReactElement {
   const [container, setContainer] = useState<Container | null>(null)
@@ -38,12 +44,15 @@ export function StoryHost({
   useEffect(() => {
     let disposed = false
     void (async () => {
-      const runtime = createInMemoryRuntime()
+      const runtime = createInMemoryRuntime(documents ? { documents } : undefined)
       const built = await createApplicationContainer(runtime)
       const workspace = built.resolve(WorkspaceTokens.Facade)
       await workspace.boot(runtime.workspaceRoot)
       await indexWorkspaceGraph(built, runtime.workspaceRoot)
       await workspace.updatePreferences({ showGraph })
+      if (open) {
+        await workspace.openPath(open)
+      }
       if (!disposed) {
         setContainer(built)
       }
@@ -51,7 +60,7 @@ export function StoryHost({
     return () => {
       disposed = true
     }
-  }, [showGraph])
+  }, [showGraph, documents, open])
 
   if (!container) {
     return <p>Booting the workspace…</p>

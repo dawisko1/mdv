@@ -7,7 +7,13 @@ import {
   type ServiceProvider,
 } from '@xmled/ioc'
 import { asRootPort, type WorkspaceRootPort } from '@xmled/common'
-import type { DiagnosticProvider, LanguageRule, RangedStorage } from './contracts'
+import type {
+  DiagnosticProvider,
+  LanguageRule,
+  LongWork,
+  RangedStorage,
+  WorkProgress,
+} from './contracts'
 import { defaultFormatOptions, type FormatOptions } from './model'
 import { EditorTokens } from './tokens'
 import { EditorFacade } from './facade/editor-facade'
@@ -32,6 +38,10 @@ import { WorkspaceSchemaProvider } from './services/workspace-schema-provider'
 import { XmlFormatter } from './services/xml-formatter'
 import { XmlParser } from './services/xml-parser'
 import { LargeDocumentService } from './services/large-document-service'
+import { DocumentPassService } from './services/document-pass-service'
+import { LineIndexService } from './services/line-index-service'
+import { DocumentSearchService } from './services/document-search-service'
+import { DocumentCorrectionService } from './services/document-correction-service'
 import { XmlScanner } from './services/xml-scanner'
 import { XmlVocabularyExtractor } from './services/xml-vocabulary-extractor'
 import {
@@ -99,6 +109,38 @@ export class EditorServiceProvider implements ServiceProvider {
           c.has(EditorTokens.RangedStorage)
             ? c.resolve(EditorTokens.RangedStorage)
             : WITHOUT_RANGES,
+        ),
+    )
+    container.singleton(EditorTokens.Pass, (c) => new DocumentPassService(rangedStorageOf(c)))
+    container.singleton(
+      EditorTokens.DocumentSearch,
+      (c) => new DocumentSearchService(c.resolve(EditorTokens.Pass)),
+    )
+    container.singleton(
+      EditorTokens.Corrections,
+      (c) =>
+        new DocumentCorrectionService(rangedStorageOf(c), (documentId, source) =>
+          // Corrected as a fragment: a piece of a document is closed outside
+          // itself, and reporting that as a broken element would have every
+          // sweep 'fixing' structure that was never wrong (ADR 034).
+          c.resolve(EditorTokens.QuickFixes).fixAll({
+            documentId,
+            source,
+            tree: c.resolve(EditorTokens.Parser).parse(source),
+            partial: true,
+          }),
+        ),
+    )
+    container.singleton(
+      EditorTokens.Lines,
+      (c) =>
+        new LineIndexService(
+          rangedStorageOf(c),
+          c.resolve(EditorTokens.Pass),
+          // A host that bound nowhere to report long work still counts lines;
+          // it just does so without saying anything, which is what an
+          // application with no status bar wants (ADR 036).
+          c.has(EditorTokens.LongWork) ? c.resolve(EditorTokens.LongWork) : UNREPORTED,
         ),
     )
   }
@@ -241,6 +283,7 @@ export class EditorServiceProvider implements ServiceProvider {
           c.resolve(CoreTokens.FileSystem),
           asRootPort(this.options.workspaceRoot),
           c.resolve(EditorTokens.LargeDocuments),
+          c.resolve(EditorTokens.Lines),
         ),
     )
   }
@@ -263,6 +306,10 @@ export class EditorServiceProvider implements ServiceProvider {
           c.resolve(EditorTokens.Folding),
           c.resolve(EditorTokens.SelfClosing),
           c.resolve(EditorTokens.Vocabulary),
+          c.resolve(EditorTokens.Lines),
+          c.resolve(EditorTokens.DocumentSearch),
+          c.resolve(EditorTokens.Corrections),
+          c.has(EditorTokens.LongWork) ? c.resolve(EditorTokens.LongWork) : UNREPORTED,
         ),
     )
   }
@@ -274,6 +321,28 @@ export class EditorServiceProvider implements ServiceProvider {
  * Answering honestly rather than throwing: every document is read whole, which
  * is what a storage serving whole documents can do.
  */
+function rangedStorageOf(container: Container): RangedStorage {
+  return container.has(EditorTokens.RangedStorage)
+    ? container.resolve(EditorTokens.RangedStorage)
+    : WITHOUT_RANGES
+}
+
+/**
+ * Where long work is reported when the host offered nowhere.
+ *
+ * The work still runs and still yields; nothing watches it. An application
+ * without a status bar is a normal application, and refusing to count lines
+ * because nobody is looking would be an odd way to say so.
+ */
+const UNREPORTED: LongWork = {
+  run: <T>(_title: string, work: (progress: WorkProgress) => Promise<T>): Promise<T> =>
+    work({
+      advance: () => undefined,
+      stopped: false,
+      pause: () => Promise.resolve(),
+    }),
+}
+
 const WITHOUT_RANGES: RangedStorage = {
   capabilities: { ranges: false },
   measure: () => Promise.resolve(0),

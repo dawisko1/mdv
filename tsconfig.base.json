@@ -39,6 +39,8 @@
       "@xmled/events": ["src/packages/events/src/index.ts"],
       "@xmled/events/abstractions": ["src/packages/events/src/abstractions.ts"],
       "@xmled/notifications": ["src/packages/notifications/src/index.ts"],
+      "@xmled/tasks": ["src/packages/tasks/src/index.ts"],
+      "@xmled/tasks/abstractions": ["src/packages/tasks/src/abstractions.ts"],
       "@xmled/notifications/abstractions": ["src/packages/notifications/src/abstractions.ts"],
       "@xmled/agent": ["src/domains/agent/src/index.ts"],
       "@xmled/agent/abstractions": ["src/domains/agent/src/abstractions.ts"],

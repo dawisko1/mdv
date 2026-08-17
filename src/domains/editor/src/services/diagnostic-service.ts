@@ -39,8 +39,28 @@ export class SyntaxDiagnosticProvider implements DiagnosticProvider {
 
   /** {@inheritDoc DiagnosticProvider.provide} */
   public provide(input: DiagnosticInput): readonly Diagnostic[] {
-    return input.tree.diagnostics
+    return input.partial
+      ? input.tree.diagnostics.filter((finding) => !isCompleteness(finding))
+      : input.tree.diagnostics
   }
+}
+
+/** Codes that assert the document is whole, which a fragment is not. */
+const COMPLETENESS_CODES: ReadonlySet<string> = new Set(['missing-close', 'unexpected-close'])
+
+/**
+ * Reports whether a finding is about the document being complete.
+ *
+ * These are the only findings a window can invent: everything else — a
+ * malformed tag, a bad attribute — is as wrong inside a fragment as it is
+ * anywhere. Suppressing exactly these keeps the rest of the check working on a
+ * document too large to read whole (ADR 034).
+ *
+ * @param finding - Diagnostic to judge.
+ * @returns True when it asserts something about the whole document.
+ */
+function isCompleteness(finding: Diagnostic): boolean {
+  return finding.code !== undefined && COMPLETENESS_CODES.has(finding.code)
 }
 
 /**

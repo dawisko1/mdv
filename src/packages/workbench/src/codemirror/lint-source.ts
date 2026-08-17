@@ -2,6 +2,7 @@ import type { Diagnostic as CodeMirrorDiagnostic } from '@codemirror/lint'
 import { StateEffect, type Transaction } from '@codemirror/state'
 import type { EditorView, ViewUpdate } from '@codemirror/view'
 import type { Diagnostic, EditorFacade } from '@xmled/editor/abstractions'
+import { textOf } from './line-endings'
 
 /**
  * Asks the linter to look again although the document has not changed.
@@ -37,16 +38,18 @@ export function askedToRelint(update: ViewUpdate): boolean {
  * @param editor - Facade producing the diagnostics.
  * @param documentId - Document being edited.
  * @param languageCheck - False to hide natural language findings.
+ * @param partial - True when the editor holds a window of a larger document.
  * @returns A CodeMirror lint source.
  */
 export function xmlLintSource(
   editor: EditorFacade,
   documentId: string,
   languageCheck: boolean,
+  partial = false,
 ): (view: EditorView) => CodeMirrorDiagnostic[] {
   return (view: EditorView): CodeMirrorDiagnostic[] =>
     editor
-      .diagnose(documentId, view.state.doc.toString())
+      .diagnose(documentId, textOf(view.state), { partial })
       .filter((item) => languageCheck || item.source !== 'language')
       .map((item) => toCodeMirror(item, view))
 }

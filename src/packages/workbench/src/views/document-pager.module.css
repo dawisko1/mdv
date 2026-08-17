@@ -1,0 +1,39 @@
+/*
+ * Sits under the editor and describes the *document*, which the scrollbar
+ * beside it cannot: that measures the window.
+ */
+.pager {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--xm-size-1);
+  align-items: center;
+  padding: 2px var(--xm-size-2);
+  border-top: 1px solid var(--xm-border);
+  background: var(--xm-bg-sunken, var(--xm-bg));
+  font-size: var(--xm-text-sm);
+}
+
+.slider {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: var(--xm-role-focus, var(--xm-accent));
+  cursor: pointer;
+}
+
+.readout {
+  flex: 0 0 auto;
+  color: var(--xm-text);
+  font-family: var(--xm-font-mono);
+  font-size: var(--xm-text-sm);
+  white-space: nowrap;
+}
+
+.bytes {
+  color: var(--xm-text-muted);
+}
+
+@media (max-width: 720px) {
+  .bytes {
+    display: none;
+  }
+}

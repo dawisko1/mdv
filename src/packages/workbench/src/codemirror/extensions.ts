@@ -17,16 +17,18 @@ import {
   highlightActiveLine,
   highlightActiveLineGutter,
   keymap,
-  lineNumbers,
   rectangularSelection,
 } from '@codemirror/view'
 import type { EditorFacade } from '@xmled/editor/abstractions'
 import type { Preferences } from '@xmled/workspace/abstractions'
 import { xmlCompletionSource } from './completion-source'
+import { documentLineNumbers } from './document-lines'
+import { documentNavigation, documentSearchKey } from './document-navigation'
 import { xmlFolding } from './folding'
 import { askedToRelint, xmlLintSource } from './lint-source'
 import { matchingTagHighlighter } from './matching-tag'
 import { selfClosingTags } from './self-closing'
+import { keepLineEndings, textOf, textOffsetOf } from './line-endings'
 import { editorTheme } from './theme'
 import { linkedTagRename } from './linked-tag-rename'
 
@@ -48,6 +50,31 @@ export interface EditorExtensionOptions {
   readonly onCaret: (offset: number) => void
   /** Called with the middle of the visible range as it changes. */
   readonly onViewport?: (offset: number) => void
+  /** True when the editor holds a window of a larger document. */
+  readonly partial?: boolean
+  /**
+   * Document line the held text begins on.
+   *
+   * Absent for a document held whole, where the first line really is the
+   * first, and for a window the line count has not reached yet (ADR 036).
+   */
+  readonly firstLine?: number
+  /**
+   * Opens the search made for a document the editor is not holding all of.
+   *
+   * Absent for a document held whole, where CodeMirror's own search sees
+   * everything there is and is the better tool.
+   */
+  readonly onFind?: () => void
+  /**
+   * Moves the held window to a fraction of the document.
+   *
+   * Absent for a host that does not window anything, in which case the
+   * document-wide movement keys keep CodeMirror's own meaning.
+   */
+  readonly onJump?: (fraction: number) => void
+  /** Text the editor opens with, read for the line endings it uses. */
+  readonly content: string
 }
 
 /**
@@ -63,7 +90,8 @@ export interface EditorExtensionOptions {
 export function buildEditorExtensions(options: EditorExtensionOptions): Extension[] {
   const { editor, documentId, preferences } = options
   return [
-    lineNumbers(),
+    keepLineEndings(options.content),
+    documentLineNumbers(options.firstLine, options.partial === true),
     highlightActiveLine(),
     highlightActiveLineGutter(),
     history(),
@@ -85,7 +113,7 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     xmlFolding(editor),
     matchingTagHighlighter(editor),
     autocompletion({ override: [xmlCompletionSource(editor, documentId)], activateOnTyping: true }),
-    linter(xmlLintSource(editor, documentId, preferences.languageCheck), {
+    linter(xmlLintSource(editor, documentId, preferences.languageCheck, options.partial), {
       delay: LINT_DELAY_MS,
       // Without this the linter only ever reconsiders a document that changed,
       // and a reference stops being broken when a *different* document gains
@@ -95,12 +123,21 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     lintGutter(),
     editorTheme(),
     preferences.wordWrap ? EditorView.lineWrapping : [],
+    // Above the default keymap, so that on a windowed document the keys that
+    // mean "the whole document" reach the whole document (ADR 034).
+    documentNavigation(options.partial === true, options.onJump),
+    // Handed over rather than left in place: CodeMirror's search searches the
+    // text it has, and on a window that is a fraction of the file — so it
+    // answers "no matches" about documents full of them (ADR 036).
+    documentSearchKey(options.partial === true, options.onFind),
     keymap.of([
       ...closeBracketsKeymap,
       ...defaultKeymap,
       ...historyKeymap,
       ...completionKeymap,
-      ...searchKeymap,
+      // Only when the editor holds the whole document. A search that can only
+      // see the window is worse than none: its answer looks like the truth.
+      ...(options.partial === true ? [] : searchKeymap),
       ...lintKeymap,
       ...foldKeymap,
       indentWithTab,
@@ -113,10 +150,13 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
 function changeReporter(options: EditorExtensionOptions): Extension {
   return EditorView.updateListener.of((update) => {
     if (update.docChanged) {
-      options.onChange(update.state.doc.toString())
+      options.onChange(textOf(update.state))
     }
     if (update.selectionSet) {
-      options.onCaret(update.state.selection.main.head)
+      // Converted on the way out: the workspace measures the caret against the
+      // text as it is stored, where a Windows line break costs two characters
+      // and not the one the editor counts.
+      options.onCaret(textOffsetOf(update.state, update.state.selection.main.head))
     }
     // The caret can sit still while the viewport travels the length of a file,
     // which is exactly what scrolling through a large document is (ADR 034).

@@ -9,6 +9,7 @@ import type {
   LanguageCheck,
   LanguageRule,
   LocalVocabulary,
+  LongWork,
   RangedStorage,
   OutlineBuilder,
   ReferenceIndexPort,
@@ -18,6 +19,10 @@ import type {
   VocabularyIndexPort,
 } from './contracts'
 import type { LargeDocumentService } from './services/large-document-service'
+import type { DocumentPassService } from './services/document-pass-service'
+import type { LineIndexService } from './services/line-index-service'
+import type { DocumentSearchService } from './services/document-search-service'
+import type { DocumentCorrectionService } from './services/document-correction-service'
 import type { FormatOptions } from './model'
 import type { EditorFacade } from './facade/editor-facade'
 import type { DiagnosticService } from './services/diagnostic-service'
@@ -40,6 +45,21 @@ export const EditorTokens = {
   RangedStorage: token<RangedStorage>('editor.ranged-storage'),
   /** Opens documents too large to hold, a window at a time. */
   LargeDocuments: token<LargeDocumentService>('editor.large-documents'),
+  /** The one way a document too large to hold is read end to end. */
+  Pass: token<DocumentPassService>('editor.pass'),
+  /** Works out which line of a document a byte offset falls on. */
+  Lines: token<LineIndexService>('editor.lines'),
+  /** Searches a document the editor is not holding all of. */
+  DocumentSearch: token<DocumentSearchService>('editor.document-search'),
+  /** Corrects a document the editor is not holding all of. */
+  Corrections: token<DocumentCorrectionService>('editor.corrections'),
+  /**
+   * Where work too long for one frame is reported.
+   *
+   * Left unbound on purpose: an application with nowhere to show progress still
+   * counts, searches and corrects — it just does so quietly (ADR 036).
+   */
+  LongWork: token<LongWork>('editor.long-work'),
   /** Lexer and parser. */
   Parser: token<DocumentParser>('editor.parser'),
   /** Auto-format implementation. */

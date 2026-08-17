@@ -54,6 +54,15 @@ export interface DocumentSlice {
   readonly end: number
   /** Size of the whole document, for anything reporting progress through it. */
   readonly totalBytes: number
+  /**
+   * Number of the document's line the held text starts on.
+   *
+   * Carried but not derived: which line a byte offset falls on is a fact about
+   * the document that only the editing domain can answer, and answering it costs
+   * a count the workspace has no business running (ADR 036). Absent when that
+   * count has not reached this far.
+   */
+  readonly firstLine?: number
 }
 
 /**
@@ -86,6 +95,18 @@ export interface DocumentGateway {
   reveal(document: OpenedDocument, at: number): Promise<RevealedDocument>
 
   /**
+   * Moves a partly-held document's window to a position in the document.
+   *
+   * A position outside the held text has no offset into it, so "go to the end
+   * of a two-gigabyte file" cannot be said in held-text coordinates (ADR 034).
+   *
+   * @param document - Document being read.
+   * @param at - Byte offset in the whole document.
+   * @returns The document, and where that position sits in the held text.
+   */
+  revealByte(document: OpenedDocument, at: number): Promise<RevealedDocument>
+
+  /**
    * Stores a document.
    *
    * @param document - Document to persist.
@@ -108,6 +129,18 @@ export interface DocumentGateway {
    * @returns The corrected text and an account of what changed.
    */
   fixAll(documentId: string, source: string): CorrectionOutcome
+
+  /**
+   * Applies every correction to the *whole* document, not just the held text.
+   *
+   * The counterpart of {@link DocumentGateway.fixAll} for a document too large
+   * to hold: correcting the window and reporting success is a promise the
+   * button does not keep (ADR 036).
+   *
+   * @param document - Document to correct, carrying the window it is held by.
+   * @returns How much was corrected and how much still needs a person.
+   */
+  fixAllInFile(document: OpenedDocument): Promise<CorrectionOutcome>
 }
 
 /**

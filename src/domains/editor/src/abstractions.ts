@@ -18,3 +18,9 @@ export * from './tokens'
 
 export type { EditorFacade } from './facade/editor-facade'
 export type { FixOutcome, QuickFix } from './services/quick-fix-service'
+export type {
+  DocumentMatch,
+  DocumentSearchOptions,
+  DocumentSearchOutcome,
+} from './services/document-search-service'
+export type { CorrectionSweep } from './services/document-correction-service'

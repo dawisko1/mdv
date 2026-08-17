@@ -11,6 +11,7 @@ import {
   type EditorDocument,
 } from '../model'
 import type { LargeDocumentService } from '../services/large-document-service'
+import type { LineIndexService } from '../services/line-index-service'
 
 const XML_EXTENSION = /\.xml$/i
 
@@ -55,11 +56,13 @@ export class FileDocumentRepository implements DocumentRepository {
    * @param root - Workspace every identifier is relative to.
    * @param large - Decides whether a document is held whole or a window at a
    * time, and does the reading either way.
+   * @param lines - Works out which line of the document a window starts on.
    */
   public constructor(
     private readonly files: FileSystemPort,
     private readonly root: WorkspaceRootPort,
     private readonly large: LargeDocumentService,
+    private readonly lines: LineIndexService,
   ) {}
 
   /** {@inheritDoc DocumentRepository.findById} */
@@ -90,17 +93,30 @@ export class FileDocumentRepository implements DocumentRepository {
     // The caller counts characters from the start of what it holds; a window
     // counts bytes from the start of the file. Converting here means no caller
     // has to know the difference exists.
-    const wanted = documentOffsetOf(held, at)
-    const moved = await this.large.windowFor(document.path, held, wanted)
+    return this.openAtByte(document, documentOffsetOf(held, at))
+  }
+
+  /** {@inheritDoc DocumentRepository.openAtByte} */
+  public async openAtByte(document: EditorDocument, at: number): Promise<RevealedDocument> {
+    const held = isWindowed(document) ? this.windows.get(document.id) : undefined
+    if (!held) {
+      return { document, at: 0 }
+    }
+    const moved = await this.large.windowFor(document.path, held, at)
     if (moved === held) {
-      return { document, at }
+      return { document, at: contentOffsetOf(held, at) }
     }
     this.windows.set(document.id, moved)
     return {
-      document: { ...document, content: moved.text, window: sliceOf(moved), dirty: false },
+      document: {
+        ...document,
+        content: moved.text,
+        window: await this.sliceOf(document.path, moved),
+        dirty: false,
+      },
       // Where the reader was looking, restated for the text they are now
       // holding: without it, moving the window would drop them at its start.
-      at: contentOffsetOf(moved, wanted),
+      at: contentOffsetOf(moved, at),
     }
   }
 
@@ -133,7 +149,29 @@ export class FileDocumentRepository implements DocumentRepository {
     }
     const window = await this.large.windowAt(path, at)
     this.windows.set(id, window)
-    return { content: window.text, window: sliceOf(window) }
+    return { content: window.text, window: await this.sliceOf(path, window) }
+  }
+
+  /**
+   * States where a window sits, without repeating the text it holds.
+   *
+   * The line number is looked up rather than counted here: it is the count of
+   * line breaks before the window, which for a file of two gigabytes is a pass
+   * over two gigabytes the first time and a short read every time after
+   * (ADR 036).
+   *
+   * @param path - Document the window came from.
+   * @param window - Window to describe.
+   * @returns The slice, with the line number when it is known.
+   */
+  private async sliceOf(path: string, window: DocumentWindow): Promise<DocumentSlice> {
+    const firstLine = await this.lines.lineAt(path, window.start, window.totalBytes)
+    return {
+      start: window.start,
+      end: window.end,
+      totalBytes: window.totalBytes,
+      ...(firstLine === null ? {} : { firstLine }),
+    }
   }
 
   /**
@@ -157,6 +195,9 @@ export class FileDocumentRepository implements DocumentRepository {
       return { ...document, dirty: false }
     }
     await this.large.apply(document.path, delta)
+    // Every mark past the edit is a byte offset that now points somewhere else,
+    // and a line number that is confidently wrong is worse than none.
+    this.lines.forget(document.path)
     // The window now describes text that has moved: what follows the edit sits
     // wherever the edit left it, so the window is re-read rather than adjusted.
     const window = await this.large.windowAt(document.path, held.start)
@@ -164,7 +205,7 @@ export class FileDocumentRepository implements DocumentRepository {
     return {
       ...document,
       content: window.text,
-      window: sliceOf(window),
+      window: await this.sliceOf(document.path, window),
       dirty: false,
       version: document.version + 1,
     }
@@ -203,9 +244,4 @@ export class FileDocumentRepository implements DocumentRepository {
       title: (normalised.split('/').pop() ?? relative).replace(XML_EXTENSION, ''),
     }
   }
-}
-
-/** States where a window sits, without repeating the text it holds. */
-function sliceOf(window: DocumentWindow): DocumentSlice {
-  return { start: window.start, end: window.end, totalBytes: window.totalBytes }
 }

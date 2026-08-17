@@ -27,6 +27,8 @@ const alias = {
   '@xmled/theme': resolve(repoRoot, 'src/packages/theme/src/index.ts'),
   '@xmled/events': resolve(repoRoot, 'src/packages/events/src/index.ts'),
   '@xmled/notifications': resolve(repoRoot, 'src/packages/notifications/src/index.ts'),
+  '@xmled/tasks/abstractions': resolve(repoRoot, 'src/packages/tasks/src/abstractions.ts'),
+  '@xmled/tasks': resolve(repoRoot, 'src/packages/tasks/src/index.ts'),
   '@xmled/storage-drivers/node': resolve(repoRoot, 'src/packages/storage-drivers/src/node.ts'),
   '@xmled/storage-drivers': resolve(repoRoot, 'src/packages/storage-drivers/src/index.ts'),
   '@xmled/storage/abstractions': resolve(repoRoot, 'src/domains/storage/src/abstractions.ts'),

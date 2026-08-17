@@ -22,6 +22,7 @@
     "@xmled/ioc": "*",
     "@xmled/link-viewer": "*",
     "@xmled/observability": "*",
+    "@xmled/tasks": "*",
     "@xmled/workspace": "*",
     "dotenv": "^16.4.5"
   }

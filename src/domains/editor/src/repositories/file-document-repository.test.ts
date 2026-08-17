@@ -1,6 +1,9 @@
 import { fixedRoot, type FileEntry, type FileSystemPort } from '@xmled/common'
 import { isWindowed, LARGE_DOCUMENT_BYTES } from '../model'
 import type { RangedStorage } from '../contracts'
+import type { LongWork } from '../contracts'
+import { DocumentPassService } from '../services/document-pass-service'
+import { LineIndexService } from '../services/line-index-service'
 import { LargeDocumentService } from '../services/large-document-service'
 import { FileDocumentRepository } from './file-document-repository'
 
@@ -50,7 +53,13 @@ function repository(held: ReturnType<typeof holding>): FileDocumentRepository {
     held.files,
     fixedRoot('/w'),
     new LargeDocumentService(held.ranged),
+    new LineIndexService(held.ranged, new DocumentPassService(held.ranged), unreported),
   )
+}
+
+/** Runs long work without telling anyone, which is what a test wants. */
+const unreported: LongWork = {
+  run: (_title, work) => work({ advance: () => undefined, stopped: false, pause: async () => {} }),
 }
 
 /** A document of roughly the given size, in numbered lines. */

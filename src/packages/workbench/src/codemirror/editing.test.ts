@@ -40,6 +40,7 @@ async function editing(source: string): Promise<Editing> {
       extensions: buildEditorExtensions({
         editor,
         documentId: 'doc',
+        content: doc,
         preferences: defaultPreferences,
         onChange: () => undefined,
         onCaret: () => undefined,

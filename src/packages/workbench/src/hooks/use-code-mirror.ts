@@ -5,6 +5,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import type { EditorFacade } from '@xmled/editor/abstractions'
 import type { Preferences } from '@xmled/workspace/abstractions'
 import { buildEditorExtensions } from '../codemirror/extensions'
+import { editorOffsetOf, textOf } from '../codemirror/line-endings'
 import { useRelintOnWorkspaceChange } from './use-relint'
 
 /** How long scrolling settles before the visible range is reported. */
@@ -37,6 +38,34 @@ export interface CodeMirrorOptions {
    * that does not window anything.
    */
   readonly onReveal?: (offset: number) => void
+  /**
+   * Moves the held window to a fraction of the document.
+   *
+   * What the document-wide movement keys mean once the editor no longer holds
+   * the document: the end of the text is not the end of the file (ADR 034).
+   */
+  readonly onJump?: (fraction: number) => void
+  /**
+   * Opens the search that can see the whole document.
+   *
+   * Absent for a document held whole, where CodeMirror's own search sees
+   * everything there is (ADR 036).
+   */
+  readonly onFind?: () => void
+  /**
+   * True when the text is a window of a larger document.
+   *
+   * A fragment cannot be checked for completeness: the element the window opens
+   * inside is closed somewhere the editor is not holding (ADR 034).
+   */
+  readonly partial?: boolean
+  /**
+   * Document line the held text begins on.
+   *
+   * Absent for a document held whole, and for a window whose line number the
+   * count has not reached yet (ADR 036).
+   */
+  readonly firstLine?: number
 }
 
 /**
@@ -55,7 +84,7 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
   latest.current = options
   const settling = useRef(0)
 
-  const { documentId, preferences, editor } = options
+  const { documentId, preferences, editor, partial, firstLine } = options
 
   // A diagnostic can go stale without this document changing: resolving a
   // broken link creates a file elsewhere, and every other open tab still shows
@@ -71,13 +100,17 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
       parent,
       state: EditorState.create({
         doc: latest.current.content,
-        selection: { anchor: clampCaret(latest.current.caret, latest.current.content) },
         extensions: buildEditorExtensions({
           editor,
           documentId,
           preferences,
+          content: latest.current.content,
+          ...(partial === undefined ? {} : { partial }),
+          ...(firstLine === undefined ? {} : { firstLine }),
           onChange: (content) => latest.current.onChange(content),
           onCaret: (offset) => latest.current.onCaret(offset),
+          onJump: (fraction) => latest.current.onJump?.(fraction),
+          onFind: () => latest.current.onFind?.(),
           onViewport: (offset) => {
             // Settled: scrolling fires this continuously, and paging a window
             // is a read. One report once the reader stops is enough.
@@ -91,21 +124,29 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
     })
     view.current = created
     created.focus()
+    // Placed after the state exists rather than in it: the offset the workspace
+    // holds counts the text as stored, and only a built document can say where
+    // that is — the conversion needs its lines.
+    const opening = editorOffsetOf(created.state, latest.current.caret)
+    created.dispatch({ selection: { anchor: opening } })
     // A caret placed in the initial state is not scrolled to. Opening at an
     // element chosen in the outline therefore left the viewport at the top of
     // the document, and in a long one the caret was nowhere in sight — the
     // click looked as though it had done nothing.
-    revealCaret(created, created.state.selection.main.head)
+    revealCaret(created, opening)
     return () => {
       window.clearTimeout(settling.current)
       created.destroy()
       view.current = null
     }
-  }, [documentId, editor, preferences])
+  }, [documentId, editor, preferences, partial, firstLine])
 
   useEffect(() => {
     const current = view.current
-    if (current && current.state.doc.toString() !== options.content) {
+    // Compared using the document's own line endings: joining with a bare
+    // newline when the file uses a carriage return pair makes every such
+    // document look changed the moment it opens.
+    if (current && textOf(current.state) !== options.content) {
       current.dispatch({
         changes: { from: 0, to: current.state.doc.length, insert: options.content },
       })
@@ -117,7 +158,7 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
     if (!current) {
       return
     }
-    const caret = clampCaret(options.caret, current.state.doc.toString())
+    const caret = editorOffsetOf(current.state, options.caret)
     // Only when it actually differs: the editor reports every caret move back
     // to the workspace, and answering that report would be a loop.
     if (caret !== current.state.selection.main.head) {
@@ -127,11 +168,6 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
   }, [options.caret])
 
   return host
-}
-
-/** Keeps a restored caret inside the document. */
-function clampCaret(caret: number, content: string): number {
-  return Math.max(0, Math.min(caret, content.length))
 }
 
 /**

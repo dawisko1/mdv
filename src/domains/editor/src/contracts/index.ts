@@ -64,6 +64,15 @@ export interface DiagnosticInput {
   readonly source: string
   /** Tree produced for the source. */
   readonly tree: XmlDocumentTree
+  /**
+   * True when the source is part of a document rather than all of it.
+   *
+   * A window of a large document is a *fragment*: elements opened before it and
+   * closed after it are cut by the boundary, not broken. Asserting completeness
+   * on one reports "missing closing tag </root>" about a document whose last
+   * line is `</root>` — which is what a two-gigabyte file did (ADR 034).
+   */
+  readonly partial?: boolean
 }
 
 /**
@@ -312,6 +321,19 @@ export interface DocumentRepository {
   openAt(document: EditorDocument, at: number): Promise<RevealedDocument>
 
   /**
+   * Moves the window to a position in the *document*, in bytes.
+   *
+   * What {@link DocumentRepository.openAt} cannot express: a position outside
+   * the held text has no offset into it, so "go to the end of a two-gigabyte
+   * file" has to be said in the document's own coordinates (ADR 034).
+   *
+   * @param document - Document being read.
+   * @param at - Byte offset in the whole document.
+   * @returns The document, and where that position sits in the held text.
+   */
+  openAtByte(document: EditorDocument, at: number): Promise<RevealedDocument>
+
+  /**
    * Stores the contents of a document.
    *
    * A windowed document is saved as the bytes that changed; writing its held
@@ -370,6 +392,53 @@ export interface RevealedDocument {
   readonly document: EditorDocument
   /** The position, as an offset into {@link EditorDocument.content}. */
   readonly at: number
+}
+
+/**
+ * The handle long work reports through, and interleaves with the host through.
+ *
+ * Declared here rather than imported for the same reason {@link RangedStorage}
+ * is: this is what the editing domain *needs* — somewhere to say how far it has
+ * got, a way to be told to stop, and a way to let the window paint. Whether
+ * that is drawn as a status bar, a spinner or nothing at all is not the
+ * domain's business (ADR 036).
+ */
+export interface WorkProgress {
+  /**
+   * Reports how far the work has got.
+   *
+   * @param fraction - Position from zero to one.
+   * @param detail - What it is doing right now, if that helps.
+   */
+  advance(fraction: number, detail?: string): void
+
+  /** True once someone has asked the work to stop. */
+  readonly stopped: boolean
+
+  /**
+   * Hands control back to the host, so it can paint.
+   *
+   * @returns A promise resolved once the host has had the floor.
+   */
+  pause(): Promise<void>
+}
+
+/**
+ * Somewhere to run work too long to do behind a frozen window.
+ *
+ * A document of two gigabytes cannot be searched, counted or corrected between
+ * two frames. The domain still owns *what* the work is; this is only where it
+ * says the work is happening.
+ */
+export interface LongWork {
+  /**
+   * Runs a piece of work where the user can see it.
+   *
+   * @param title - What the work is, in the user's words.
+   * @param work - The work, given a handle to report through.
+   * @returns Whatever the work returns.
+   */
+  run<T>(title: string, work: (progress: WorkProgress) => Promise<T>): Promise<T>
 }
 
 /**

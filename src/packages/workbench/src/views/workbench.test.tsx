@@ -5,6 +5,7 @@ import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
 import { LinkViewerServiceProvider, LinkTokens } from '@xmled/link-viewer'
 import { EventServiceProvider } from '@xmled/events'
 import { NotificationServiceProvider } from '@xmled/notifications'
+import { TaskServiceProvider } from '@xmled/tasks'
 import { ThemeServiceProvider } from '@xmled/theme'
 import { ObservabilityServiceProvider } from '@xmled/observability'
 import { StorageServiceProvider, StorageTokens } from '@xmled/storage'
@@ -37,6 +38,7 @@ async function bootedContainer(
     new EventServiceProvider(),
     new ThemeServiceProvider(),
     new NotificationServiceProvider(),
+    new TaskServiceProvider(),
     new StorageServiceProvider(),
     new EditorServiceProvider({ workspaceRoot: '/w' }),
     new LinkViewerServiceProvider(),
