@@ -148,6 +148,31 @@ export class StorageFacade {
   }
 
   /**
+   * Measures a file without reading it.
+   *
+   * The question that decides how a document is opened, so it has to be
+   * answerable on a file far too large to read (ADR 034).
+   *
+   * @param path - File to measure.
+   * @returns Its length in bytes, or zero when the driver cannot say.
+   */
+  public async measure(path: string): Promise<number> {
+    return (await this.driver.measure?.(path)) ?? 0
+  }
+
+  /**
+   * Reads part of a file.
+   *
+   * @param path - File to read.
+   * @param start - Offset to read from, in bytes.
+   * @param end - Offset to read to, exclusive.
+   * @returns The text of that range, empty when the driver serves no ranges.
+   */
+  public async readRange(path: string, start: number, end: number): Promise<string> {
+    return (await this.driver.readRange?.(path, start, end)) ?? ''
+  }
+
+  /**
    * Tests whether a path exists.
    *
    * @param path - Path to test.

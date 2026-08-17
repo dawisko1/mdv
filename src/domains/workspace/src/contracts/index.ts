@@ -14,8 +14,46 @@ export interface OpenedDocument {
   readonly path: string
   /** Title shown on the tab. */
   readonly title: string
-  /** Text of the document. */
+  /** Text the workspace holds: the whole document, or a window of it. */
   readonly content: string
+  /**
+   * Where the held text sits in the document, when it is only part of one.
+   *
+   * The workspace does not decide this and does not interpret it — how much of
+   * a document can be held is the editing domain's judgement (ADR 034). It is
+   * carried because it must come back on a save: without it, the held window
+   * would be written over the whole file.
+   */
+  readonly window?: DocumentSlice
+}
+
+/**
+ * A document, and where in its held text a position now sits.
+ *
+ * Moving the window replaces the text, so an offset into the old text means
+ * nothing afterwards; both are returned so the reader stays where they were
+ * looking (ADR 034).
+ */
+export interface RevealedDocument {
+  /** The document, with whatever part now covers the position. */
+  readonly document: OpenedDocument
+  /** The position, as an offset into {@link OpenedDocument.content}. */
+  readonly at: number
+}
+
+/**
+ * Which part of a document is being held.
+ *
+ * Offsets are in bytes, which is what the storage measures. Stated here rather
+ * than imported so the workspace still depends on nothing but itself.
+ */
+export interface DocumentSlice {
+  /** Byte offset the held text begins at. */
+  readonly start: number
+  /** Byte offset just past it. */
+  readonly end: number
+  /** Size of the whole document, for anything reporting progress through it. */
+  readonly totalBytes: number
 }
 
 /**
@@ -33,6 +71,19 @@ export interface DocumentGateway {
    * @returns The document, or `null` when the path holds none.
    */
   open(path: string): Promise<OpenedDocument | null>
+
+  /**
+   * Moves a partly-held document's window to cover a position.
+   *
+   * Returns the document unchanged when it is held whole, or when the position
+   * is already inside what is held — which is the common case, and why the
+   * workspace may ask on every caret move without weighing it up first.
+   *
+   * @param document - Document being read.
+   * @param at - Character offset within the held text.
+   * @returns The document, with whatever part now covers the position.
+   */
+  reveal(document: OpenedDocument, at: number): Promise<RevealedDocument>
 
   /**
    * Stores a document.

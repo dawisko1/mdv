@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactElement } from 'react'
 import { NotificationTokens } from '@xmled/notifications/abstractions'
 import { StorageTokens, parentOf, type NodeKind } from '@xmled/storage/abstractions'
 import { WorkspaceTokens, type FileNode } from '@xmled/workspace/abstractions'
@@ -129,7 +129,11 @@ export function FileExplorer(): ReactElement {
   const rootDrop = nodes.propsFor({ path: state.root, kind: 'folder' })
 
   return (
-    <Surface sunken className={styles.explorer}>
+    <Surface
+      sunken
+      className={styles.explorer}
+      style={{ '--xm-file-tree-width': `${state.preferences.fileTreeWidth}px` } as CSSProperties}
+    >
       <Toolbar
         title="Files"
         actions={

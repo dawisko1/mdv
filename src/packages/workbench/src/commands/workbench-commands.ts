@@ -128,6 +128,16 @@ export function workbenchCommands(
       // beside a document and closed like anything else (ADR 030).
       run: () => workspace.openView('graph', 'Graph'),
     },
+    {
+      id: 'view.search',
+      title: 'Search across the workspace',
+      category: 'View',
+      keybinding: 'Ctrl-Shift-F',
+      // A tab for the same reason the graph is one: results are worth keeping
+      // beside the document being edited, and a floating panel cannot be
+      // dragged, split or reopened where the user wants it (ADR 030).
+      run: () => workspace.openView('search', 'Search'),
+    },
     ...(themes
       ? [
           {

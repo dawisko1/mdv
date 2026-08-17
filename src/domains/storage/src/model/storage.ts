@@ -35,6 +35,15 @@ export interface StorageCapabilities {
   readonly move: boolean
   /** True when the driver can ask the user to choose a folder. */
   readonly browse: boolean
+  /**
+   * True when part of a file can be read and written without the whole.
+   *
+   * What separates a storage that can open a document larger than memory from
+   * one that cannot. A driver without it is not deficient — an API that serves
+   * whole documents genuinely has no ranges — so the editor asks before
+   * choosing how to open anything (ADR 034).
+   */
+  readonly ranges: boolean
 }
 
 /** Everything permitted, the shape a read-write disk reports. */
@@ -44,6 +53,7 @@ export const fullCapabilities: StorageCapabilities = {
   remove: true,
   move: true,
   browse: true,
+  ranges: true,
 }
 
 /**

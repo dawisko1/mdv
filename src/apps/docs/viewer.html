@@ -169,18 +169,65 @@
         border-left: 3px solid var(--line);
         color: var(--muted);
       }
+      /* A viewport onto the figure rather than a box that shrinks it: the
+         diagram keeps its own size and the reader moves over it. */
       .diagram {
+        position: relative;
         margin: 20px 0;
-        padding: 16px;
-        overflow-x: auto;
+        height: min(70vh, 620px);
+        overflow: hidden;
         border: 1px solid var(--line);
         border-radius: 10px;
         background: var(--card);
-        text-align: center;
+        cursor: grab;
+        touch-action: none;
+        /* A figure is dragged, not read: without this, panning sweeps a text
+           selection across every label the pointer crosses. */
+        user-select: none;
+        -webkit-user-select: none;
       }
-      .diagram svg {
-        max-width: 100%;
+      .diagram.grabbing {
+        cursor: grabbing;
+      }
+      .diagram:fullscreen {
+        height: 100vh;
+        margin: 0;
+        border-radius: 0;
+      }
+      .stage {
+        transform-origin: 50% 0;
+        display: flex;
+        justify-content: center;
+        padding: 16px;
+        will-change: transform;
+      }
+      .stage svg {
+        max-width: none;
         height: auto;
+      }
+      .figureControls {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 1;
+        display: flex;
+        gap: 4px;
+      }
+      .figureControls button {
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--ink);
+        font-size: 13px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .figureControls button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
       }
       pre.broken {
         border-color: #b4544a;

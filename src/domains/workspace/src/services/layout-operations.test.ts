@@ -4,6 +4,8 @@ import {
   createPanel,
   moveTab,
   panelsOf,
+  prune,
+  resizeSplit,
   splitPanel,
   tabsOf,
   updateTab,
@@ -125,5 +127,76 @@ describe('layout operations', () => {
     const layout = updateTab(addTab(createPanel('p1'), 'p1', tab('a')), 'a', { mode: 'outline' })
 
     expect(tabsOf(layout)[0]?.mode).toBe('outline')
+  })
+})
+
+describe('what closing a panel does to the ones that remain', () => {
+  /** Sizes of a split node, or an empty list for a leaf. */
+  function sizesOf(node: PanelNode): readonly number[] {
+    return node.kind === 'split' ? node.sizes : []
+  }
+
+  /**
+   * `a | (b | c)`, with the outer split dragged well away from centre.
+   *
+   * Nesting is what exposed the defect: closing `c` empties the inner split
+   * and leaves the outer one untouched, so the outer sizes are the ones that
+   * should survive.
+   */
+  function nested(): PanelNode {
+    const one = addTab(createPanel('p1'), 'p1', tab('a'))
+    const two = addTab(splitPanel(one, 'p1', 'row', 'p2'), 'p2', tab('b'))
+    const three = addTab(splitPanel(two, 'p2', 'row', 'p3'), 'p3', tab('c'))
+    return resizeSplit(three, three.kind === 'split' ? three.id : '', [0.25, 0.75])
+  }
+
+  it('leaves an untouched split at the size the user dragged it to', () => {
+    const before = nested()
+
+    const after = closeTab(before, 'c')
+
+    // Sizes were rebuilt evenly at every level on every prune, so closing any
+    // tab anywhere snapped every split back to 50/50 — the jarring shift.
+    expect(sizesOf(before)).toEqual([0.25, 0.75])
+    expect(sizesOf(after)).toEqual([0.25, 0.75])
+  })
+
+  it('gives the space a closed pane held to the leftmost one', () => {
+    // Built by hand: `splitPanel` only ever makes a pair, so a split wide
+    // enough to lose one child and still have two is not reachable through the
+    // ordinary operations — but `prune` accepts one, and a layout restored from
+    // an older session may be one.
+    const three: PanelNode = {
+      kind: 'split',
+      id: 's1',
+      direction: 'row',
+      children: [
+        addTab(createPanel('p1'), 'p1', tab('a')),
+        createPanel('p2'),
+        addTab(createPanel('p3'), 'p3', tab('c')),
+      ],
+      sizes: [0.1, 0.2, 0.7],
+    }
+
+    const after = prune(three)
+
+    // The middle pane was empty; its 0.2 goes to the first survivor and the
+    // last one does not move at all.
+    expect(sizesOf(after)[0]).toBeCloseTo(0.3)
+    expect(sizesOf(after)[1]).toBe(0.7)
+  })
+
+  it('keeps the sizes summing to one', () => {
+    expect(sizesOf(closeTab(nested(), 'c')).reduce((sum, size) => sum + size, 0)).toBeCloseTo(1)
+  })
+
+  it('still collapses a split left with a single pane', () => {
+    const two = addTab(
+      splitPanel(addTab(createPanel('p1'), 'p1', tab('a')), 'p1', 'row', 'p2'),
+      'p2',
+      tab('b'),
+    )
+
+    expect(closeTab(two, 'b').kind).toBe('leaf')
   })
 })

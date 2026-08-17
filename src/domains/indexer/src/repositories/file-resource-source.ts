@@ -22,6 +22,16 @@ export interface FileResourceSourceOptions {
 const DEFAULT_IGNORE = ['node_modules', '.git', 'dist', 'out']
 
 /**
+ * Most bytes taken from any one resource when reading it whole.
+ *
+ * A corpus is read to learn vocabulary and to answer searches, and neither
+ * needs a gigabyte in memory at once. Beyond this the head is taken and the
+ * rest reached by range, so one enormous document cannot cost the scan the
+ * whole workspace (ADR 034).
+ */
+const MAX_WHOLE_READ_BYTES = 4 * 1024 * 1024
+
+/**
  * A corpus made of the files below a root directory.
  *
  * The domain stays storage-agnostic; this is where "a resource" becomes "a
@@ -55,8 +65,25 @@ export class FileResourceSource implements ResourceSource {
   }
 
   /** {@inheritDoc ResourceSource.read} */
-  public read(resource: IndexedResource): Promise<string> {
-    return this.files.read(resource.locator)
+  public async read(resource: IndexedResource): Promise<string> {
+    const bytes = await this.measure(resource)
+    if (bytes <= MAX_WHOLE_READ_BYTES || !this.files.readRange) {
+      return this.files.read(resource.locator)
+    }
+    // The head rather than the whole: what the index learns from a document is
+    // its vocabulary, and a document states its vocabulary early. Anything
+    // needing all of it asks by range.
+    return this.readRange(resource, 0, MAX_WHOLE_READ_BYTES)
+  }
+
+  /** {@inheritDoc ResourceSource.measure} */
+  public async measure(resource: IndexedResource): Promise<number> {
+    return (await this.files.measure?.(resource.locator)) ?? 0
+  }
+
+  /** {@inheritDoc ResourceSource.readRange} */
+  public async readRange(resource: IndexedResource, start: number, end: number): Promise<string> {
+    return (await this.files.readRange?.(resource.locator, start, end)) ?? ''
   }
 
   /** {@inheritDoc ResourceSource.describe} */

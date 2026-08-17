@@ -10,6 +10,25 @@ import { DEFAULT_EDGE_THRESHOLD } from './placement'
  */
 export type ThemeName = string
 
+/** Width the file tree opens at before the user has dragged it. */
+export const DEFAULT_FILE_TREE_WIDTH = 240
+
+/** Narrowest the file tree may be dragged, below which names are unreadable. */
+export const MIN_FILE_TREE_WIDTH = 140
+
+/** Widest the file tree may be dragged, so it cannot swallow the editor. */
+export const MAX_FILE_TREE_WIDTH = 640
+
+/**
+ * Keeps a file tree width inside what the workbench can show.
+ *
+ * @param width - Width the user dragged to.
+ * @returns The width to store.
+ */
+export function clampFileTreeWidth(width: number): number {
+  return Math.round(Math.min(MAX_FILE_TREE_WIDTH, Math.max(MIN_FILE_TREE_WIDTH, width)))
+}
+
 /**
  * User settings, stored per machine.
  */
@@ -30,6 +49,13 @@ export interface Preferences {
   readonly showFileTree: boolean
   /** True when the graph panel is visible. */
   readonly showGraph: boolean
+  /**
+   * Width of the file tree in pixels.
+   *
+   * Pixels rather than a fraction: a sidebar holds names, and how much room a
+   * name needs does not change when the window is resized.
+   */
+  readonly fileTreeWidth: number
   /**
    * Distance in pixels from a panel's border within which a drop splits the
    * panel instead of adding a tab to it. A wider band is easier to hit with a
@@ -64,6 +90,7 @@ export const defaultPreferences: Preferences = {
   formatOnSave: false,
   showFileTree: true,
   showGraph: false,
+  fileTreeWidth: DEFAULT_FILE_TREE_WIDTH,
   edgeThreshold: DEFAULT_EDGE_THRESHOLD,
   notificationEdge: 'bottom-right',
 }

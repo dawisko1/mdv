@@ -9,6 +9,10 @@ import { defineConfig } from 'vite'
  */
 export default defineConfig({
   base: './',
+  // Its own port: the web app already holds Vite's default, and the
+  // documentation centre links here by a stable address.
+  server: { port: 5175 },
+  preview: { port: 5175 },
   build: {
     outDir: '../../../dist/builds/api-docs/0.1.0',
     emptyOutDir: true,

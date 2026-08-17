@@ -7,6 +7,7 @@ import {
   type TimeSource,
 } from '@xmled/observability'
 import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } from '@xmled/ioc'
+import { AgentServiceProvider } from '@xmled/agent'
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
 import { IndexerServiceProvider } from '@xmled/indexer'
 import { LinkViewerServiceProvider } from '@xmled/link-viewer'
@@ -27,8 +28,10 @@ import { workbenchConfig } from './workbench'
 import { observabilityConfig } from './observability'
 import { profilingSettings } from './profiler'
 import { DriverFileSystem } from './adapters/driver-file-system'
+import { DriverRanges } from './adapters/driver-ranges'
 import { OpenWorkspaceRoot } from './adapters/open-workspace-root'
 import { EditorDocumentGateway } from './adapters/editor-document-gateway'
+import { ContainerLifecycleServiceProvider } from './providers/container-lifecycle-provider'
 import { NotificationBridgeServiceProvider } from './providers/notification-bridge-provider'
 import { WorkspaceIndexServiceProvider } from './providers/workspace-index-provider'
 
@@ -124,6 +127,13 @@ function registerBridges(container: ServiceContainer): void {
     CoreTokens.FileSystem,
     (c) => new DriverFileSystem(c.resolve(StorageTokens.Facade)),
   )
+  // The editor asks for four operations; storage offers a domain. Adapting one
+  // to the other here is what lets the editor open a document larger than
+  // memory without learning what a driver is (ADR 034).
+  container.singleton(
+    EditorTokens.RangedStorage,
+    (c) => new DriverRanges(c.resolve(StorageTokens.Driver)),
+  )
 }
 
 /** Lists the providers to install, in registration order. */
@@ -165,8 +175,13 @@ function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): Serv
       preferences: { ...defaultPreferences, edgeThreshold: workbenchConfig.edgeThreshold },
     }),
     // Last: they boot by wiring domains that must already be registered.
+    // After the domains, so the capabilities it offers are already registered
+    // by the time anything asks the agent what it can do.
+    new AgentServiceProvider(),
     new WorkspaceIndexServiceProvider(root),
     new NotificationBridgeServiceProvider(),
+    // Last of all: it bridges what every provider above already declared.
+    new ContainerLifecycleServiceProvider(),
   )
   return providers
 }

@@ -39,8 +39,13 @@ export async function installProviders(
 ): Promise<void> {
   for (const provider of providers) {
     provider.register(container)
+    container.announce({ kind: 'provider-registered', provider: provider.name })
   }
   for (const provider of providers) {
     await provider.boot?.(container)
+    container.announce({ kind: 'provider-booted', provider: provider.name })
   }
+  // Last, and once: anything waiting for a complete application — the agent
+  // reading the capabilities it may use — has no other point to wait for.
+  container.announce({ kind: 'booted', providers: providers.map((provider) => provider.name) })
 }

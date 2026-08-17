@@ -125,6 +125,7 @@ async function drawFigures(page: HTMLElement): Promise<void> {
       const figure = window.document.createElement('figure')
       figure.className = 'diagram'
       figure.innerHTML = svg
+      makeInspectable(figure)
       host.replaceWith(figure)
     } catch (failure) {
       // A diagram that will not parse is still worth reading as source, and
@@ -142,4 +143,135 @@ function escape(text: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+}
+
+/** How much one press of a zoom control changes the scale. */
+const ZOOM_STEP = 0.25
+
+/** Bounds on the scale, so a diagram can neither vanish nor swallow the page. */
+const ZOOM_RANGE = { min: 0.4, max: 6 }
+
+/**
+ * Gives one diagram controls to zoom, pan and enlarge it.
+ *
+ * A C4 container diagram is wider than any column of prose it sits in, so
+ * scaling it to fit made it unreadable — which is the state it was in. The
+ * figure keeps its place in the document and gains the three things that make a
+ * large picture usable: a scale, somewhere to drag it, and a way to fill the
+ * screen with it.
+ *
+ * @param figure - Figure holding the rendered SVG.
+ */
+function makeInspectable(figure: HTMLElement): void {
+  const stage = window.document.createElement('div')
+  stage.className = 'stage'
+  while (figure.firstChild) {
+    stage.append(figure.firstChild)
+  }
+
+  let scale = 1
+  let offset = { x: 0, y: 0 }
+  const paint = (): void => {
+    stage.style.transform = `translate(${offset.x}px, ${offset.y}px) scale(${scale})`
+  }
+  const zoomTo = (wanted: number): void => {
+    scale = Math.min(ZOOM_RANGE.max, Math.max(ZOOM_RANGE.min, wanted))
+    paint()
+  }
+
+  figure.append(
+    controls(figure, {
+      zoomTo,
+      current: () => scale,
+      reset: () => {
+        scale = 1
+        offset = { x: 0, y: 0 }
+        paint()
+      },
+    }),
+    stage,
+  )
+
+  // Dragging rather than scrollbars: a reader following an edge across a
+  // diagram is tracing a line, not scrolling a page.
+  figure.addEventListener('pointerdown', (event: PointerEvent) => {
+    if (event.target instanceof HTMLButtonElement) {
+      return
+    }
+    // After the button guard, so the controls still click: the default action on
+    // an SVG is to begin a native drag, which fights the pan.
+    event.preventDefault()
+    const from = { x: event.clientX - offset.x, y: event.clientY - offset.y }
+    figure.setPointerCapture(event.pointerId)
+    figure.classList.add('grabbing')
+    const move = (moved: PointerEvent): void => {
+      offset = { x: moved.clientX - from.x, y: moved.clientY - from.y }
+      paint()
+    }
+    const release = (): void => {
+      figure.releasePointerCapture(event.pointerId)
+      figure.classList.remove('grabbing')
+      figure.removeEventListener('pointermove', move)
+      figure.removeEventListener('pointerup', release)
+    }
+    figure.addEventListener('pointermove', move)
+    figure.addEventListener('pointerup', release)
+  })
+
+  // Only with a modifier: the page still scrolls when the pointer happens to be
+  // over a figure, which is what a reader scrolling past one expects.
+  figure.addEventListener(
+    'wheel',
+    (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) {
+        return
+      }
+      event.preventDefault()
+      zoomTo(scale - Math.sign(event.deltaY) * ZOOM_STEP)
+    },
+    { passive: false },
+  )
+}
+
+/**
+ * Builds the control strip of a figure.
+ *
+ * @param figure - Figure the controls act on.
+ * @param actions - What each control does.
+ * @returns The strip, ready to append.
+ */
+function controls(
+  figure: HTMLElement,
+  actions: {
+    zoomTo(wanted: number): void
+    current(): number
+    reset(): void
+  },
+): HTMLElement {
+  const strip = window.document.createElement('div')
+  strip.className = 'figureControls'
+
+  const button = (label: string, title: string, run: () => void): HTMLButtonElement => {
+    const control = window.document.createElement('button')
+    control.type = 'button'
+    control.textContent = label
+    control.title = title
+    control.setAttribute('aria-label', title)
+    control.addEventListener('click', run)
+    return control
+  }
+
+  strip.append(
+    button('−', 'Zoom out', () => actions.zoomTo(actions.current() - ZOOM_STEP)),
+    button('+', 'Zoom in', () => actions.zoomTo(actions.current() + ZOOM_STEP)),
+    button('⤾', 'Reset the view', actions.reset),
+    button('⛶', 'Enlarge to fill the screen', () => {
+      if (window.document.fullscreenElement === figure) {
+        void window.document.exitFullscreen()
+      } else {
+        void figure.requestFullscreen?.()
+      }
+    }),
+  )
+  return strip
 }

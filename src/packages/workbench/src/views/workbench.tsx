@@ -1,6 +1,11 @@
 import { type ReactElement } from 'react'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
-import { EmptyState } from '@xmled/ui'
+import {
+  WorkspaceTokens,
+  clampFileTreeWidth,
+  MAX_FILE_TREE_WIDTH,
+  MIN_FILE_TREE_WIDTH,
+} from '@xmled/workspace/abstractions'
+import { EmptyState, ResizeHandle } from '@xmled/ui'
 import { useService } from '../container/container-context'
 import { useTheme } from '../hooks/use-theme'
 import { useWorkbenchCommands } from '../hooks/use-workbench-commands'
@@ -40,7 +45,20 @@ export function Workbench(): ReactElement {
     // which is how the palette stopped reaching the workbench (ADR 029).
     <div className={styles.shell}>
       <div className={styles.body}>
-        {state.preferences.showFileTree ? <FileExplorer /> : null}
+        {state.preferences.showFileTree ? (
+          <>
+            <FileExplorer />
+            <ResizeHandle
+              label="Resize the file tree"
+              size={state.preferences.fileTreeWidth}
+              min={MIN_FILE_TREE_WIDTH}
+              max={MAX_FILE_TREE_WIDTH}
+              onResize={(width) =>
+                void workspace.updatePreferences({ fileTreeWidth: clampFileTreeWidth(width) })
+              }
+            />
+          </>
+        ) : null}
         <main className={styles.main} onMouseDown={() => workspace.setPaletteOpen(false)}>
           <PanelTree node={state.layout} />
         </main>

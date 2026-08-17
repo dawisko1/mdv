@@ -9,6 +9,7 @@ import type {
   LanguageCheck,
   LanguageRule,
   LocalVocabulary,
+  RangedStorage,
   OutlineBuilder,
   ReferenceIndexPort,
   SchemaProvider,
@@ -16,6 +17,7 @@ import type {
   VocabularyExtractor,
   VocabularyIndexPort,
 } from './contracts'
+import type { LargeDocumentService } from './services/large-document-service'
 import type { FormatOptions } from './model'
 import type { EditorFacade } from './facade/editor-facade'
 import type { DiagnosticService } from './services/diagnostic-service'
@@ -29,6 +31,15 @@ import type { SelfClosingService } from './services/self-closing-service'
 export const EditorTokens = {
   /** Facade consumed by every view. */
   Facade: token<EditorFacade>('editor.facade'),
+  /**
+   * Storage able to serve part of a file.
+   *
+   * Left unbound by a host whose storage cannot: the editor asks whether it is
+   * there and reads documents whole when it is not (ADR 034).
+   */
+  RangedStorage: token<RangedStorage>('editor.ranged-storage'),
+  /** Opens documents too large to hold, a window at a time. */
+  LargeDocuments: token<LargeDocumentService>('editor.large-documents'),
   /** Lexer and parser. */
   Parser: token<DocumentParser>('editor.parser'),
   /** Auto-format implementation. */

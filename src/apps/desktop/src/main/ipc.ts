@@ -52,6 +52,21 @@ export function registerIpcHandlers(context: IpcContext): void {
     return chosen
   })
 
+  // The three that make a document larger than memory openable: measuring it
+  // without reading it, reading a window of it, and saving an edit as the bytes
+  // that changed rather than the whole file (ADR 034).
+  ipcMain.handle(Channels.fileMeasure, (_event, path: string) => context.files.measure?.(path) ?? 0)
+  ipcMain.handle(
+    Channels.fileReadRange,
+    (_event, path: string, start: number, end: number) =>
+      context.files.readRange?.(path, start, end) ?? '',
+  )
+  ipcMain.handle(
+    Channels.fileReplaceRange,
+    (_event, path: string, start: number, end: number, text: string) =>
+      context.files.replaceRange?.(path, start, end, text) ?? undefined,
+  )
+
   ipcMain.handle(Channels.preferencesLoad, () => context.storage.preferences.load())
   ipcMain.handle(Channels.preferencesSave, (_event, preferences: Preferences) =>
     context.storage.preferences.save(preferences),

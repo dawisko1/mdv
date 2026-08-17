@@ -89,6 +89,8 @@ export class HttpStorageDriver implements StorageDriver {
       remove: api.deleteDocument !== undefined,
       move: true,
       browse: false,
+      // A document API serves whole documents; there is no range to ask for.
+      ranges: false,
     }
   }
 

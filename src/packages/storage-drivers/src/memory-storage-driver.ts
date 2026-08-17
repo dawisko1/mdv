@@ -120,6 +120,25 @@ export class MemoryStorageDriver implements StorageDriver {
     return Promise.resolve()
   }
 
+  /** {@inheritDoc @xmled/storage#StorageDriver.measure} */
+  public async measure(path: string): Promise<number> {
+    return byteLength(await this.read(path))
+  }
+
+  /** {@inheritDoc @xmled/storage#StorageDriver.readRange} */
+  public async readRange(path: string, start: number, end: number): Promise<string> {
+    const held = await this.read(path)
+    return held.slice(characterAt(held, start), characterAt(held, end))
+  }
+
+  /** {@inheritDoc @xmled/storage#StorageDriver.replaceRange} */
+  public async replaceRange(path: string, start: number, end: number, text: string): Promise<void> {
+    const held = await this.read(path)
+    const head = held.slice(0, characterAt(held, start))
+    const tail = held.slice(characterAt(held, end))
+    await this.write(path, `${head}${text}${tail}`)
+  }
+
   /** {@inheritDoc @xmled/storage#StorageDriver.exists} */
   public exists(path: string): Promise<boolean> {
     const target = normalisePath(path)
@@ -138,4 +157,49 @@ export class MemoryStorageDriver implements StorageDriver {
   public paths(): string[] {
     return [...this.files.keys()]
   }
+}
+
+/**
+ * Length of text once encoded as UTF-8.
+ *
+ * Computed rather than taken from `Buffer` or `TextEncoder`: this driver runs
+ * in a browser as readily as in Node — it backs the stories and the web host —
+ * and reaching for a Node built-in there is the failure ADR 014 records. It
+ * brought the whole workbench down until it was found.
+ *
+ * @param text - Text to measure.
+ * @returns Its length in bytes.
+ */
+function byteLength(text: string): number {
+  let bytes = 0
+  for (const character of text) {
+    const point = character.codePointAt(0) ?? 0
+    bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4
+  }
+  return bytes
+}
+
+/**
+ * Finds the character index a byte offset falls on.
+ *
+ * Byte offsets are what a range read speaks in; a string is indexed by code
+ * unit. Landing inside a character rounds forward to the next one, so a slice
+ * never cuts one in half.
+ *
+ * @param text - Text to walk.
+ * @param at - Byte offset to locate.
+ * @returns The index to slice at.
+ */
+function characterAt(text: string, at: number): number {
+  const wanted = Math.max(0, at)
+  let bytes = 0
+  let index = 0
+  for (const character of text) {
+    if (bytes >= wanted) {
+      return index
+    }
+    bytes += byteLength(character)
+    index += character.length
+  }
+  return text.length
 }

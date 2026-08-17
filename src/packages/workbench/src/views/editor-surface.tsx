@@ -34,6 +34,13 @@ export function EditorSurface({ tab }: EditorSurfaceProps): ReactElement {
     (offset: number) => workspace.setCaret(tab.documentId, offset),
     [workspace, tab.documentId],
   )
+  // Scrolling is how a reader moves furthest through a large document, and the
+  // caret does not move with them — so the window has to follow the viewport
+  // as well as the caret (ADR 034). For a document held whole this is free.
+  const onReveal = useCallback(
+    (offset: number) => void workspace.reveal(tab.documentId, offset),
+    [workspace, tab.documentId],
+  )
 
   const host = useCodeMirror({
     documentId: tab.documentId,
@@ -43,6 +50,7 @@ export function EditorSurface({ tab }: EditorSurfaceProps): ReactElement {
     preferences: state.preferences,
     onChange,
     onCaret,
+    onReveal,
   })
 
   return (

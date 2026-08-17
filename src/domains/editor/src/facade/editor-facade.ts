@@ -8,6 +8,7 @@ import type {
   DocumentRepository,
   LocalVocabulary,
   OutlineBuilder,
+  RevealedDocument,
   TagMatching,
   VocabularyExtractor,
   VocabularyObservation,
@@ -202,6 +203,20 @@ export class EditorFacade {
       this.schema.learn(document.id, this.parse(document.content))
     }
     return document
+  }
+
+  /**
+   * Moves a partly-held document's window to cover a position.
+   *
+   * Returns the document unchanged when it is held whole, or when the position
+   * is already inside what is held (ADR 034).
+   *
+   * @param document - Document being read.
+   * @param at - Character offset within the held text.
+   * @returns The document, with whatever part now covers the position.
+   */
+  public revealAt(document: EditorDocument, at: number): Promise<RevealedDocument> {
+    return this.documents.openAt(document, at)
   }
 
   /**

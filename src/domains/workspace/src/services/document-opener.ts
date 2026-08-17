@@ -1,5 +1,5 @@
 import { uid } from '@xmled/common'
-import type { DocumentGateway } from '../contracts'
+import type { DocumentGateway, OpenedDocument } from '../contracts'
 import type { TabState } from '../model'
 import { addTab, tabsOf } from './layout-operations'
 import type { WorkspaceStore } from './workspace-store'
@@ -52,7 +52,7 @@ export class DocumentOpener {
       title: document.title,
       mode: 'editor',
     }
-    this.rememberBuffer(document.id, document.content)
+    this.rememberBuffer(document.id, document)
     this.store.setLayout(addTab(this.store.snapshot.layout, panelId, tab))
     return tab
   }
@@ -68,10 +68,15 @@ export class DocumentOpener {
    * Tabs share one buffer per document, which is what keeps two views of the
    * same file from diverging: there is only ever one text to disagree about.
    */
-  private rememberBuffer(documentId: string, content: string): void {
+  private rememberBuffer(documentId: string, document: OpenedDocument): void {
     if (this.store.snapshot.buffers[documentId]) {
       return
     }
-    this.store.setBuffer(documentId, { content, savedContent: content, caret: 0 })
+    this.store.setBuffer(documentId, {
+      content: document.content,
+      savedContent: document.content,
+      caret: 0,
+      ...(document.window ? { window: document.window } : {}),
+    })
   }
 }

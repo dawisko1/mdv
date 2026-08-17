@@ -1,6 +1,34 @@
 import type { Diagnostic as CodeMirrorDiagnostic } from '@codemirror/lint'
-import type { EditorView } from '@codemirror/view'
+import { StateEffect, type Transaction } from '@codemirror/state'
+import type { EditorView, ViewUpdate } from '@codemirror/view'
 import type { Diagnostic, EditorFacade } from '@xmled/editor/abstractions'
+
+/**
+ * Asks the linter to look again although the document has not changed.
+ *
+ * A broken reference is a statement about the *workspace*: it stops being true
+ * when another document gains the anchor, and this one is not edited at all.
+ * The linter only re-runs on a document change, so without something to
+ * dispatch there is no way to tell it the answer moved underneath it.
+ */
+export const relintNow = StateEffect.define<null>()
+
+/**
+ * Recognises the request to look again.
+ *
+ * Handed to `linter` as `needsRefresh`, which is the only hook it offers for a
+ * reason to re-lint that is not a document change. `forceLinting` alone cannot
+ * do it: it runs a lint that is already pending, and after the first pass
+ * nothing is.
+ *
+ * @param update - Update the linter is considering.
+ * @returns True when a re-lint was asked for.
+ */
+export function askedToRelint(update: ViewUpdate): boolean {
+  return update.transactions.some((transaction: Transaction) =>
+    transaction.effects.some((effect) => effect.is(relintNow)),
+  )
+}
 
 /**
  * Adapts the aggregated domain diagnostics to the CodeMirror linter, which

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
+import { browserEnvironmentDefine } from '../../config/src/browser-environment'
 
 const repoRoot = resolve(__dirname, '../../..')
 
@@ -69,6 +70,10 @@ export default defineConfig({
     root: __dirname,
     resolve: { alias },
     plugins: [react()],
+    envDir: repoRoot,
+    // The renderer is a browser context with no `process.env`, so the settings
+    // the config layer reads are injected at build time (ADR 035).
+    define: browserEnvironmentDefine(repoRoot),
     css: {
       modules: { localsConvention: 'camelCaseOnly' },
     },

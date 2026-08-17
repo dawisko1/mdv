@@ -1,14 +1,29 @@
 /**
- * Reads the process environment at the moment of the call.
+ * Name the browser-safe settings are published under.
+ *
+ * A bundler cannot rewrite `process.env[key]` when the key is a variable, which
+ * is what made every setting look ignored in the browser: the guard found no
+ * `process`, returned nothing, and each config fell back to its default in
+ * silence. A named global is something a bundler *can* fill, so it is what the
+ * browser builds fill (ADR 035).
+ */
+export const BROWSER_ENVIRONMENT = '__XMLED_ENV__'
+
+/**
+ * Reads the environment at the moment of the call.
  *
  * Capturing the object once would freeze the values a module saw when it was
- * first imported, which is the bug that made `.env` look ignored: anything
- * loaded afterwards was invisible. Browsers have no `process`, hence the
- * guard.
+ * first imported, which is a related bug: anything loaded afterwards was
+ * invisible. The injected settings are consulted first, because a browser has
+ * no `process` at all and a Node host that also injects them meant to.
  *
- * @returns The current environment, or an empty one outside Node.
+ * @returns The current environment, or an empty one when there is none.
  */
 function source(): Readonly<Record<string, string | undefined>> {
+  const injected = (globalThis as Record<string, unknown>)[BROWSER_ENVIRONMENT]
+  if (typeof injected === 'object' && injected !== null) {
+    return injected as Readonly<Record<string, string | undefined>>
+  }
   return typeof process !== 'undefined' && process.env ? process.env : {}
 }
 

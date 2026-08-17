@@ -22,5 +22,8 @@ export default defineConfig({
   },
   // The architecture lives above this app, and the viewer inlines it at build
   // time, so the dev server has to be allowed to read it too.
-  server: { port: 5174, fs: { allow: [repoRoot] } },
+  //
+  // `open` because this is the documentation centre: `npm run dev` should put a
+  // reader in front of the index rather than in front of a component gallery.
+  server: { port: 5174, open: true, fs: { allow: [repoRoot] } },
 })

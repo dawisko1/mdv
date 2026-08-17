@@ -1,5 +1,7 @@
-﻿import { createInMemoryRuntime } from '@xmled/fakes'
-import { EditorTokens } from '@xmled/editor'
+﻿import { waitFor } from '@testing-library/dom'
+import { createInMemoryRuntime } from '@xmled/fakes'
+import { AgentTokens } from '@xmled/agent'
+import { EditorTokens, LARGE_DOCUMENT_BYTES } from '@xmled/editor'
 import { Events, EventTokens } from '@xmled/events'
 import { IndexerTokens } from '@xmled/indexer'
 import { LinkTokens } from '@xmled/link-viewer'
@@ -206,5 +208,173 @@ describe('opening a second workspace', () => {
     // works if the repository is looking at the folder that is actually open.
     const found = await container.resolve(EditorTokens.Documents).findById('manual')
     expect(found?.path).toBe('/other/manual.xml')
+  })
+})
+
+describe('what the assembled application offers', () => {
+  it('collects the capabilities every installed domain registered', async () => {
+    const { container } = await application()
+
+    const offered = container.capabilities().map((capability) => capability.id)
+
+    // Nothing enumerates these centrally: each domain declares its own during
+    // registration, so this list is a consequence of what was installed.
+    expect(offered).toEqual(
+      expect.arrayContaining([
+        'storage.read',
+        'storage.create',
+        'editor.diagnose',
+        'search.text',
+        'search.files',
+      ]),
+    )
+  })
+
+  it('announces that it is booted, with what it can do', async () => {
+    const runtime = createInMemoryRuntime({ documents: { ...WORKSPACE }, workspaceRoot: '/w' })
+    const container = await createApplicationContainer(runtime)
+    const heard: { providers: readonly string[]; capabilities: readonly string[] }[] = []
+    container.resolve(EventTokens.Bus).subscribe(Events.ApplicationBooted, (event) => {
+      heard.push(event)
+    })
+
+    // The bus is built from the container, so the container cannot announce its
+    // own assembly on it; the bridge republishes it once everything is present.
+    container.announce({ kind: 'booted', providers: ['demo'] })
+
+    expect(heard[0]?.capabilities).toEqual(expect.arrayContaining(['storage.read']))
+  })
+
+  it('gives the agent exactly what the container offers', async () => {
+    const { container } = await application()
+
+    const skills = container
+      .resolve(AgentTokens.Facade)
+      .skillsFor({ autonomy: 'read-write', maxRounds: 2 })
+
+    expect(skills.map((skill) => skill.id)).toEqual(
+      [...container.capabilities()].map((capability) => capability.id).sort(),
+    )
+  })
+
+  it('withholds the writing intents from a reading agent', async () => {
+    const { container } = await application()
+
+    const skills = container
+      .resolve(AgentTokens.Facade)
+      .skillsFor({ autonomy: 'read-only', maxRounds: 2 })
+
+    expect(skills.map((skill) => skill.id)).toContain('storage.read')
+    expect(skills.map((skill) => skill.id)).not.toContain('storage.create')
+  })
+
+  it('reports no agent when the host bound no model', async () => {
+    const { container } = await application()
+
+    // An application without a model configured is a normal application.
+    expect(await container.resolve(AgentTokens.Facade).available()).toBe(false)
+  })
+})
+
+describe('working on a document too large to hold', () => {
+  /** A document comfortably past the threshold, in numbered lines. */
+  /**
+   * A document comfortably past the threshold, with a distinctive tail.
+   *
+   * Filler alone would make "the end of the file is still there" true even when
+   * the file has been replaced by the window, because every line of filler is
+   * identical to every other — a test that cannot fail.
+   */
+  const HUGE = `${'<line n="0">text</line>\n'.repeat(
+    Math.ceil((LARGE_DOCUMENT_BYTES + 400_000) / 24),
+  )}<tail marker="the-very-end" />\n`
+
+  async function opened(): Promise<{
+    container: Awaited<ReturnType<typeof createApplicationContainer>>
+    documentId: string
+  }> {
+    const runtime = createInMemoryRuntime({
+      documents: { '/w/huge.xml': HUGE, '/w/small.xml': '<small />' },
+      workspaceRoot: '/w',
+    })
+    const container = await createApplicationContainer(runtime)
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    await workspace.boot('/w')
+    const tab = await workspace.openPath('/w/huge.xml')
+    return { container, documentId: tab!.documentId }
+  }
+
+  it('opens holding a window rather than the whole file', async () => {
+    const { container, documentId } = await opened()
+
+    const buffer = container.resolve(WorkspaceTokens.Facade).state.buffers[documentId]
+
+    expect(buffer?.window).toBeDefined()
+    expect(buffer!.content.length).toBeLessThan(HUGE.length)
+    expect(buffer!.window!.totalBytes).toBe(HUGE.length)
+  })
+
+  it('holds a small document whole, as it always did', async () => {
+    const { container } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+
+    const tab = await workspace.openPath('/w/small.xml')
+
+    expect(workspace.state.buffers[tab!.documentId]?.window).toBeUndefined()
+  })
+
+  it('moves the window when the caret leaves it', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const before = workspace.state.buffers[documentId]!
+
+    workspace.setCaret(documentId, before.content.length - 1)
+
+    await waitFor(() =>
+      expect(workspace.state.buffers[documentId]!.window!.start).toBeGreaterThan(0),
+    )
+  })
+
+  it('stays put while the caret is inside what is held', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const before = workspace.state.buffers[documentId]!
+
+    workspace.setCaret(documentId, 10)
+    await Promise.resolve()
+
+    expect(workspace.state.buffers[documentId]!.content).toBe(before.content)
+  })
+
+  it('saves an edit without destroying the rest of the file', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const storage = container.resolve(StorageTokens.Facade)
+    const before = workspace.state.buffers[documentId]!
+
+    workspace.edit(documentId, before.content.replace('n="0"', 'n="EDITED"'))
+    await workspace.save(documentId)
+
+    // Writing the buffer would put the window over the whole file; everything
+    // outside it has to still be there afterwards.
+    const stored = await storage.read('/w/huge.xml')
+    expect(stored).toContain('n="EDITED"')
+    expect(stored).toContain('marker="the-very-end"')
+    // Longer by exactly what the edit added: nothing outside the window moved,
+    // and nothing outside it was rewritten.
+    expect(stored).toHaveLength(HUGE.length + 'EDITED'.length - '0'.length)
+  })
+
+  it('does not move the window out from under an unsaved edit', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const before = workspace.state.buffers[documentId]!
+
+    workspace.edit(documentId, `${before.content}<unsaved />`)
+    workspace.setCaret(documentId, 0)
+    await Promise.resolve()
+
+    // Replacing the text with another part of the file would discard the edit.
+    expect(workspace.state.buffers[documentId]!.content).toContain('<unsaved />')
   })
 })

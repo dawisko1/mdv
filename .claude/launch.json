@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--workspace=@xmled/docs", "--", "--port", "5185"],
       "port": 5185
+    },
+    {
+      "name": "storybook",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=@xmled/storybook", "--", "-p", "6017"],
+      "port": 6017
     }
   ]
 }

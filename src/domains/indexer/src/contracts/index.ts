@@ -23,6 +23,30 @@ export interface ResourceSource {
   read(resource: IndexedResource): Promise<string>
 
   /**
+   * Measures a resource without reading it.
+   *
+   * Optional: a corpus that cannot be measured has to be read whole. A source
+   * that *can* lets the index bound what it takes from a very large resource
+   * and lets search walk one in pieces instead of holding it (ADR 034).
+   *
+   * @param resource - Resource to measure.
+   * @returns Its length in bytes.
+   */
+  measure?(resource: IndexedResource): Promise<number>
+
+  /**
+   * Reads part of a resource.
+   *
+   * Optional, for the same reason as {@link ResourceSource.measure}.
+   *
+   * @param resource - Resource to read.
+   * @param start - Offset to read from, in bytes.
+   * @param end - Offset to read to, exclusive.
+   * @returns The text of that range.
+   */
+  readRange?(resource: IndexedResource, start: number, end: number): Promise<string>
+
+  /**
    * Describes a resource from its address.
    *
    * Used when a single resource is re-indexed after an edit, where the caller

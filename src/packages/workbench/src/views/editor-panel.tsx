@@ -9,6 +9,7 @@ import { useTabDrag } from '@xmled/workbench'
 import { EditorSurface } from './editor-surface'
 import { GraphView } from './graph-view'
 import { OutlineView } from './outline-view'
+import { SearchView } from './search-view'
 import styles from './editor-panel.module.css'
 
 /**
@@ -109,6 +110,9 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
 function renderTab(mode: 'editor' | 'outline', tab: PanelLeaf['tabs'][number]): ReactElement {
   if (tab.view === 'graph') {
     return <GraphView />
+  }
+  if (tab.view === 'search') {
+    return <SearchView />
   }
   return mode === 'editor' ? <EditorSurface tab={tab} /> : <OutlineView tab={tab} />
 }

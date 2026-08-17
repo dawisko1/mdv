@@ -7,20 +7,22 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./environment": "./src/environment-file.ts"
+    "./environment": "./src/environment-file.ts",
+    "./browser-environment": "./src/browser-environment.ts"
   },
   "scripts": {
     "lint": "eslint src",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "dotenv": "^16.4.5",
+    "@xmled/agent": "*",
     "@xmled/common": "*",
-    "@xmled/observability": "*",
     "@xmled/editor": "*",
     "@xmled/indexer": "*",
     "@xmled/ioc": "*",
     "@xmled/link-viewer": "*",
-    "@xmled/workspace": "*"
+    "@xmled/observability": "*",
+    "@xmled/workspace": "*",
+    "dotenv": "^16.4.5"
   }
 }

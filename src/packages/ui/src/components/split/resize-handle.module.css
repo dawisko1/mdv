@@ -1,0 +1,32 @@
+/*
+ * A wide grab area over a hairline: the divider should look like a border and
+ * behave like a control, and four pixels of target is the difference between
+ * resizing and repeatedly missing.
+ */
+.handle {
+  position: relative;
+  flex: 0 0 auto;
+  width: 5px;
+  margin: 0 -2px;
+  z-index: 1;
+  cursor: col-resize;
+  background: transparent;
+  touch-action: none;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  background: transparent;
+  transition: background var(--xm-transition);
+}
+
+.handle:hover::after,
+.handle:focus-visible::after {
+  background: var(--xm-role-focus, var(--xm-accent));
+}
+
+.handle:focus-visible {
+  outline: none;
+}

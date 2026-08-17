@@ -1,4 +1,5 @@
-import type { Disposer } from '@xmled/common'
+import { Emitter, type Disposer, type Observable } from '@xmled/common'
+import type { Capability, ContainerEvent } from './capability'
 import { describeToken, type Token } from './token'
 
 /**
@@ -29,6 +30,22 @@ export interface Container {
    * @returns True when the token can be resolved.
    */
   has(key: Token<unknown>): boolean
+
+  /**
+   * Lists everything the installed domains have offered to do.
+   *
+   * @returns The capabilities registered so far, including a parent's.
+   */
+  capabilities(): readonly Capability[]
+
+  /**
+   * Announcements about the container itself.
+   *
+   * Anything wanting to react to the product assembling itself — a diagnostic
+   * view, the agent learning its skills, a future extension host — attaches
+   * here rather than being called from the composition root.
+   */
+  readonly lifecycle: Observable<ContainerEvent>
 }
 
 /**
@@ -58,6 +75,23 @@ export interface MutableContainer extends Container {
    * @param value - Instance handed to every consumer.
    */
   value<T>(key: Token<T>, value: T): void
+
+  /**
+   * Offers an intent to whoever is looking for one.
+   *
+   * Called by the owner of the intent, during its own boot. The container
+   * never goes looking, so what it holds is exactly what was installed.
+   *
+   * @param capability - Intent being offered.
+   */
+  capability(capability: Capability): void
+
+  /**
+   * Announces something that happened to the container.
+   *
+   * @param event - Past-tense fact about the container.
+   */
+  announce(event: ContainerEvent): void
 
   /**
    * Creates a child container inheriting every binding of this one.
@@ -130,6 +164,10 @@ export class ServiceContainer implements MutableContainer {
 
   private readonly resolving: Token<unknown>[] = []
 
+  private readonly offered = new Map<string, Capability>()
+
+  private readonly announcements = new Emitter<ContainerEvent>()
+
   /**
    * Creates a container, optionally inheriting from a parent.
    *
@@ -137,20 +175,55 @@ export class ServiceContainer implements MutableContainer {
    */
   public constructor(private readonly parent?: ServiceContainer) {}
 
+  /** {@inheritDoc Container.lifecycle} */
+  public get lifecycle(): Observable<ContainerEvent> {
+    return this.announcements
+  }
+
   /** {@inheritDoc MutableContainer.bind} */
   public bind<T>(key: Token<T>, resolver: Resolver<T>): void {
     this.bindings.set(key, { resolver: resolver as Resolver<unknown>, shared: false })
+    this.announce({ kind: 'bound', token: describeToken(key) })
   }
 
   /** {@inheritDoc MutableContainer.singleton} */
   public singleton<T>(key: Token<T>, resolver: Resolver<T>): void {
     this.bindings.set(key, { resolver: resolver as Resolver<unknown>, shared: true })
+    this.announce({ kind: 'bound', token: describeToken(key) })
   }
 
   /** {@inheritDoc MutableContainer.value} */
   public value<T>(key: Token<T>, instance: T): void {
     this.bindings.set(key, { resolver: () => instance, shared: true })
     this.instances.set(key, instance)
+    this.announce({ kind: 'bound', token: describeToken(key) })
+  }
+
+  /** {@inheritDoc MutableContainer.capability} */
+  public capability(capability: Capability): void {
+    this.offered.set(capability.id, capability)
+    this.announce({ kind: 'capability-registered', capability: capability.id })
+  }
+
+  /** {@inheritDoc Container.capabilities} */
+  public capabilities(): readonly Capability[] {
+    // A child sees what its parent offered, and may shadow it by identifier.
+    const merged = new Map<string, Capability>()
+    for (const capability of this.parent?.capabilities() ?? []) {
+      merged.set(capability.id, capability)
+    }
+    for (const [id, capability] of this.offered) {
+      merged.set(id, capability)
+    }
+    return [...merged.values()]
+  }
+
+  /** {@inheritDoc MutableContainer.announce} */
+  public announce(event: ContainerEvent): void {
+    this.announcements.emit(event)
+    // A scope is part of the same application, so a listener attached to the
+    // root hears what happens inside one without having to find it first.
+    this.parent?.announce(event)
   }
 
   /** {@inheritDoc Container.has} */

@@ -24,7 +24,7 @@ import type { EditorFacade } from '@xmled/editor/abstractions'
 import type { Preferences } from '@xmled/workspace/abstractions'
 import { xmlCompletionSource } from './completion-source'
 import { xmlFolding } from './folding'
-import { xmlLintSource } from './lint-source'
+import { askedToRelint, xmlLintSource } from './lint-source'
 import { matchingTagHighlighter } from './matching-tag'
 import { selfClosingTags } from './self-closing'
 import { editorTheme } from './theme'
@@ -46,6 +46,8 @@ export interface EditorExtensionOptions {
   readonly onChange: (content: string) => void
   /** Called whenever the caret moves. */
   readonly onCaret: (offset: number) => void
+  /** Called with the middle of the visible range as it changes. */
+  readonly onViewport?: (offset: number) => void
 }
 
 /**
@@ -83,7 +85,13 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     xmlFolding(editor),
     matchingTagHighlighter(editor),
     autocompletion({ override: [xmlCompletionSource(editor, documentId)], activateOnTyping: true }),
-    linter(xmlLintSource(editor, documentId, preferences.languageCheck), { delay: LINT_DELAY_MS }),
+    linter(xmlLintSource(editor, documentId, preferences.languageCheck), {
+      delay: LINT_DELAY_MS,
+      // Without this the linter only ever reconsiders a document that changed,
+      // and a reference stops being broken when a *different* document gains
+      // the anchor.
+      needsRefresh: askedToRelint,
+    }),
     lintGutter(),
     editorTheme(),
     preferences.wordWrap ? EditorView.lineWrapping : [],
@@ -101,7 +109,7 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
   ]
 }
 
-/** Reports document and caret changes back to the workspace. */
+/** Reports document, caret and viewport changes back to the workspace. */
 function changeReporter(options: EditorExtensionOptions): Extension {
   return EditorView.updateListener.of((update) => {
     if (update.docChanged) {
@@ -109,6 +117,12 @@ function changeReporter(options: EditorExtensionOptions): Extension {
     }
     if (update.selectionSet) {
       options.onCaret(update.state.selection.main.head)
+    }
+    // The caret can sit still while the viewport travels the length of a file,
+    // which is exactly what scrolling through a large document is (ADR 034).
+    if (update.viewportChanged) {
+      const { from, to } = update.view.viewport
+      options.onViewport?.(Math.round((from + to) / 2))
     }
   })
 }

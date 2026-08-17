@@ -42,6 +42,30 @@ export interface FileSystemPort {
   list(path: string): Promise<readonly FileEntry[]>
 
   /**
+   * Measures a file without reading it.
+   *
+   * Optional: a storage serving whole documents has nothing to measure part of.
+   * A reader that cannot bound its read has to take the whole file, which for a
+   * very large one is the thing to avoid (ADR 034).
+   *
+   * @param path - Absolute path of the file.
+   * @returns Its length in bytes.
+   */
+  measure?(path: string): Promise<number>
+
+  /**
+   * Reads part of a file.
+   *
+   * Optional, for the same reason as {@link FileSystemPort.measure}.
+   *
+   * @param path - Absolute path of the file.
+   * @param start - Offset to read from, in bytes.
+   * @param end - Offset to read to, exclusive.
+   * @returns The text of that range.
+   */
+  readRange?(path: string, start: number, end: number): Promise<string>
+
+  /**
    * Tests whether a path exists.
    *
    * @param path - Absolute path to test.

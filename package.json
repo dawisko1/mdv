@@ -2,7 +2,7 @@
   "name": "xmled",
   "version": "0.1.0",
   "private": true,
-  "description": "Obsidian-like XML editor — monorepo root",
+  "description": "Obsidian-like XML editor \u2014 monorepo root",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -16,7 +16,7 @@
     "src/config"
   ],
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --filter=!@xmled/storybook",
     "dev:desktop": "turbo run dev --filter=@xmled/desktop",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
@@ -31,7 +31,8 @@
     "db:migrate": "npm run migrate --workspace=@xmled/database",
     "db:rollback": "npm run rollback --workspace=@xmled/database",
     "db:seed": "npm run seed --workspace=@xmled/database",
-    "storybook": "npm run dev --workspace=@xmled/storybook"
+    "storybook": "npm run dev --workspace=@xmled/storybook",
+    "dev:docs": "turbo run dev --filter=@xmled/docs"
   },
   "devDependencies": {
     "@eslint/js": "^9.13.0",

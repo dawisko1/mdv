@@ -302,6 +302,52 @@ export class WorkspaceFacade {
   public setCaret(documentId: string, caret: number): void {
     this.store.patchBuffer(documentId, { caret })
     this.scheduleSessionSave()
+    void this.reveal(documentId, caret)
+  }
+
+  /**
+   * Moves a partly-held document's window to cover a position.
+   *
+   * Called on every caret move and every scroll, because the gateway answers
+   * without reading anything while the position is still inside what is held,
+   * which is nearly always. A buffer with unsaved edits is left alone:
+   * replacing its text with another part of the file would discard them
+   * (ADR 034).
+   *
+   * A document held whole never moves, so a caller need not know which kind it
+   * has — asking is always safe and usually free.
+   *
+   * @param documentId - Document being read.
+   * @param at - Offset within the held text.
+   */
+  public async reveal(documentId: string, at: number): Promise<void> {
+    const buffer = this.state.buffers[documentId]
+    const tab = layout.tabOfDocument(this.state.layout, documentId)
+    if (!buffer?.window || !tab || buffer.content !== buffer.savedContent) {
+      return
+    }
+    const revealed = await this.documents.reveal(
+      {
+        id: documentId,
+        path: tab.path,
+        title: tab.title,
+        content: buffer.content,
+        window: buffer.window,
+      },
+      at,
+    )
+    const moved = revealed.document
+    if (moved.window && moved.content !== buffer.content) {
+      this.store.setBuffer(documentId, {
+        content: moved.content,
+        savedContent: moved.content,
+        // The offset the gateway reports, not the one asked for: the text has
+        // been replaced, so the offset that was asked about now points
+        // somewhere else entirely.
+        caret: revealed.at,
+        window: moved.window,
+      })
+    }
   }
 
   /**
@@ -315,10 +361,21 @@ export class WorkspaceFacade {
     if (!tab || !buffer) {
       return
     }
-    const content = this.state.preferences.formatOnSave
-      ? formatted(this.documents.format(buffer.content), buffer.content)
-      : buffer.content
-    await this.documents.save({ id: documentId, path: tab.path, title: tab.title, content })
+    // Formatting a document held in part would reindent the window against a
+    // context it cannot see, so it is skipped until the whole is in hand.
+    const content =
+      this.state.preferences.formatOnSave && !buffer.window
+        ? formatted(this.documents.format(buffer.content), buffer.content)
+        : buffer.content
+    await this.documents.save({
+      id: documentId,
+      path: tab.path,
+      title: tab.title,
+      content,
+      // Handed back rather than dropped: without it the held window would be
+      // written over the whole file (ADR 034).
+      ...(buffer.window ? { window: buffer.window } : {}),
+    })
     this.store.setBuffer(documentId, { ...buffer, content, savedContent: content })
     this.savedDocuments.emit({ documentId, path: tab.path, content })
   }

@@ -31,6 +31,12 @@ export interface StorageBridge {
   exists(path: string): Promise<boolean>
   /** Shows the host's folder picker. */
   browse(): Promise<string | null>
+  /** Measures a file without reading it. */
+  measure(path: string): Promise<number>
+  /** Reads part of a file. */
+  readRange(path: string, start: number, end: number): Promise<string>
+  /** Replaces part of a file, leaving the rest untouched. */
+  replaceRange(path: string, start: number, end: number, text: string): Promise<void>
 }
 
 /**
@@ -87,6 +93,21 @@ export class BridgeStorageDriver implements StorageDriver {
   /** {@inheritDoc @xmled/storage#StorageDriver.exists} */
   public exists(path: string): Promise<boolean> {
     return this.bridge.exists(path)
+  }
+
+  /** {@inheritDoc @xmled/storage#StorageDriver.measure} */
+  public measure(path: string): Promise<number> {
+    return this.bridge.measure(path)
+  }
+
+  /** {@inheritDoc @xmled/storage#StorageDriver.readRange} */
+  public readRange(path: string, start: number, end: number): Promise<string> {
+    return this.bridge.readRange(path, start, end)
+  }
+
+  /** {@inheritDoc @xmled/storage#StorageDriver.replaceRange} */
+  public replaceRange(path: string, start: number, end: number, text: string): Promise<void> {
+    return this.bridge.replaceRange(path, start, end, text)
   }
 
   /** {@inheritDoc @xmled/storage#StorageDriver.browse} */

@@ -299,7 +299,23 @@ export interface DocumentRepository {
   findByPath(path: string): Promise<EditorDocument | null>
 
   /**
+   * Moves a windowed document's window to cover a position.
+   *
+   * Returns the document unchanged when it is held whole, or when the position
+   * is already inside what is held — which is the common case, and the reason
+   * a caller may ask on every caret move without thinking about it (ADR 034).
+   *
+   * @param document - Document being read.
+   * @param at - Byte offset the reader has moved to.
+   * @returns The document, with whatever window now covers the position.
+   */
+  openAt(document: EditorDocument, at: number): Promise<RevealedDocument>
+
+  /**
    * Stores the contents of a document.
+   *
+   * A windowed document is saved as the bytes that changed; writing its held
+   * text would write the window over the whole file.
    *
    * @param document - Document to persist.
    * @returns The persisted document, marked clean.
@@ -340,4 +356,59 @@ export interface TagMatching {
    * @returns The matched pair, or `null` when the caret sits outside a tag.
    */
   match(tree: XmlDocumentTree, offset: number): TagMatch | null
+}
+
+/**
+ * A document, and where in its held text a position now sits.
+ *
+ * Moving the window replaces the text, so an offset into the old text means
+ * nothing afterwards. Returning both keeps the reader where they were looking
+ * instead of dropping them at the start of whatever was just loaded (ADR 034).
+ */
+export interface RevealedDocument {
+  /** The document, with whatever part now covers the position. */
+  readonly document: EditorDocument
+  /** The position, as an offset into {@link EditorDocument.content}. */
+  readonly at: number
+}
+
+/**
+ * Storage that can serve part of a file.
+ *
+ * Declared here rather than imported from the storage domain because this is
+ * what the editor *needs*, not what storage happens to offer: four operations,
+ * no folders, no intents. The configuration layer adapts one to the other,
+ * which is the only place that knows both (ADR 034).
+ */
+export interface RangedStorage {
+  /** What the storage behind it can do. */
+  readonly capabilities: { readonly ranges: boolean }
+
+  /**
+   * Measures a file without reading it.
+   *
+   * @param path - File to measure.
+   * @returns Its length in bytes.
+   */
+  measure(path: string): Promise<number>
+
+  /**
+   * Reads part of a file.
+   *
+   * @param path - File to read.
+   * @param start - Offset to read from, in bytes.
+   * @param end - Offset to read to, exclusive.
+   * @returns The text of that range.
+   */
+  readRange(path: string, start: number, end: number): Promise<string>
+
+  /**
+   * Replaces part of a file, leaving the rest untouched.
+   *
+   * @param path - File to change.
+   * @param start - Offset to replace from, in bytes.
+   * @param end - Offset to replace to, exclusive.
+   * @param text - Text to put in its place.
+   */
+  replaceRange(path: string, start: number, end: number, text: string): Promise<void>
 }

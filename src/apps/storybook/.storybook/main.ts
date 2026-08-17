@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { browserEnvironmentDefine } from '../../../config/src/browser-environment'
 
 const repoRoot = resolve(__dirname, '../../../..')
 
@@ -7,6 +8,8 @@ const repoRoot = resolve(__dirname, '../../../..')
  */
 interface ViteConfigLike {
   resolve?: { alias?: Record<string, string> }
+  define?: Record<string, string>
+  envDir?: string
 }
 
 /**
@@ -30,6 +33,11 @@ const config = {
   viteFinal(base: ViteConfigLike): ViteConfigLike {
     return {
       ...base,
+      envDir: repoRoot,
+      // A story runs in a browser, which has no `process.env`; without this the
+      // settings the config layer reads all fall back to their defaults, and a
+      // story stops being a fair test of the product (ADR 035).
+      define: { ...base.define, ...browserEnvironmentDefine(repoRoot) },
       resolve: {
         ...base.resolve,
         alias: {

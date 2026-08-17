@@ -63,6 +63,20 @@ export const Events = {
    * it was already holding.
    */
   ReferencesIndexed: eventType<{ readonly indexed: number }>('links.references.indexed'),
+  /**
+   * The container finished installing every provider.
+   *
+   * Republished from the container's own observable, which exists because the
+   * bus is built *from* the container and cannot announce its assembly. Anything
+   * that only makes sense once the whole product is present — the agent reading
+   * the capabilities it may use — waits for this.
+   */
+  ApplicationBooted: eventType<{
+    readonly providers: readonly string[]
+    readonly capabilities: readonly string[]
+  }>('ioc.application.booted'),
+  /** A domain offered an intent to whoever is looking for one. */
+  CapabilityRegistered: eventType<{ readonly capability: string }>('ioc.capability.registered'),
   /** Something the user should be told, raised by anything, rendered by an edge. */
   MessageRaised: eventType<{
     readonly title: string

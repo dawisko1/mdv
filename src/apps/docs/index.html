@@ -84,14 +84,26 @@
     <main>
       <h1>XMLED documentation</h1>
       <p class="lead">
-        Generated from the TSDoc comments in the source. Run
-        <code>npm run docs</code> at the repository root to refresh it.
+        Everything written about the product, in one place. Run
+        <code>npm run docs</code> at the repository root to refresh the generated parts.
       </p>
       <ul>
         <li>
           <a href="./api/index.html">
-            <strong>API reference</strong>
-            <span>Every exported symbol of the domains and packages</span>
+            <strong>Code reference</strong>
+            <span>Every exported symbol of the domains and packages — TypeDoc</span>
+          </a>
+        </li>
+        <li>
+          <a id="http-api" href="#">
+            <strong>HTTP API reference</strong>
+            <span>Routes, schemas and worked examples, with try-it-out — OpenAPI</span>
+          </a>
+        </li>
+        <li>
+          <a id="storybook" href="#">
+            <strong>Component gallery</strong>
+            <span>The workbench and its parts, in isolation — Storybook</span>
           </a>
         </li>
         <li>
@@ -114,5 +126,22 @@
         </li>
       </ul>
     </main>
+    <script type="module">
+      /*
+       * The two siblings are separate applications, so their address depends on
+       * where they are served from. Defaults match the dev ports; a deployment
+       * sets the variables to wherever it published them.
+       */
+      const addresses = {
+        'http-api': import.meta.env.VITE_API_DOCS_URL ?? 'http://localhost:5175',
+        storybook: import.meta.env.VITE_STORYBOOK_URL ?? 'http://localhost:6006',
+      }
+      for (const [id, href] of Object.entries(addresses)) {
+        const link = document.querySelector(`#${id}`)
+        if (link) {
+          link.href = href
+        }
+      }
+    </script>
   </body>
 </html>

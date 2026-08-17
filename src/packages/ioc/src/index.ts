@@ -8,6 +8,7 @@
  * @packageDocumentation
  */
 export * from './token'
+export * from './capability'
 export * from './container'
 export * from './provider'
 export * from './factory'

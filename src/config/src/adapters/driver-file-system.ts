@@ -29,6 +29,16 @@ export class DriverFileSystem implements FileSystemPort {
     return this.storage.write(path, contents)
   }
 
+  /** {@inheritDoc @xmled/common#FileSystemPort.measure} */
+  public measure(path: string): Promise<number> {
+    return this.storage.measure(path)
+  }
+
+  /** {@inheritDoc @xmled/common#FileSystemPort.readRange} */
+  public readRange(path: string, start: number, end: number): Promise<string> {
+    return this.storage.readRange(path, start, end)
+  }
+
   /** {@inheritDoc @xmled/common#FileSystemPort.exists} */
   public exists(path: string): Promise<boolean> {
     return this.storage.exists(path)

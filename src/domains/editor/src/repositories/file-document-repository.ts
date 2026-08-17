@@ -1,6 +1,16 @@
 import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@xmled/common'
-import type { DocumentRepository } from '../contracts'
-import type { DocumentDescriptor, DocumentId, EditorDocument } from '../model'
+import type { DocumentRepository, RevealedDocument } from '../contracts'
+import {
+  contentOffsetOf,
+  documentOffsetOf,
+  isWindowed,
+  type DocumentDescriptor,
+  type DocumentId,
+  type DocumentSlice,
+  type DocumentWindow,
+  type EditorDocument,
+} from '../model'
+import type { LargeDocumentService } from '../services/large-document-service'
 
 const XML_EXTENSION = /\.xml$/i
 
@@ -29,14 +39,27 @@ export class FileDocumentRepository implements DocumentRepository {
   private readonly paths = new Map<DocumentId, string>()
 
   /**
+   * The window last handed out for each document, text included.
+   *
+   * Kept here rather than on the document because it is the *baseline* an edit
+   * is measured against: a document being edited no longer holds the text as it
+   * was read, which is precisely what makes it an edit. One copy, owned by the
+   * only party that can be sure it is the text that was actually read.
+   */
+  private readonly windows = new Map<DocumentId, DocumentWindow>()
+
+  /**
    * Creates the repository.
    *
    * @param files - Storage boundary used for every access.
    * @param root - Workspace every identifier is relative to.
+   * @param large - Decides whether a document is held whole or a window at a
+   * time, and does the reading either way.
    */
   public constructor(
     private readonly files: FileSystemPort,
     private readonly root: WorkspaceRootPort,
+    private readonly large: LargeDocumentService,
   ) {}
 
   /** {@inheritDoc DocumentRepository.findById} */
@@ -53,17 +76,98 @@ export class FileDocumentRepository implements DocumentRepository {
     if (!isDocumentPath(path) || !(await this.files.exists(path))) {
       return null
     }
-    const content = await this.files.read(path)
     const descriptor = this.describe(path)
     this.paths.set(descriptor.id, path)
-    return { ...descriptor, content, version: 0, dirty: false }
+    return { ...descriptor, ...(await this.load(descriptor.id, path, 0)), version: 0, dirty: false }
+  }
+
+  /** {@inheritDoc DocumentRepository.openAt} */
+  public async openAt(document: EditorDocument, at: number): Promise<RevealedDocument> {
+    const held = isWindowed(document) ? this.windows.get(document.id) : undefined
+    if (!held) {
+      return { document, at }
+    }
+    // The caller counts characters from the start of what it holds; a window
+    // counts bytes from the start of the file. Converting here means no caller
+    // has to know the difference exists.
+    const wanted = documentOffsetOf(held, at)
+    const moved = await this.large.windowFor(document.path, held, wanted)
+    if (moved === held) {
+      return { document, at }
+    }
+    this.windows.set(document.id, moved)
+    return {
+      document: { ...document, content: moved.text, window: sliceOf(moved), dirty: false },
+      // Where the reader was looking, restated for the text they are now
+      // holding: without it, moving the window would drop them at its start.
+      at: contentOffsetOf(moved, wanted),
+    }
   }
 
   /** {@inheritDoc DocumentRepository.save} */
   public async save(document: EditorDocument): Promise<EditorDocument> {
-    await this.files.write(document.path, document.content)
     this.paths.set(document.id, document.path)
+    if (isWindowed(document)) {
+      return this.saveWindow(document)
+    }
+    await this.files.write(document.path, document.content)
     return { ...document, dirty: false, version: document.version + 1 }
+  }
+
+  /**
+   * Reads a document, whole or a window of it, as its size dictates.
+   *
+   * The choice is made here because this is where bytes become a buffer, and
+   * the size of a document is a fact about the document rather than a setting
+   * anyone should be asked about (ADR 034).
+   */
+  private async load(
+    id: DocumentId,
+    path: string,
+    at: number,
+  ): Promise<{ readonly content: string; readonly window?: DocumentSlice }> {
+    const { strategy } = await this.large.strategyFor(path)
+    if (strategy === 'whole') {
+      this.windows.delete(id)
+      return { content: await this.files.read(path) }
+    }
+    const window = await this.large.windowAt(path, at)
+    this.windows.set(id, window)
+    return { content: window.text, window: sliceOf(window) }
+  }
+
+  /**
+   * Saves a windowed document as the bytes that changed.
+   *
+   * Writing `content` would write the window over the whole file and lose
+   * everything outside it, so a windowed document is never saved that way.
+   */
+  private async saveWindow(
+    document: EditorDocument & { readonly window: DocumentSlice },
+  ): Promise<EditorDocument> {
+    const held = this.windows.get(document.id)
+    if (!held) {
+      // Nothing was handed out for this document, so there is no baseline to
+      // measure the edit against. Writing `content` would put the window over
+      // the whole file, so it is refused rather than guessed at.
+      throw new Error(`No window is held for ${document.id}`)
+    }
+    const delta = this.large.deltaOf(held, document.content)
+    if (!delta) {
+      return { ...document, dirty: false }
+    }
+    await this.large.apply(document.path, delta)
+    // The window now describes text that has moved: what follows the edit sits
+    // wherever the edit left it, so the window is re-read rather than adjusted.
+    const window = await this.large.windowAt(document.path, held.start)
+    this.windows.set(document.id, window)
+    return {
+      ...document,
+      content: window.text,
+      window: sliceOf(window),
+      dirty: false,
+      version: document.version + 1,
+    }
   }
 
   /** {@inheritDoc DocumentRepository.list} */
@@ -99,4 +203,9 @@ export class FileDocumentRepository implements DocumentRepository {
       title: (normalised.split('/').pop() ?? relative).replace(XML_EXTENSION, ''),
     }
   }
+}
+
+/** States where a window sits, without repeating the text it holds. */
+function sliceOf(window: DocumentWindow): DocumentSlice {
+  return { start: window.start, end: window.end, totalBytes: window.totalBytes }
 }

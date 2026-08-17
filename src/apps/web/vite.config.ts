@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { browserEnvironmentDefine } from '../../config/src/browser-environment'
 
 const repoRoot = resolve(__dirname, '../../..')
 
@@ -56,6 +57,13 @@ export default defineConfig({
     },
   },
   css: { modules: { localsConvention: 'camelCaseOnly' } },
+  // The `.env` lives at the repository root, not in this app, so Vite has to be
+  // told where to look for `VITE_*` names.
+  envDir: repoRoot,
+  // Everything else the config layer reads is injected: a browser has no
+  // `process.env`, so without this every setting fell back to its default in
+  // silence (ADR 035).
+  define: browserEnvironmentDefine(repoRoot),
   build: { outDir: resolve(repoRoot, 'dist/builds/web/0.1.0'), emptyOutDir: true },
   server: { port: 5173 },
 })

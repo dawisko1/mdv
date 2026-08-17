@@ -1,10 +1,18 @@
-import { CoreTokens, Registry, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import {
+  asFlag,
+  asText,
+  CoreTokens,
+  Registry,
+  type MutableContainer,
+  type ServiceProvider,
+} from '@xmled/ioc'
 import type { WorkspaceRootPort } from '@xmled/common'
 import type { IndexContributor } from './contracts'
 import { IndexerFacade } from './facade/indexer-facade'
 import { FileResourceSource } from './repositories/file-resource-source'
 import { InMemoryIndexStore } from './repositories/in-memory-index-store'
 import { IndexingService } from './services/indexing-service'
+import { SearchService } from './services/search-service'
 import { IndexerTokens } from './tokens'
 
 /**
@@ -63,7 +71,64 @@ export class IndexerServiceProvider implements ServiceProvider {
             c.resolve(IndexerTokens.Store),
             c.resolve(IndexerTokens.Contributors),
           ),
+          new SearchService(c.resolve(IndexerTokens.Source)),
         ),
     )
+    this.offerCapabilities(container)
+  }
+
+  /**
+   * States what this domain can be asked to do.
+   *
+   * Declared by the domain that owns the intents rather than listed centrally,
+   * so a host without a corpus offers none of it (ADR 033).
+   */
+  private offerCapabilities(container: MutableContainer): void {
+    const indexer = (): IndexerFacade => container.resolve(IndexerTokens.Facade)
+
+    container.capability({
+      id: 'search.text',
+      summary: 'Finds text across every document of the workspace.',
+      inputs: [
+        { name: 'text', summary: 'What to look for', type: 'string', required: true },
+        { name: 'include', summary: 'Only paths containing this text', type: 'string' },
+        { name: 'caseSensitive', summary: 'Distinguish upper from lower case', type: 'boolean' },
+        { name: 'wholeWord', summary: 'Match whole words only', type: 'boolean' },
+        { name: 'regex', summary: 'Read the text as a regular expression', type: 'boolean' },
+      ],
+      invoke: async (input) =>
+        indexer().search({
+          text: asText(input.text),
+          include: asText(input.include),
+          caseSensitive: asFlag(input.caseSensitive),
+          wholeWord: asFlag(input.wholeWord),
+          regex: asFlag(input.regex),
+        }),
+    })
+    container.capability({
+      id: 'search.files',
+      summary: 'Finds documents by name.',
+      inputs: [{ name: 'text', summary: 'Part of the file name', type: 'string', required: true }],
+      invoke: async (input) => indexer().searchFiles({ text: asText(input.text) }),
+    })
+    container.capability({
+      id: 'search.planReplacement',
+      summary: 'Works out what each document would look like with a replacement applied.',
+      inputs: [
+        { name: 'text', summary: 'What to look for', type: 'string', required: true },
+        {
+          name: 'replacement',
+          summary: 'What to put in its place',
+          type: 'string',
+          required: true,
+        },
+        { name: 'include', summary: 'Only paths containing this text', type: 'string' },
+      ],
+      invoke: async (input) =>
+        indexer().planReplacement(
+          { text: asText(input.text), include: asText(input.include) },
+          asText(input.replacement),
+        ),
+    })
   }
 }

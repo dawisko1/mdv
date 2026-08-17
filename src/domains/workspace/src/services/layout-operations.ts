@@ -226,19 +226,41 @@ export function prune(node: PanelNode): PanelNode {
   if (isLeaf(node)) {
     return node
   }
-  const children = node.children
-    .map(prune)
-    .filter((child) => !isLeaf(child) || child.tabs.length > 0)
-  if (children.length === 0) {
+  const kept: PanelNode[] = []
+  const sizes: number[] = []
+  let released = 0
+  node.children.map(prune).forEach((child, index) => {
+    const size = node.sizes[index] ?? 1 / node.children.length
+    if (!isLeaf(child) || child.tabs.length > 0) {
+      kept.push(child)
+      sizes.push(size)
+    } else {
+      released += size
+    }
+  })
+  if (kept.length === 0) {
     return createPanel()
   }
-  if (children.length === 1) {
-    return children[0] as PanelNode
+  if (kept.length === 1) {
+    return kept[0] as PanelNode
   }
-  return { ...node, children, sizes: evenSizes(children.length) }
+  return { ...node, children: kept, sizes: absorb(sizes, released) }
 }
 
-/** Distributes the available space evenly between children. */
-function evenSizes(count: number): number[] {
-  return new Array<number>(count).fill(1 / count)
+/**
+ * Gives the space a closed panel gave up to the first pane that remains.
+ *
+ * Sizes used to be redistributed evenly, so closing one tab snapped every
+ * other pane to the same width and threw away whatever the user had dragged
+ * them to. Only the leftmost — topmost, in a column — changes now, which is the
+ * smallest movement that still uses the space.
+ *
+ * @param sizes - Sizes of the panes that remain, in order.
+ * @param released - Space the removed panes were occupying.
+ * @returns The sizes to apply, summing to the same total as before.
+ */
+function absorb(sizes: readonly number[], released: number): number[] {
+  const grown = [...sizes]
+  grown[0] = (grown[0] ?? 0) + released
+  return grown
 }

@@ -40,6 +40,9 @@
       "@xmled/events/abstractions": ["src/packages/events/src/abstractions.ts"],
       "@xmled/notifications": ["src/packages/notifications/src/index.ts"],
       "@xmled/notifications/abstractions": ["src/packages/notifications/src/abstractions.ts"],
+      "@xmled/agent": ["src/domains/agent/src/index.ts"],
+      "@xmled/agent/abstractions": ["src/domains/agent/src/abstractions.ts"],
+      "@xmled/agent-drivers": ["src/packages/agent-drivers/src/index.ts"],
       "@xmled/storage-drivers": ["src/packages/storage-drivers/src/index.ts"],
       "@xmled/storage-drivers/node": ["src/packages/storage-drivers/src/node.ts"],
       "@xmled/storage": ["src/domains/storage/src/index.ts"],
@@ -55,6 +58,7 @@
       "@xmled/api-domain": ["src/domains/api/src/index.ts"],
       "@xmled/database": ["src/database/src/index.ts"],
       "@xmled/app-config": ["src/config/src/index.ts"],
+      "@xmled/app-config/browser-environment": ["src/config/src/browser-environment.ts"],
       "@xmled/app-config/environment": ["src/config/src/environment-file.ts"],
       "@xmled/testing": ["tests/index.ts"]
     }

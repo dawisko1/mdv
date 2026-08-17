@@ -1,3 +1,4 @@
+import type { DocumentSlice } from '../contracts'
 import type { FileNode } from './file-node'
 import type { PanelNode } from './panel'
 import type { Preferences } from './preferences'
@@ -12,6 +13,14 @@ export interface BufferState {
   readonly savedContent: string
   /** Caret offset, restored with the session. */
   readonly caret: number
+  /**
+   * Which part of the document the buffer holds, when it holds only part.
+   *
+   * Absent for the ordinary case. Carried rather than interpreted: a save has
+   * to hand it back, or the held window is written over the whole file
+   * (ADR 034).
+   */
+  readonly window?: DocumentSlice
 }
 
 /**

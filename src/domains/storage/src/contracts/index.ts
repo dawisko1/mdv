@@ -75,6 +75,44 @@ export interface StorageDriver {
   exists(path: string): Promise<boolean>
 
   /**
+   * Measures a file without reading it.
+   *
+   * Present only when {@link StorageCapabilities.ranges} is true. This is the
+   * question that decides how a document is opened at all, so it has to be
+   * answerable on a file far too large to read (ADR 034).
+   *
+   * @param path - File to measure.
+   * @returns Its length in bytes.
+   */
+  measure?(path: string): Promise<number>
+
+  /**
+   * Reads part of a file.
+   *
+   * Present only when {@link StorageCapabilities.ranges} is true.
+   *
+   * @param path - File to read.
+   * @param start - Offset to read from, in bytes.
+   * @param end - Offset to read to, exclusive.
+   * @returns The text of that range.
+   */
+  readRange?(path: string, start: number, end: number): Promise<string>
+
+  /**
+   * Replaces part of a file, leaving the rest untouched.
+   *
+   * Present only when {@link StorageCapabilities.ranges} is true. Saving a
+   * document by rewriting it whole costs its whole size on every keystroke's
+   * worth of work; replacing a range costs the edit.
+   *
+   * @param path - File to change.
+   * @param start - Offset to replace from, in bytes.
+   * @param end - Offset to replace to, exclusive.
+   * @param text - Text to put in its place.
+   */
+  replaceRange?(path: string, start: number, end: number, text: string): Promise<void>
+
+  /**
    * Asks the user to choose a folder.
    *
    * Present only when {@link StorageCapabilities.browse} is true — a browser

@@ -14,9 +14,10 @@
   background: rgb(var(--xm-role-focus-rgb, 91 91 214) / 8%);
 }
 
+/* Width comes from the preference through a custom property, so dragging the
+   handle beside it is a preference change like any other. */
 .explorer {
   flex: 0 0 auto;
-  width: 240px;
-  min-width: 160px;
+  width: var(--xm-file-tree-width, 240px);
   border-right: 1px solid var(--xm-border);
 }

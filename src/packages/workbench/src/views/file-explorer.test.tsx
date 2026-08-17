@@ -238,3 +238,16 @@ describe('managing the workspace from the file tree', () => {
     expect(centre.current[0]).toMatchObject({ tone: 'danger', title: 'Could not delete that' })
   })
 })
+
+describe('resizing the file tree', () => {
+  it('takes its width from the preference', async () => {
+    const container = await renderExplorer()
+    await container.resolve(WorkspaceTokens.Facade).updatePreferences({ fileTreeWidth: 320 })
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Workspace root').closest('[class*="explorer"]')).toHaveStyle({
+        '--xm-file-tree-width': '320px',
+      }),
+    )
+  })
+})

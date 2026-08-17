@@ -1,10 +1,14 @@
-import { EditorState } from '@codemirror/state'
+import { foldedRanges, unfoldEffect } from '@codemirror/language'
+import { EditorState, type StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useEffect, useRef, type RefObject } from 'react'
 import type { EditorFacade } from '@xmled/editor/abstractions'
 import type { Preferences } from '@xmled/workspace/abstractions'
 import { buildEditorExtensions } from '../codemirror/extensions'
 import { useRelintOnWorkspaceChange } from './use-relint'
+
+/** How long scrolling settles before the visible range is reported. */
+const REVEAL_SETTLE_MS = 120
 
 /**
  * Inputs of {@link useCodeMirror}.
@@ -24,6 +28,15 @@ export interface CodeMirrorOptions {
   readonly onChange: (content: string) => void
   /** Called whenever the caret moves. */
   readonly onCaret: (offset: number) => void
+  /**
+   * Called with the middle of the visible range as the reader scrolls.
+   *
+   * A document held a window at a time has to page as the reader moves through
+   * it, and scrolling is how they move furthest: the caret can sit still while
+   * the viewport travels the length of the file (ADR 034). Absent for a host
+   * that does not window anything.
+   */
+  readonly onReveal?: (offset: number) => void
 }
 
 /**
@@ -40,6 +53,7 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
   const view = useRef<EditorView | null>(null)
   const latest = useRef(options)
   latest.current = options
+  const settling = useRef(0)
 
   const { documentId, preferences, editor } = options
 
@@ -64,12 +78,26 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
           preferences,
           onChange: (content) => latest.current.onChange(content),
           onCaret: (offset) => latest.current.onCaret(offset),
+          onViewport: (offset) => {
+            // Settled: scrolling fires this continuously, and paging a window
+            // is a read. One report once the reader stops is enough.
+            window.clearTimeout(settling.current)
+            settling.current = window.setTimeout(() => {
+              latest.current.onReveal?.(offset)
+            }, REVEAL_SETTLE_MS)
+          },
         }),
       }),
     })
     view.current = created
     created.focus()
+    // A caret placed in the initial state is not scrolled to. Opening at an
+    // element chosen in the outline therefore left the viewport at the top of
+    // the document, and in a long one the caret was nowhere in sight — the
+    // click looked as though it had done nothing.
+    revealCaret(created, created.state.selection.main.head)
     return () => {
+      window.clearTimeout(settling.current)
       created.destroy()
       view.current = null
     }
@@ -84,10 +112,58 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
     }
   }, [options.content])
 
+  useEffect(() => {
+    const current = view.current
+    if (!current) {
+      return
+    }
+    const caret = clampCaret(options.caret, current.state.doc.toString())
+    // Only when it actually differs: the editor reports every caret move back
+    // to the workspace, and answering that report would be a loop.
+    if (caret !== current.state.selection.main.head) {
+      current.dispatch({ selection: { anchor: caret } })
+      revealCaret(current, caret)
+    }
+  }, [options.caret])
+
   return host
 }
 
 /** Keeps a restored caret inside the document. */
 function clampCaret(caret: number, content: string): number {
   return Math.max(0, Math.min(caret, content.length))
+}
+
+/**
+ * Brings a position into view, opening whatever is hiding it.
+ *
+ * Centred rather than merely on screen, because the caller is usually arriving
+ * from somewhere else — the outline, a search result — and wants to see what
+ * surrounds the position rather than find it pinned against an edge. Folded
+ * ranges are opened first: scrolling to a position inside a collapsed element
+ * shows the collapsed line, which is not what was asked for.
+ *
+ * @param view - Editor to scroll.
+ * @param at - Offset to reveal.
+ */
+function revealCaret(view: EditorView, at: number): void {
+  view.dispatch({
+    effects: [...concealing(view, at), EditorView.scrollIntoView(at, { y: 'center' })],
+  })
+}
+
+/**
+ * Finds the folds hiding a position, as the effects that would open them.
+ *
+ * @param view - Editor to inspect.
+ * @param at - Offset that should become visible.
+ * @returns One unfold effect per range covering the offset.
+ */
+function concealing(view: EditorView, at: number): StateEffect<unknown>[] {
+  const opening: StateEffect<unknown>[] = []
+  const folded = foldedRanges(view.state)
+  folded.between(at, at, (from, to) => {
+    opening.push(unfoldEffect.of({ from, to }))
+  })
+  return opening
 }

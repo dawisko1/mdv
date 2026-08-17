@@ -1,4 +1,5 @@
 import {
+  asText,
   CoreTokens,
   Registry,
   type Container,
@@ -6,7 +7,7 @@ import {
   type ServiceProvider,
 } from '@xmled/ioc'
 import { asRootPort, type WorkspaceRootPort } from '@xmled/common'
-import type { DiagnosticProvider, LanguageRule } from './contracts'
+import type { DiagnosticProvider, LanguageRule, RangedStorage } from './contracts'
 import { defaultFormatOptions, type FormatOptions } from './model'
 import { EditorTokens } from './tokens'
 import { EditorFacade } from './facade/editor-facade'
@@ -30,6 +31,7 @@ import { TagMatcher } from './services/tag-matcher'
 import { WorkspaceSchemaProvider } from './services/workspace-schema-provider'
 import { XmlFormatter } from './services/xml-formatter'
 import { XmlParser } from './services/xml-parser'
+import { LargeDocumentService } from './services/large-document-service'
 import { XmlScanner } from './services/xml-scanner'
 import { XmlVocabularyExtractor } from './services/xml-vocabulary-extractor'
 import {
@@ -78,6 +80,82 @@ export class EditorServiceProvider implements ServiceProvider {
     this.registerCompletion(container)
     this.registerPersistence(container)
     this.registerFacade(container)
+    this.registerLargeDocuments(container)
+    this.offerCapabilities(container)
+  }
+
+  /**
+   * Binds the service that opens documents too large to hold.
+   *
+   * Resolved lazily against whatever ranged storage the host bound; a host that
+   * bound none gets a service that answers "read it whole" to everything, which
+   * is the correct answer for a storage with no ranges (ADR 034).
+   */
+  private registerLargeDocuments(container: MutableContainer): void {
+    container.singleton(
+      EditorTokens.LargeDocuments,
+      (c) =>
+        new LargeDocumentService(
+          c.has(EditorTokens.RangedStorage)
+            ? c.resolve(EditorTokens.RangedStorage)
+            : WITHOUT_RANGES,
+        ),
+    )
+  }
+
+  /**
+   * States what this domain can be asked to do.
+   *
+   * Declared by the domain that owns the intents rather than listed centrally,
+   * so an application that installs the editor gains them and one that does
+   * not offers nothing (ADR 033).
+   */
+  private offerCapabilities(container: MutableContainer): void {
+    const editor = (): EditorFacade => container.resolve(EditorTokens.Facade)
+
+    container.capability({
+      id: 'editor.outline',
+      summary: 'Lists the element structure of an XML document.',
+      inputs: [{ name: 'source', summary: 'XML text', type: 'string', required: true }],
+      invoke: async (input) => editor().outlineOf(asText(input.source)),
+    })
+    container.capability({
+      id: 'editor.diagnose',
+      summary: 'Reports what is wrong with an XML document.',
+      inputs: [
+        {
+          name: 'documentId',
+          summary: 'Identifier of the document',
+          type: 'string',
+          required: true,
+        },
+        { name: 'source', summary: 'XML text', type: 'string', required: true },
+      ],
+      invoke: async (input) => editor().diagnose(asText(input.documentId), asText(input.source)),
+    })
+    container.capability({
+      id: 'editor.format',
+      summary: 'Reformats an XML document, leaving its meaning unchanged.',
+      inputs: [{ name: 'source', summary: 'XML text', type: 'string', required: true }],
+      invoke: async (input) => {
+        const formatted = editor().format(asText(input.source))
+        return formatted.ok ? formatted.value : asText(input.source)
+      },
+    })
+    container.capability({
+      id: 'editor.fixAll',
+      summary: 'Applies every fix the document can be corrected with automatically.',
+      inputs: [
+        {
+          name: 'documentId',
+          summary: 'Identifier of the document',
+          type: 'string',
+          required: true,
+        },
+        { name: 'source', summary: 'XML text', type: 'string', required: true },
+      ],
+      invoke: async (input) => editor().fixAll(asText(input.documentId), asText(input.source)),
+    })
   }
 
   /** {@inheritDoc ServiceProvider.boot} */
@@ -162,6 +240,7 @@ export class EditorServiceProvider implements ServiceProvider {
         new FileDocumentRepository(
           c.resolve(CoreTokens.FileSystem),
           asRootPort(this.options.workspaceRoot),
+          c.resolve(EditorTokens.LargeDocuments),
         ),
     )
   }
@@ -187,4 +266,17 @@ export class EditorServiceProvider implements ServiceProvider {
         ),
     )
   }
+}
+
+/**
+ * The storage a host without ranges effectively has.
+ *
+ * Answering honestly rather than throwing: every document is read whole, which
+ * is what a storage serving whole documents can do.
+ */
+const WITHOUT_RANGES: RangedStorage = {
+  capabilities: { ranges: false },
+  measure: () => Promise.resolve(0),
+  readRange: () => Promise.resolve(''),
+  replaceRange: () => Promise.resolve(),
 }

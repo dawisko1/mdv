@@ -3,6 +3,7 @@ import type {
   CorrectionOutcome,
   DocumentGateway,
   OpenedDocument,
+  RevealedDocument,
 } from '@xmled/workspace/abstractions'
 import type { MemoryFileSystem } from './memory-file-system'
 
@@ -27,6 +28,18 @@ export class MemoryDocumentGateway implements DocumentGateway {
     private readonly files: MemoryFileSystem,
     private readonly root = '/w',
   ) {}
+
+  /**
+   * Hands the document straight back.
+   *
+   * The fake holds every document whole, so there is never a window to move.
+   *
+   * @param document - Document being read.
+   * @returns The same document.
+   */
+  public async reveal(document: OpenedDocument, at: number): Promise<RevealedDocument> {
+    return { document, at }
+  }
 
   /** {@inheritDoc @xmled/workspace#DocumentGateway.open} */
   public async open(path: string): Promise<OpenedDocument | null> {

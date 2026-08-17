@@ -1,8 +1,13 @@
 // noinspection TypeScriptRedundantGenericType
 
 import type { Result } from '@xmled/common'
-import type { EditorFacade } from '@xmled/editor'
-import type { CorrectionOutcome, DocumentGateway, OpenedDocument } from '@xmled/workspace'
+import type { EditorDocument, EditorFacade } from '@xmled/editor'
+import type {
+  CorrectionOutcome,
+  DocumentGateway,
+  OpenedDocument,
+  RevealedDocument,
+} from '@xmled/workspace'
 
 /**
  * Connects the workspace to the editing domain.
@@ -22,14 +27,18 @@ export class EditorDocumentGateway implements DocumentGateway {
   /** {@inheritDoc @xmled/workspace#DocumentGateway.open} */
   public async open(path: string): Promise<OpenedDocument | null> {
     const document = await this.editor.open(path)
-    return document
-      ? { id: document.id, path: document.path, title: document.title, content: document.content }
-      : null
+    return document ? toWorkspace(document) : null
+  }
+
+  /** {@inheritDoc @xmled/workspace#DocumentGateway.reveal} */
+  public async reveal(document: OpenedDocument, at: number): Promise<RevealedDocument> {
+    const revealed = await this.editor.revealAt(toEditor(document), at)
+    return { document: toWorkspace(revealed.document), at: revealed.at }
   }
 
   /** {@inheritDoc @xmled/workspace#DocumentGateway.save} */
   public async save(document: OpenedDocument): Promise<void> {
-    await this.editor.save({ ...document, version: 0, dirty: true })
+    await this.editor.save(toEditor(document))
   }
 
   /** {@inheritDoc @xmled/workspace#DocumentGateway.format} */
@@ -45,5 +54,51 @@ export class EditorDocumentGateway implements DocumentGateway {
       applied: outcome.applied.length,
       unfixable: outcome.unfixable,
     }
+  }
+}
+
+/**
+ * States an editor document in the workspace's vocabulary.
+ *
+ * The window is carried across rather than dropped: the workspace hands it back
+ * on a save, and without it the held text would be written over the whole file
+ * (ADR 034). Its `text` is not carried, because that is `content`.
+ */
+function toWorkspace(document: EditorDocument): OpenedDocument {
+  return {
+    id: document.id,
+    path: document.path,
+    title: document.title,
+    content: document.content,
+    ...(document.window
+      ? {
+          window: {
+            start: document.window.start,
+            end: document.window.end,
+            totalBytes: document.window.totalBytes,
+          },
+        }
+      : {}),
+  }
+}
+
+/**
+ * States a workspace document in the editor's vocabulary.
+ *
+ * The slice says *where* the held text came from and nothing about what it
+ * said: the text as it was read is the editor's own baseline, remembered by
+ * whoever did the reading. Carrying a copy back would double the memory the
+ * windowing exists to save, and a stale copy would measure an edit against
+ * itself and save nothing (ADR 034).
+ */
+function toEditor(document: OpenedDocument): EditorDocument {
+  return {
+    id: document.id,
+    path: document.path,
+    title: document.title,
+    content: document.content,
+    version: 0,
+    dirty: true,
+    ...(document.window ? { window: document.window } : {}),
   }
 }

@@ -23,6 +23,11 @@ const bridge: DesktopBridge = {
     move: (from: string, to: string) =>
       ipcRenderer.invoke(Channels.fileMove, from, to) as Promise<void>,
     browse: () => ipcRenderer.invoke(Channels.fileBrowse) as Promise<string | null>,
+    measure: (path: string) => ipcRenderer.invoke(Channels.fileMeasure, path) as Promise<number>,
+    readRange: (path: string, start: number, end: number) =>
+      ipcRenderer.invoke(Channels.fileReadRange, path, start, end) as Promise<string>,
+    replaceRange: (path: string, start: number, end: number, text: string) =>
+      ipcRenderer.invoke(Channels.fileReplaceRange, path, start, end, text) as Promise<void>,
   },
   preferences: {
     load: () => ipcRenderer.invoke(Channels.preferencesLoad) as Promise<Preferences>,
