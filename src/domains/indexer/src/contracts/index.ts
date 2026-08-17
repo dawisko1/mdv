@@ -102,6 +102,10 @@ export interface IndexStore {
 
   /**
    * Empties the index.
+   *
+   * A scan states what the corpus contains, so it replaces the index rather
+   * than adding to it; otherwise a second workspace inherits the vocabulary of
+   * the first.
    */
   clear(): void
 }

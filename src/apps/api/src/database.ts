@@ -1,5 +1,6 @@
 import {
   AccountRepository,
+  DocumentRepository,
   Migrator,
   migrations,
   openDriver,
@@ -7,8 +8,12 @@ import {
   type PersistenceDriver,
 } from '@xmled/database'
 import { serverPersistenceConfig } from '@xmled/app-config'
-import type { AccountRepository as DomainAccounts } from '@xmled/api-domain'
+import type {
+  AccountRepository as DomainAccounts,
+  DocumentRepository as DomainDocuments,
+} from '@xmled/api-domain'
 import { AccountRepositoryAdapter } from './repositories/account-repository-adapter'
+import { DocumentRepositoryAdapter } from './repositories/document-repository-adapter'
 
 const RETRY_DELAY_MS = 1000
 
@@ -20,6 +25,8 @@ export interface ServerStorage {
   readonly driver: PersistenceDriver
   /** Account repository bound behind the domain contract. */
   readonly accounts: DomainAccounts
+  /** Document repository bound behind the domain contract. */
+  readonly documents: DomainDocuments
 }
 
 /**
@@ -41,7 +48,11 @@ export async function openStorage(attempts = 30): Promise<ServerStorage> {
   await waitForEngine(driver, attempts)
   await new Migrator(driver, migrations).up()
 
-  return { driver, accounts: new AccountRepositoryAdapter(new AccountRepository(driver)) }
+  return {
+    driver,
+    accounts: new AccountRepositoryAdapter(new AccountRepository(driver)),
+    documents: new DocumentRepositoryAdapter(new DocumentRepository(driver)),
+  }
 }
 
 /**

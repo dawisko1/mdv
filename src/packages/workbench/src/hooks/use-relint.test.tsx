@@ -1,10 +1,12 @@
 import { render } from '@testing-library/react'
 import { useRef, type ReactElement } from 'react'
 import type { EditorView } from '@codemirror/view'
-import { createApplicationContainer } from '@xmled/app-config'
+import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
 import { EventTokens, Events } from '@xmled/events'
 import { createInMemoryRuntime } from '@xmled/fakes'
 import type { Container } from '@xmled/ioc'
+import { LinkTokens } from '@xmled/link-viewer'
+import { StorageTokens } from '@xmled/storage'
 import { ContainerProvider } from '@xmled/workbench'
 import { useRelintOnWorkspaceChange } from './use-relint'
 
@@ -29,10 +31,13 @@ async function mount(
 ): Promise<{ readonly container: Container; readonly unmount: () => void }> {
   const container = await createApplicationContainer(
     createInMemoryRuntime({
-      documents: { '/w/guide.xml': '<guide />', '/w/api.xml': '<api />' },
+      documents: { '/w/guide.xml': '<guide><reference to="api" /></guide>' },
       workspaceRoot: '/w',
     }),
   )
+  // Indexed before the tab mounts, as a real session is: the sweep emits, and
+  // counting that emission as a re-lint would hide whether the later ones fire.
+  await indexWorkspaceGraph(container, '/w')
   const { unmount } = render(
     <ContainerProvider container={container}>
       <Host editor={editor} />
@@ -41,44 +46,54 @@ async function mount(
   return { container, unmount }
 }
 
-beforeEach(() => relinted.mockClear())
+beforeEach(() => {
+  relinted.mockReset()
+})
 
 describe('re-linting when the workspace changes', () => {
-  it('looks again once a file the document referred to exists', async () => {
+  it('looks again once the index has taken a new file into account', async () => {
     const { container } = await mount()
-
-    container.resolve(EventTokens.Bus).publish(Events.NodeCreated, {
-      node: { path: '/w/api.xml', name: 'api.xml', kind: 'file' },
+    const links = container.resolve(LinkTokens.Facade)
+    const looks: string[][] = []
+    relinted.mockImplementation(() => {
+      looks.push(links.documentsIndexed().map((document) => document.path))
     })
 
-    // Every tab but the one being typed in kept its stale squiggle: CodeMirror
-    // re-lints on its own changes, and a missing link is a fact about the
-    // workspace, not about this document's text.
-    expect(relinted).toHaveBeenCalledWith(EDITOR)
+    await container
+      .resolve(StorageTokens.Facade)
+      .create({ parentPath: '/w', name: 'api.xml', kind: 'file', contents: '<api />' })
+
+    // The ordering is the whole fix. Indexing a created file is asynchronous,
+    // so re-linting on the storage fact ran before the index had caught up and
+    // re-read the same stale answer — the squiggle survived its own resolution.
+    expect(looks.length).toBeGreaterThan(0)
+    expect(looks[looks.length - 1]).toContain('/w/api.xml')
   })
 
-  it('looks again once a file is removed, saved, or moved', async () => {
+  it('looks again once a document is saved, so every other tab agrees', async () => {
     const { container } = await mount()
-    const bus = container.resolve(EventTokens.Bus)
 
-    bus.publish(Events.NodeRemoved, { path: '/w/api.xml' })
-    bus.publish(Events.DocumentSaved, {
+    container.resolve(EventTokens.Bus).publish(Events.DocumentSaved, {
       documentId: 'guide',
       path: '/w/guide.xml',
       content: '<guide />',
     })
-    bus.publish(Events.NodeMoved, {
-      node: { path: '/w/moved.xml', name: 'moved.xml', kind: 'file' },
-      previousPath: '/w/guide.xml',
-    })
 
-    expect(relinted).toHaveBeenCalledTimes(3)
+    expect(relinted).toHaveBeenCalledWith(EDITOR)
+  })
+
+  it('looks again once a file is removed', async () => {
+    const { container } = await mount()
+
+    await container.resolve(StorageTokens.Facade).remove({ path: '/w/guide.xml' }, 'file')
+
+    expect(relinted).toHaveBeenCalledWith(EDITOR)
   })
 
   it('does nothing before the editor is mounted', async () => {
     const { container } = await mount(null)
 
-    container.resolve(EventTokens.Bus).publish(Events.NodeRemoved, { path: '/w/api.xml' })
+    container.resolve(EventTokens.Bus).publish(Events.ReferencesIndexed, { indexed: 1 })
 
     expect(relinted).not.toHaveBeenCalled()
   })
@@ -86,17 +101,14 @@ describe('re-linting when the workspace changes', () => {
   it('stops listening once the tab closes', async () => {
     const { container, unmount } = await mount()
     const bus = container.resolve(EventTokens.Bus)
-    // A delta, not a count: the container has its own listeners on this event.
-    const mounted = bus.subscriberCount(Events.NodeCreated)
+    const mounted = bus.subscriberCount(Events.ReferencesIndexed)
 
     unmount()
-    bus.publish(Events.NodeCreated, {
-      node: { path: '/w/api.xml', name: 'api.xml', kind: 'file' },
-    })
+    bus.publish(Events.ReferencesIndexed, { indexed: 1 })
 
     // A closed tab must take its subscriptions with it, or a long session
     // accumulates a re-lint for every document ever opened.
-    expect(bus.subscriberCount(Events.NodeCreated)).toBe(mounted - 1)
+    expect(bus.subscriberCount(Events.ReferencesIndexed)).toBe(mounted - 1)
     expect(relinted).not.toHaveBeenCalled()
   })
 })

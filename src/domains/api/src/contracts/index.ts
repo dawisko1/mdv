@@ -1,4 +1,4 @@
-import type { Account, AccountRole } from '../model'
+import type { Account, AccountRole, Document, DocumentDraft } from '../model'
 
 /**
  * An account together with its stored credential.
@@ -40,6 +40,55 @@ export interface AccountRepository {
     readonly passwordHash: string
     readonly role: AccountRole
   }): Promise<Account>
+}
+
+/**
+ * Persistence boundary for documents.
+ *
+ * Every method is scoped by the owning account rather than trusting the
+ * identifier alone: an identifier is client-supplied, so a repository that
+ * looked one up on its own would hand one account another's document.
+ *
+ * Nothing here names an engine. The host binds an implementation over whatever
+ * driver it configured, which is what lets the same rules serve an in-memory
+ * store in tests and a SQL engine in production (ADR 017).
+ */
+export interface DocumentRepository {
+  /**
+   * Lists every document of one account.
+   *
+   * @param accountId - Owner whose documents to list.
+   * @returns The documents, in a stable order.
+   */
+  listFor(accountId: number): Promise<readonly Document[]>
+
+  /**
+   * Finds one document of one account.
+   *
+   * @param accountId - Owner the document must belong to.
+   * @param id - Identifier of the document.
+   * @returns The document, or `null` when the account has no such document.
+   */
+  findFor(accountId: number, id: string): Promise<Document | null>
+
+  /**
+   * Stores a document, replacing any the account already had under that id.
+   *
+   * @param accountId - Owner the document belongs to.
+   * @param id - Identifier of the document.
+   * @param draft - Path, title and content to store.
+   * @returns The stored document.
+   */
+  save(accountId: number, id: string, draft: DocumentDraft): Promise<Document>
+
+  /**
+   * Removes one document of one account.
+   *
+   * @param accountId - Owner the document must belong to.
+   * @param id - Identifier of the document.
+   * @returns True when a document was removed.
+   */
+  removeFor(accountId: number, id: string): Promise<boolean>
 }
 
 /**

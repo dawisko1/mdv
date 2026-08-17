@@ -12,12 +12,12 @@ import { useService } from '../container/container-context'
  * right the moment it does. CodeMirror only re-lints when its own document
  * changes, so every other open tab kept its squiggle until it was typed in.
  *
- * Subscribing to the event lane rather than to the link viewer keeps this
- * honest about what it is waiting for — something happened that a diagnostic
- * might have an opinion about — and works whether or not the graph is
- * installed (ADR 027). The four events are listed one by one rather than
- * iterated: their payloads differ, and an array of them would erase the type
- * that makes `subscribe` safe.
+ * The cue is the index announcing that it changed, not storage announcing that
+ * a file did. Indexing a created file is asynchronous, so re-linting on the
+ * storage fact ran first and re-read the index it was already holding — the
+ * squiggle survived its own fix. Subscribing to the event lane rather than to
+ * the link viewer keeps the workbench working whether or not that domain is
+ * installed (ADR 027).
  *
  * @param view - The editor to re-lint, once it exists.
  */
@@ -31,12 +31,7 @@ export function useRelintOnWorkspaceChange(view: RefObject<EditorView | null>): 
         forceLinting(editor)
       }
     }
-    const stops = [
-      events.subscribe(Events.NodeCreated, relint),
-      events.subscribe(Events.NodeRemoved, relint),
-      events.subscribe(Events.NodeMoved, relint),
-      events.subscribe(Events.DocumentSaved, relint),
-    ]
-    return () => stops.forEach((stop) => stop())
+    const stop = events.subscribe(Events.ReferencesIndexed, relint)
+    return stop
   }, [events, view])
 }

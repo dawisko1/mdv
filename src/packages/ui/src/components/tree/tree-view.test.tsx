@@ -36,6 +36,35 @@ describe('TreeView', () => {
     expect(onSelect).toHaveBeenCalledWith('child')
   })
 
+  it('expands a branch from the arrow without activating the row', async () => {
+    const onSelect = jest.fn()
+    render(<TreeView label="Files" items={items} onSelect={onSelect} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Expand chapters' }))
+
+    // The arrow used to be decoration, so the click reached the row underneath
+    // and counted as activating the node. In the outline that navigates to the
+    // editor, which left no way to open a node and read what is inside it.
+    expect(screen.getByText('intro.xml')).toBeInTheDocument()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('collapses a branch from the arrow', async () => {
+    const onSelect = jest.fn()
+    render(<TreeView label="Files" items={items} defaultExpanded={['root']} onSelect={onSelect} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse chapters' }))
+
+    expect(screen.queryByText('intro.xml')).not.toBeInTheDocument()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('gives a leaf no arrow to press', () => {
+    render(<TreeView label="Files" items={items} defaultExpanded={['root']} onSelect={jest.fn()} />)
+
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
   it('marks the selected row for assistive technology', () => {
     render(
       <TreeView

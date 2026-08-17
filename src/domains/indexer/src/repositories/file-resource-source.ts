@@ -1,4 +1,4 @@
-import type { FileSystemPort } from '@xmled/common'
+import { asRootPort, type FileSystemPort, type WorkspaceRootPort } from '@xmled/common'
 import type { ResourceSource } from '../contracts'
 import type { IndexedResource } from '../model'
 
@@ -6,8 +6,13 @@ import type { IndexedResource } from '../model'
  * Settings of a file-backed corpus.
  */
 export interface FileResourceSourceOptions {
-  /** Absolute path the scan starts from. */
-  readonly root: string
+  /**
+   * Workspace the scan starts from.
+   *
+   * A port rather than a path so a scan after a second folder is opened reads
+   * that folder rather than the one the container was built with.
+   */
+  readonly root: string | WorkspaceRootPort
   /** Extensions taken into the corpus, lower-cased and dotted. */
   readonly extensions: readonly string[]
   /** Directory names never descended into. */
@@ -26,6 +31,8 @@ const DEFAULT_IGNORE = ['node_modules', '.git', 'dist', 'out']
 export class FileResourceSource implements ResourceSource {
   private readonly ignored: ReadonlySet<string>
 
+  private readonly root: WorkspaceRootPort
+
   /**
    * Creates the source.
    *
@@ -37,12 +44,13 @@ export class FileResourceSource implements ResourceSource {
     private readonly options: FileResourceSourceOptions,
   ) {
     this.ignored = new Set(options.ignore ?? DEFAULT_IGNORE)
+    this.root = asRootPort(options.root)
   }
 
   /** {@inheritDoc ResourceSource.list} */
   public async list(): Promise<readonly IndexedResource[]> {
     const found: IndexedResource[] = []
-    await this.walk(this.options.root, found)
+    await this.walk(this.root.current(), found)
     return found
   }
 
@@ -54,7 +62,7 @@ export class FileResourceSource implements ResourceSource {
   /** {@inheritDoc ResourceSource.describe} */
   public describe(locator: string): IndexedResource {
     const normalised = locator.replace(/\\/g, '/')
-    const root = this.options.root.replace(/\\/g, '/')
+    const root = this.root.current().replace(/\\/g, '/')
     const relative = normalised.startsWith(root) ? normalised.slice(root.length + 1) : normalised
     return {
       id: relative,

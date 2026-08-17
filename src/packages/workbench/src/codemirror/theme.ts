@@ -25,11 +25,21 @@ const chrome = EditorView.theme({
     color: 'var(--xm-text-muted)',
     border: 'none',
   },
-  '.cm-activeLine': { backgroundColor: 'var(--xm-bg-hover)' },
-  '.cm-activeLineGutter': { backgroundColor: 'var(--xm-bg-hover)' },
+  // Translucent on purpose. CodeMirror paints selection in a layer beneath the
+  // line, so an opaque active line hid every selection made on it — the one
+  // line the user is most likely to be selecting on.
+  '.cm-activeLine': { backgroundColor: 'rgb(var(--xm-role-hover-rgb) / 35%)' },
+  '.cm-activeLineGutter': { backgroundColor: 'rgb(var(--xm-role-hover-rgb) / 35%)' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
-    backgroundColor: 'var(--xm-bg-active)',
+    backgroundColor: 'rgb(var(--xm-role-focus-rgb) / 38%)',
   },
+  // `drawSelection` hides the native caret and draws this border instead, so
+  // `caret-color` alone left the cursor at the library's default black —
+  // invisible against a dark ground.
+  '.cm-cursor, .cm-dropCursor': {
+    borderLeft: '2px solid var(--xm-role-reading)',
+  },
+  '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--xm-role-reading)' },
   '.cm-matching-tag': {
     backgroundColor: 'var(--xm-bg-active)',
     borderBottom: '1px solid var(--xm-accent)',

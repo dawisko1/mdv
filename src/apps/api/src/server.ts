@@ -176,7 +176,7 @@ export async function start(): Promise<void> {
   })
 
   const storage = await logger.measureAsync('api.boot.storage', () => openStorage())
-  await bootContainer(storage.accounts)
+  await bootContainer(storage.accounts, storage.documents)
 
   const { host, port } = apiConfig
   const server = createApp({ driver: storage.driver, logger }).listen(port, host, () => {

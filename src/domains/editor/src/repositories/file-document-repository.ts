@@ -1,4 +1,4 @@
-import { documentIdFromPath, type FileSystemPort } from '@xmled/common'
+import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@xmled/common'
 import type { DocumentRepository } from '../contracts'
 import type { DocumentDescriptor, DocumentId, EditorDocument } from '../model'
 
@@ -32,16 +32,16 @@ export class FileDocumentRepository implements DocumentRepository {
    * Creates the repository.
    *
    * @param files - Storage boundary used for every access.
-   * @param root - Workspace root every identifier is relative to.
+   * @param root - Workspace every identifier is relative to.
    */
   public constructor(
     private readonly files: FileSystemPort,
-    private readonly root: string,
+    private readonly root: WorkspaceRootPort,
   ) {}
 
   /** {@inheritDoc DocumentRepository.findById} */
   public async findById(id: DocumentId): Promise<EditorDocument | null> {
-    const path = this.paths.get(id) ?? `${this.root}/${id}.xml`
+    const path = this.paths.get(id) ?? `${this.root.current()}/${id}.xml`
     return this.findByPath(path)
   }
 
@@ -89,8 +89,9 @@ export class FileDocumentRepository implements DocumentRepository {
   /** Derives the identifier and title of a document from its path. */
   private describe(path: string): DocumentDescriptor {
     const normalised = path.replace(/\\/g, '/')
-    const relative = normalised.startsWith(this.root.replace(/\\/g, '/'))
-      ? normalised.slice(this.root.length + 1)
+    const root = this.root.current()
+    const relative = normalised.startsWith(root.replace(/\\/g, '/'))
+      ? normalised.slice(root.length + 1)
       : normalised
     return {
       id: documentIdFromPath(relative),

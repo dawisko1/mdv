@@ -52,6 +52,26 @@ describe('CompletionService', () => {
     expect(items[0]).toMatchObject({ insertText: 'id=""', cursorOffset: 4, kind: 'attribute' })
   })
 
+  it('does not propose an attribute the tag already carries', () => {
+    // An attribute may appear once per element, so proposing one that is
+    // already written is proposing something invalid.
+    expect(labelsOf(propose('<note id="a" |>'))).toEqual(['status'])
+  })
+
+  it('ignores an attribute written after the caret', () => {
+    expect(labelsOf(propose('<note | status="draft">'))).toEqual(['id'])
+  })
+
+  it('still proposes the attribute being retyped', () => {
+    // The name under the caret is what the proposals are answering; excluding
+    // it would empty the list the moment the user typed its first letter.
+    expect(labelsOf(propose('<note st|>'))).toEqual(['status'])
+  })
+
+  it('does not mistake an equals sign inside a value for an attribute', () => {
+    expect(labelsOf(propose('<note status="a=b" |>'))).toEqual(['id'])
+  })
+
   it('proposes values already used for the attribute', () => {
     expect(labelsOf(propose('<note status="|">'))).toEqual(['draft'])
   })

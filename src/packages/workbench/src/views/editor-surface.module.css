@@ -9,6 +9,13 @@
   height: 100%;
 }
 
+/* The one surface that really is prose: the chrome around it is not. */
+.editor :global(.cm-content),
+.editor :global(.cm-line) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .editor :global(.cm-editor.cm-focused) {
   outline: none;
 }

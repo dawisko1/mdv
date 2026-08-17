@@ -105,8 +105,12 @@ export class CompletionService implements CompletionProvider {
     context: Extract<CompletionContext, { kind: 'attribute-name' }>,
     schema: DocumentSchema,
   ): CompletionItem[] {
-    return rank(schema.attributesOf(context.element), 100, `on <${context.element}>`).map(
-      (entry) => ({
+    // An attribute may appear once per element, so anything already written on
+    // this tag is not a proposal — it is a mistake waiting to be made.
+    const taken = new Set(context.present)
+    return rank(schema.attributesOf(context.element), 100, `on <${context.element}>`)
+      .filter((entry) => !taken.has(entry.label))
+      .map((entry) => ({
         label: entry.label,
         kind: 'attribute',
         detail: entry.detail,
@@ -114,8 +118,7 @@ export class CompletionService implements CompletionProvider {
         cursorOffset: entry.label.length + 2,
         replaceRange: context.replaceRange,
         score: entry.score,
-      }),
-    )
+      }))
   }
 
   /** Proposes values, switching to link targets inside `reference/@to`. */

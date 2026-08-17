@@ -90,3 +90,45 @@ export interface LoggerPort {
    */
   error(message: string, context?: Readonly<Record<string, unknown>>): void
 }
+
+/**
+ * Where the open workspace lives.
+ *
+ * A root used to be captured once, at container construction, by everything
+ * that needed one. Opening a second folder then left every index reading the
+ * first — two workspaces mixed into one picture, with no way back. Asking for
+ * the root instead of holding it is what lets it change during a session.
+ */
+export interface WorkspaceRootPort {
+  /**
+   * Reads the root of the workspace currently open.
+   *
+   * @returns The absolute path of the open workspace.
+   */
+  current(): string
+}
+
+/**
+ * Wraps a root that will never change.
+ *
+ * For a host or a test that opens exactly one workspace and is done.
+ *
+ * @param path - Absolute path of the workspace.
+ * @returns A port answering with that path forever.
+ */
+export function fixedRoot(path: string): WorkspaceRootPort {
+  return { current: () => path }
+}
+
+/**
+ * Reads a root supplied as either a path or a port.
+ *
+ * Lets a caller that has only a string keep passing one while the product
+ * moves to the port.
+ *
+ * @param root - Path of the workspace, or a port answering with it.
+ * @returns A port answering with the root.
+ */
+export function asRootPort(root: string | WorkspaceRootPort): WorkspaceRootPort {
+  return typeof root === 'string' ? fixedRoot(root) : root
+}

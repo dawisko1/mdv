@@ -78,6 +78,14 @@ export class LinkViewerServiceProvider implements ServiceProvider {
     const events = container.resolve(EventTokens.Bus)
     const graph = container.resolve(LinkTokens.Facade)
 
+    // Every path into the index ends in one emission, so bridging here covers
+    // the initial sweep, an edit, a save and a deletion alike — and it fires
+    // after the index has actually changed, which is what makes it usable as
+    // the cue to re-derive anything read off the index.
+    graph.changes.subscribe(() => {
+      events.publish(Events.ReferencesIndexed, { indexed: graph.documentsIndexed().length })
+    })
+
     events.subscribe(Events.NodeCreated, ({ node }) => {
       if (node.kind === 'file') {
         void graph.refresh(node.path)

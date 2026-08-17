@@ -38,12 +38,31 @@ export const Events = {
   NodeRemoved: eventType<{ readonly path: string }>('storage.node.removed'),
   /** A folder was opened as a workspace root. */
   RootOpened: eventType<{ readonly path: string; readonly label: string }>('storage.root.opened'),
+  /**
+   * Every index has finished taking a newly opened workspace into account.
+   *
+   * {@link Events.RootOpened} says a folder was chosen; this says the graph and
+   * the vocabulary now describe it. Re-indexing is asynchronous and a publisher
+   * never waits for its subscribers, so this is the only point at which the new
+   * workspace is actually ready to be shown.
+   */
+  WorkspaceIndexed: eventType<{ readonly root: string }>('workspace.indexed'),
   /** A document was written to storage, with the text that reached it. */
   DocumentSaved: eventType<{
     readonly documentId: string
     readonly path: string
     readonly content: string
   }>('workspace.document.saved'),
+  /**
+   * The reference index finished taking a change into account.
+   *
+   * Distinct from the storage facts above on purpose: those say a file changed,
+   * this says the answer to "does this reference resolve?" may have changed.
+   * Indexing happens after the announcement that triggered it, so anything
+   * re-deriving diagnostics has to wait for this one or it re-reads the index
+   * it was already holding.
+   */
+  ReferencesIndexed: eventType<{ readonly indexed: number }>('links.references.indexed'),
   /** Something the user should be told, raised by anything, rendered by an edge. */
   MessageRaised: eventType<{
     readonly title: string

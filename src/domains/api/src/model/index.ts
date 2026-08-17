@@ -24,6 +24,65 @@ export interface Account {
 export type AccountRole = 'owner' | 'editor' | 'reader'
 
 /**
+ * A stored document, as every consumer outside the domain sees it.
+ */
+export interface Document {
+  /** Identifier, unique within one account's workspace. */
+  readonly id: string
+  /** Path inside the workspace, relative to its root. */
+  readonly path: string
+  /** Display title. */
+  readonly title: string
+  /** XML source. */
+  readonly content: string
+}
+
+/**
+ * Fields accepted when storing a document.
+ */
+export interface DocumentDraft {
+  /** Path inside the workspace, relative to its root. */
+  readonly path: string
+  /** Display title. */
+  readonly title: string
+  /** XML source. */
+  readonly content: string
+}
+
+/**
+ * Raised when a document is asked for and the account does not have one.
+ *
+ * Separate from a general failure because the boundary owes the client a 404
+ * here: "there is no such document of yours" is an answer, not a breakage.
+ */
+export class DocumentNotFoundError extends Error {
+  /**
+   * Creates the error.
+   *
+   * @param id - Identifier that matched nothing.
+   */
+  public constructor(public readonly id: string) {
+    super(`No document “${id}” exists in this workspace`)
+    this.name = 'DocumentNotFoundError'
+  }
+}
+
+/**
+ * Raised when a document is refused before it reaches storage.
+ */
+export class InvalidDocumentError extends Error {
+  /**
+   * Creates the error.
+   *
+   * @param message - Why the document was refused.
+   */
+  public constructor(message: string) {
+    super(message)
+    this.name = 'InvalidDocumentError'
+  }
+}
+
+/**
  * Credentials presented at sign-in.
  */
 export interface Credentials {

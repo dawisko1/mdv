@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-docs",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=@xmled/api-docs", "--", "--port", "5199"],
+      "port": 5199
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=@xmled/docs", "--", "--port", "5185"],
+      "port": 5185
+    }
+  ]
+}

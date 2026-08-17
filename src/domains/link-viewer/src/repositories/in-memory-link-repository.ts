@@ -31,4 +31,9 @@ export class InMemoryLinkRepository implements LinkRepository {
   public remove(id: DocumentId): void {
     this.entries.delete(id)
   }
+
+  /** {@inheritDoc LinkRepository.clear} */
+  public clear(): void {
+    this.entries.clear()
+  }
 }

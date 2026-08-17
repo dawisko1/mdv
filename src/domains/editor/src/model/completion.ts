@@ -39,6 +39,13 @@ export type CompletionContext =
       readonly element: string
       readonly prefix: string
       readonly replaceRange: TextRange
+      /**
+       * Attributes already written on the tag being edited.
+       *
+       * An attribute may appear once per element, so proposing one that is
+       * already there is proposing something invalid.
+       */
+      readonly present: readonly string[]
     }
   | {
       readonly kind: 'attribute-value'

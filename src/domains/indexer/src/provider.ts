@@ -1,4 +1,5 @@
 import { CoreTokens, Registry, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import type { WorkspaceRootPort } from '@xmled/common'
 import type { IndexContributor } from './contracts'
 import { IndexerFacade } from './facade/indexer-facade'
 import { FileResourceSource } from './repositories/file-resource-source'
@@ -10,8 +11,12 @@ import { IndexerTokens } from './tokens'
  * Settings the host application gives the indexing domain.
  */
 export interface IndexerProviderOptions {
-  /** Absolute path the default file corpus starts from. */
-  readonly root: string
+  /**
+   * Workspace the default file corpus starts from.
+   *
+   * A port rather than a path so the corpus follows a folder opened later.
+   */
+  readonly root: string | WorkspaceRootPort
   /** Extensions taken into the corpus, lower-cased and dotted. */
   readonly extensions?: readonly string[]
 }

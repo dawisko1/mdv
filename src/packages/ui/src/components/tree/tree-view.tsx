@@ -150,7 +150,26 @@ function TreeRow({
         onDragStart={(event) => onDragStart?.(item.id, event)}
         {...itemProps?.(item)}
       >
-        <span className={`${styles.twisty} ${open ? styles.open : ''}`}>{branch ? '▶' : ''}</span>
+        {branch ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`${open ? 'Collapse' : 'Expand'} ${item.label}`}
+            className={`${styles.twisty} ${open ? styles.open : ''}`}
+            // Its own control, and the click stops here: the arrow used to be
+            // decoration, so pressing it reached the row underneath and counted
+            // as activating the node. In the outline that navigates away, which
+            // left no way to open a node and read what was inside it.
+            onClick={(event) => {
+              event.stopPropagation()
+              onToggle(item.id)
+            }}
+          >
+            ▶
+          </button>
+        ) : (
+          <span className={styles.twisty} />
+        )}
         <span className={styles.label}>{item.label}</span>
         {item.detail ? <span className={styles.detail}>{item.detail}</span> : null}
       </div>

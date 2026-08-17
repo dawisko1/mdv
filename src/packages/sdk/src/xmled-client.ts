@@ -87,4 +87,14 @@ export class XmledClient {
   public saveDocument(id: string, input: DocumentInput): Promise<DocumentDto> {
     return this.http.put<DocumentDto>(`/documents/${encodeURIComponent(id)}`, input)
   }
+
+  /**
+   * Removes a document.
+   *
+   * @param id - Identifier of the document.
+   * @returns A promise settled once the document is gone.
+   */
+  public deleteDocument(id: string): Promise<void> {
+    return this.http.delete<void>(`/documents/${encodeURIComponent(id)}`)
+  }
 }

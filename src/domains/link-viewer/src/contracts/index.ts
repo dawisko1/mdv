@@ -55,6 +55,14 @@ export interface LinkRepository {
    * @param id - Identifier of the document to forget.
    */
   remove(id: DocumentId): void
+
+  /**
+   * Forgets everything.
+   *
+   * A full sweep of a workspace replaces the index rather than adding to it;
+   * without this, opening a second folder drew both workspaces as one graph.
+   */
+  clear(): void
 }
 
 /**

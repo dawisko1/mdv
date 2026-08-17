@@ -1,6 +1,7 @@
-import { range } from '@xmled/common'
+import { range, type TextRange } from '@xmled/common'
 import type { CompletionContext } from '../model'
 
+const NAME_CHARACTER = /[-A-Za-z0-9_:.]/
 const NAME_TAIL = /([-A-Za-z0-9_:.]*)$/
 const TAG_HEAD = /^<([-A-Za-z0-9_:.]*)$/
 const TAG_NAME = /^<([-A-Za-z0-9_:.]+)/
@@ -49,12 +50,57 @@ export function analyzeCompletionContext(source: string, offset: number): Comple
     return valueContext(source, offset, elementName, caret.quoteStart)
   }
   const prefix = NAME_TAIL.exec(head)?.[1] ?? ''
+  const replaceRange = range(offset - prefix.length, offset)
   return {
     kind: 'attribute-name',
     element: elementName,
     prefix,
-    replaceRange: range(offset - prefix.length, offset),
+    replaceRange,
+    present: attributesOn(source, caret.tagStart, replaceRange),
   }
+}
+
+/**
+ * Reads the attribute names already written on one tag.
+ *
+ * Scanned rather than matched with a pattern because a value may contain
+ * anything — `title="a=b"` would otherwise contribute an attribute named `a`.
+ * The name being typed is skipped: it is what the proposals are answering.
+ *
+ * @param source - Full document text.
+ * @param tagStart - Offset of the `<` opening the tag.
+ * @param typing - Range the completion will replace.
+ * @returns The attribute names present on the tag.
+ */
+function attributesOn(source: string, tagStart: number, typing: TextRange): readonly string[] {
+  const names: string[] = []
+  let index = tagStart + 1
+  let quote = ''
+  let nameStart = -1
+  while (index < source.length) {
+    const character = source[index] ?? ''
+    if (quote) {
+      if (character === quote) {
+        quote = ''
+      }
+    } else if (character === '"' || character === "'") {
+      quote = character
+      nameStart = -1
+    } else if (character === '>') {
+      break
+    } else if (character === '=') {
+      if (nameStart >= 0 && nameStart !== typing.start) {
+        names.push(source.slice(nameStart, index).trim())
+      }
+      nameStart = -1
+    } else if (NAME_CHARACTER.test(character)) {
+      nameStart = nameStart < 0 ? index : nameStart
+    } else {
+      nameStart = -1
+    }
+    index += 1
+  }
+  return names
 }
 
 /** Walks the document once, tracking tag and quote nesting up to the caret. */

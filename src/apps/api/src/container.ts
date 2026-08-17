@@ -1,7 +1,13 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { ApiServiceProvider, ApiTokens } from '@xmled/api-domain'
-import type { AccountRepository, PasswordHasher, TokenClaims, TokenIssuer } from '@xmled/api-domain'
+import type {
+  AccountRepository,
+  DocumentRepository,
+  PasswordHasher,
+  TokenClaims,
+  TokenIssuer,
+} from '@xmled/api-domain'
 import { authConfig } from '@xmled/app-config'
 import { ServiceContainer, installProviders } from '@xmled/ioc'
 
@@ -26,11 +32,16 @@ export function container(): ServiceContainer {
  * Builds the container of the server.
  *
  * @param accounts - Repository the accounts are read from and written to.
+ * @param documents - Repository the documents are read from and written to.
  * @returns The booted container.
  */
-export async function bootContainer(accounts: AccountRepository): Promise<ServiceContainer> {
+export async function bootContainer(
+  accounts: AccountRepository,
+  documents: DocumentRepository,
+): Promise<ServiceContainer> {
   const built = new ServiceContainer()
   built.value(ApiTokens.Accounts, accounts)
+  built.value(ApiTokens.DocumentStore, documents)
   built.value(ApiTokens.Hasher, new ScryptHasher(authConfig.pepper))
   built.value(ApiTokens.Tokens, new HmacTokenIssuer(authConfig.jwtSecret, authConfig.accessTtl))
   await installProviders(built, [

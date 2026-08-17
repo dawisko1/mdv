@@ -8,8 +8,8 @@ import {
 } from '@xmled/observability'
 import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } from '@xmled/ioc'
 import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
-import { IndexerServiceProvider, IndexerTokens } from '@xmled/indexer'
-import { LinkTokens, LinkViewerServiceProvider } from '@xmled/link-viewer'
+import { IndexerServiceProvider } from '@xmled/indexer'
+import { LinkViewerServiceProvider } from '@xmled/link-viewer'
 import { EventServiceProvider } from '@xmled/events'
 import { ThemeServiceProvider } from '@xmled/theme'
 import { NotificationServiceProvider } from '@xmled/notifications'
@@ -27,6 +27,7 @@ import { workbenchConfig } from './workbench'
 import { observabilityConfig } from './observability'
 import { profilingSettings } from './profiler'
 import { DriverFileSystem } from './adapters/driver-file-system'
+import { OpenWorkspaceRoot } from './adapters/open-workspace-root'
 import { EditorDocumentGateway } from './adapters/editor-document-gateway'
 import { NotificationBridgeServiceProvider } from './providers/notification-bridge-provider'
 import { WorkspaceIndexServiceProvider } from './providers/workspace-index-provider'
@@ -85,15 +86,23 @@ export async function createApplicationContainer(
   runtime: RuntimeBindings,
 ): Promise<ServiceContainer> {
   const container = new ServiceContainer()
-  registerCoreBindings(container, runtime)
+  // One holder, shared by everything that needs a root, so opening a folder
+  // moves them together instead of leaving each with the one it captured.
+  const root = new OpenWorkspaceRoot(runtime.workspaceRoot)
+  registerCoreBindings(container, runtime, root)
   registerBridges(container)
-  await installProviders(container, buildProviders(runtime))
+  await installProviders(container, buildProviders(runtime, root))
   return container
 }
 
 /** Binds the boundaries the host owns. */
-function registerCoreBindings(container: ServiceContainer, runtime: RuntimeBindings): void {
+function registerCoreBindings(
+  container: ServiceContainer,
+  runtime: RuntimeBindings,
+  root: OpenWorkspaceRoot,
+): void {
   container.value(StorageTokens.Driver, runtime.storage)
+  container.value(CoreTokens.WorkspaceRoot, root)
   container.value(CoreTokens.Clock, runtime.clock ?? { now: () => Date.now() })
   container.value(WorkspaceTokens.PreferencesRepository, runtime.preferences)
   container.value(WorkspaceTokens.SessionRepository, runtime.sessions)
@@ -118,7 +127,7 @@ function registerBridges(container: ServiceContainer): void {
 }
 
 /** Lists the providers to install, in registration order. */
-function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
+function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): ServiceProvider[] {
   const providers: ServiceProvider[] = [
     new ObservabilityServiceProvider({
       severity: observabilityConfig.severity,
@@ -137,7 +146,7 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
     // what `CoreTokens.FileSystem` resolves to.
     new StorageServiceProvider(),
     new EditorServiceProvider({
-      workspaceRoot: runtime.workspaceRoot,
+      workspaceRoot: root,
       formatOptions: formatConfig,
     }),
   ]
@@ -146,7 +155,7 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
   }
   providers.push(
     new IndexerServiceProvider({
-      root: runtime.workspaceRoot,
+      root,
       extensions: indexerConfig.extensions,
     }),
     new WorkspaceServiceProvider({
@@ -156,31 +165,10 @@ function buildProviders(runtime: RuntimeBindings): ServiceProvider[] {
       preferences: { ...defaultPreferences, edgeThreshold: workbenchConfig.edgeThreshold },
     }),
     // Last: they boot by wiring domains that must already be registered.
-    new WorkspaceIndexServiceProvider(),
+    new WorkspaceIndexServiceProvider(root),
     new NotificationBridgeServiceProvider(),
   )
   return providers
 }
 
-/**
- * Reads the workspace into every index once the container is ready.
- *
- * Both passes are deliberately outside the boot sequence: a host that opens a
- * large workspace can show its window first and let the corpus arrive after,
- * and a host that has no corpus at all — a story, a test — simply never calls
- * this.
- *
- * @param container - Booted container.
- * @param root - Workspace root to index.
- */
-export async function indexWorkspaceGraph(
-  container: ServiceContainer,
-  root: string,
-): Promise<void> {
-  if (container.has(LinkTokens.Facade)) {
-    await container.resolve(LinkTokens.Facade).indexWorkspace(root)
-  }
-  if (container.has(IndexerTokens.Facade)) {
-    await container.resolve(IndexerTokens.Facade).scan()
-  }
-}
+export { indexWorkspaceGraph } from './indexing'

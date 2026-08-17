@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XMLED — architecture</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #1c1c22;
+        --muted: #6b6b78;
+        --bg: #f7f7f8;
+        --card: #ffffff;
+        --line: #d9d9e0;
+        --accent: #5b5bd6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #ededf0;
+          --muted: #9a9aa6;
+          --bg: #17171a;
+          --card: #1e1e22;
+          --line: #2e2e35;
+          --accent: #7c7cf0;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.65 'Inter',
+          system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        gap: 16px;
+        align-items: baseline;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 17px;
+      }
+      header a.home {
+        color: var(--muted);
+        font-size: 13px;
+        text-decoration: none;
+      }
+      header a.home:hover {
+        color: var(--accent);
+      }
+      #viewer {
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-areas: 'rail' 'list' 'page';
+      }
+      @media (min-width: 900px) {
+        #viewer {
+          grid-template-columns: 260px minmax(0, 1fr);
+          grid-template-areas: 'rail rail' 'list page';
+          align-items: start;
+        }
+      }
+      .rail {
+        display: flex;
+        grid-area: rail;
+        gap: 4px;
+        padding: 10px 24px;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--line);
+      }
+      .tab {
+        padding: 6px 12px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+        text-decoration: none;
+      }
+      .tab:hover {
+        color: var(--ink);
+      }
+      .tab.current {
+        border-color: var(--line);
+        background: var(--card);
+        color: var(--ink);
+      }
+      .list {
+        display: flex;
+        grid-area: list;
+        flex-direction: column;
+        gap: 2px;
+        padding: 16px;
+        border-right: 1px solid var(--line);
+      }
+      @media (min-width: 900px) {
+        .list {
+          position: sticky;
+          top: 0;
+          max-height: 100vh;
+          overflow-y: auto;
+        }
+      }
+      .entry {
+        padding: 6px 10px;
+        border-radius: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        text-decoration: none;
+      }
+      .entry:hover {
+        background: var(--card);
+        color: var(--ink);
+      }
+      .entry.current {
+        background: var(--card);
+        color: var(--accent);
+      }
+      .page {
+        min-width: 0;
+        max-width: 860px;
+        padding: 24px 32px 96px;
+        grid-area: page;
+      }
+      .page h1 {
+        margin-top: 0;
+        font-size: 26px;
+      }
+      .page h2 {
+        margin-top: 32px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+        font-size: 19px;
+      }
+      .page table {
+        width: 100%;
+        border-collapse: collapse;
+        display: block;
+        overflow-x: auto;
+      }
+      .page th,
+      .page td {
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+      .page pre {
+        padding: 12px 14px;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+      }
+      .page code {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+      }
+      .page blockquote {
+        margin: 16px 0;
+        padding-left: 14px;
+        border-left: 3px solid var(--line);
+        color: var(--muted);
+      }
+      .diagram {
+        margin: 20px 0;
+        padding: 16px;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        text-align: center;
+      }
+      .diagram svg {
+        max-width: 100%;
+        height: auto;
+      }
+      pre.broken {
+        border-color: #b4544a;
+      }
+      .empty {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>XMLED architecture</h1>
+      <a class="home" href="./index.html">← documentation home</a>
+    </header>
+    <div id="viewer"></div>
+    <script type="module">
+      import { startViewer } from './src/viewer.ts'
+
+      const root = document.querySelector('#viewer')
+      if (root) {
+        startViewer(root)
+      }
+    </script>
+  </body>
+</html>

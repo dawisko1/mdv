@@ -1,6 +1,8 @@
 import {
+  DocumentNotFoundError,
   ForbiddenError,
   InvalidCredentialsError,
+  InvalidDocumentError,
   RegistrationError,
   UnauthenticatedError,
 } from '@xmled/api-domain'
@@ -57,6 +59,12 @@ export function toProblem(thrown: unknown, traceId: string): Problem {
   }
   if (thrown instanceof RegistrationError) {
     return { status: 422, code: 'registration-refused', message: thrown.message, traceId }
+  }
+  if (thrown instanceof DocumentNotFoundError) {
+    return { status: 404, code: 'document-not-found', message: thrown.message, traceId }
+  }
+  if (thrown instanceof InvalidDocumentError) {
+    return { status: 422, code: 'document-refused', message: thrown.message, traceId }
   }
   const validation = asValidationError(thrown)
   if (validation) {

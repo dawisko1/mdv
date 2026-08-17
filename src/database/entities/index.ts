@@ -9,3 +9,4 @@
 export * from './user'
 export * from './preference'
 export * from './session'
+export * from './document'

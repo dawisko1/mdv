@@ -1,6 +1,8 @@
-import { createInMemoryRuntime } from '@xmled/fakes'
+﻿import { createInMemoryRuntime } from '@xmled/fakes'
 import { EditorTokens } from '@xmled/editor'
+import { Events, EventTokens } from '@xmled/events'
 import { IndexerTokens } from '@xmled/indexer'
+import { LinkTokens } from '@xmled/link-viewer'
 import { MemoryProfileSink, ObservabilityTokens } from '@xmled/observability'
 import { StorageTokens } from '@xmled/storage'
 import { WorkspaceTokens } from '@xmled/workspace'
@@ -121,5 +123,88 @@ describe('completion over the whole workspace', () => {
 
     expect(status).toMatchObject({ resources: 2, scanning: false, failed: 0 })
     expect(status.terms).toBeGreaterThan(0)
+  })
+})
+
+describe('opening a second workspace', () => {
+  /*
+   * The regression: opening a folder changed the file tree and nothing else.
+   * The graph and the vocabulary kept describing the folder opened before it,
+   * so the two workspaces were drawn as one and neither could be seen alone.
+   */
+  async function twoWorkspaces(): Promise<Awaited<ReturnType<typeof createApplicationContainer>>> {
+    const runtime = createInMemoryRuntime({
+      documents: {
+        '/w/guide.xml': '<guide><chapter /></guide>',
+        '/w/orders.xml': '<orders />',
+        '/other/manual.xml': '<manual><appendix /></manual>',
+      },
+      workspaceRoot: '/w',
+    })
+    const container = await createApplicationContainer(runtime)
+    await indexWorkspaceGraph(container, '/w')
+    return container
+  }
+
+  /**
+   * Opens a folder and waits until every index describes it.
+   *
+   * A publisher never waits for its subscribers, so the folder is chosen well
+   * before the graph and the vocabulary have caught up; the announcement that
+   * they have is the only honest thing to wait on.
+   */
+  async function openAndSettle(
+    container: Awaited<ReturnType<typeof createApplicationContainer>>,
+    path: string,
+  ): Promise<void> {
+    const events = container.resolve(EventTokens.Bus)
+    const indexed = new Promise<void>((resolve) => {
+      const stop = events.subscribe(Events.WorkspaceIndexed, () => {
+        stop()
+        resolve()
+      })
+    })
+    await container.resolve(StorageTokens.Facade).openFolder({ path })
+    await indexed
+  }
+
+  it('drops the first workspace from the graph', async () => {
+    const container = await twoWorkspaces()
+
+    await openAndSettle(container, '/other')
+
+    const indexed = container.resolve(LinkTokens.Facade).documentsIndexed()
+    expect(indexed.map((document) => document.path)).toEqual(['/other/manual.xml'])
+  })
+
+  it('indexes the newly opened workspace', async () => {
+    const container = await twoWorkspaces()
+
+    await openAndSettle(container, '/other')
+
+    // The corpus root was captured when the container was built, so a rescan
+    // used to walk the folder that was open at start-up whatever happened next.
+    expect(container.resolve(IndexerTokens.Facade).status().resources).toBe(1)
+  })
+
+  it('forgets the first workspace vocabulary', async () => {
+    const container = await twoWorkspaces()
+
+    await openAndSettle(container, '/other')
+
+    const elements = container.resolve(EditorTokens.Schema).schemaFor('manual').elements
+    expect(elements).toContain('appendix')
+    expect(elements).not.toContain('guide')
+  })
+
+  it('resolves a document of the new workspace by identifier', async () => {
+    const container = await twoWorkspaces()
+
+    await openAndSettle(container, '/other')
+
+    // An identifier is relative to the root, so resolving one to a path only
+    // works if the repository is looking at the folder that is actually open.
+    const found = await container.resolve(EditorTokens.Documents).findById('manual')
+    expect(found?.path).toBe('/other/manual.xml')
   })
 })

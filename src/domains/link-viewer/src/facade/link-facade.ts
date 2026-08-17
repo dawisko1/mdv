@@ -44,9 +44,14 @@ export class LinkFacade {
   /**
    * Indexes every document below a workspace root.
    *
+   * Replaces the index rather than adding to it: a sweep states what the
+   * workspace contains, and keeping what a previous root contributed drew two
+   * workspaces as one graph, with no way to get back to either.
+   *
    * @param root - Absolute path of the workspace root.
    */
   public async indexWorkspace(root: string): Promise<void> {
+    this.links.clear()
     for (const descriptor of await this.documents.list(root)) {
       const document = await this.documents.findByPath(descriptor.path)
       if (document) {

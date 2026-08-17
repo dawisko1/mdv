@@ -95,3 +95,25 @@ body {
   line-height: var(--xm-leading);
   -webkit-font-smoothing: antialiased;
 }
+
+/*
+ * Application chrome is not prose.
+ *
+ * Dragging a splitter or a tab used to sweep a text selection across every
+ * label it passed over, which is what a document does and what an interface
+ * should not. Selection is switched off by default and handed back only where
+ * the user is working with text: fields, and the editor surface.
+ */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable='true'],
+[data-selectable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+}

@@ -1,4 +1,4 @@
-import type { ClockPort, FileSystemPort, LoggerPort } from '@xmled/common'
+import type { ClockPort, FileSystemPort, LoggerPort, WorkspaceRootPort } from '@xmled/common'
 import { token } from './token'
 
 /**
@@ -14,4 +14,6 @@ export const CoreTokens = {
   Clock: token<ClockPort>('core.clock'),
   /** Logging boundary. */
   Logger: token<LoggerPort>('core.logger'),
+  /** Where the open workspace lives, which may change during a session. */
+  WorkspaceRoot: token<WorkspaceRootPort>('core.workspace-root'),
 } as const

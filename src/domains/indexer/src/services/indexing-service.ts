@@ -110,6 +110,9 @@ export class IndexingService {
   /** Reads every resource of the corpus, tolerating the ones that fail. */
   private async runScan(): Promise<IndexStatus> {
     const resources = await this.source.list()
+    // Listed before clearing, so a source that fails leaves the corpus that
+    // already worked rather than an empty one.
+    this.store.clear()
     this.failed = 0
     for (const resource of resources) {
       await this.ingest(resource)

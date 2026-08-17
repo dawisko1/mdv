@@ -116,6 +116,17 @@ export class HttpClient {
     return this.send<T>('PUT', path, body)
   }
 
+  /**
+   * Performs a DELETE request.
+   *
+   * @typeParam T - Shape of the decoded answer.
+   * @param path - Path appended to the base URL.
+   * @returns The decoded answer, which a 204 leaves undefined.
+   */
+  public delete<T>(path: string): Promise<T> {
+    return this.send<T>('DELETE', path)
+  }
+
   /** Sends one request and decodes its answer. */
   private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
     const request = this.options.fetch ?? globalThis.fetch

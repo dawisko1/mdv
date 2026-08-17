@@ -22,22 +22,16 @@ const meta = {
 export default meta
 
 /**
- * Dark theme, the default of the product.
+ * The workbench, in whichever theme the toolbar is set to.
+ *
+ * There used to be a story per reading. Neither honoured the theme it named —
+ * they wrote a bare `dark` or `light` where a theme identifier belongs, so both
+ * fell back to the same palette — and the toolbar now covers every theme and
+ * reading in the catalogue, which two fixed stories never could.
  */
-export const Dark = {
+export const Default = {
   render: (): ReactElement => (
-    <StoryHost theme="dark" height={720}>
-      <Workbench />
-    </StoryHost>
-  ),
-}
-
-/**
- * Light theme.
- */
-export const Light = {
-  render: (): ReactElement => (
-    <StoryHost theme="light" height={720}>
+    <StoryHost height={720}>
       <Workbench />
     </StoryHost>
   ),

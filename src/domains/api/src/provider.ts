@@ -1,6 +1,8 @@
 import type { MutableContainer, ServiceProvider } from '@xmled/ioc'
 import { AuthFacade } from './facade/auth-facade'
+import { DocumentFacade } from './facade/document-facade'
 import { AuthService } from './services/auth-service'
+import { DocumentService } from './services/document-service'
 import { ApiTokens } from './tokens'
 
 /**
@@ -16,8 +18,8 @@ export interface ApiProviderOptions {
 /**
  * Registers the API domain in the container.
  *
- * The repository, the hasher, and the token issuer are left unbound: the server
- * supplies real implementations, tests supply fakes.
+ * The repositories, the hasher, and the token issuer are left unbound: the
+ * server supplies real implementations, tests supply fakes.
  */
 export class ApiServiceProvider implements ServiceProvider {
   /** {@inheritDoc ServiceProvider.name} */
@@ -44,5 +46,13 @@ export class ApiServiceProvider implements ServiceProvider {
         ),
     )
     container.singleton(ApiTokens.Auth, (c) => new AuthFacade(c.resolve(ApiTokens.AuthService)))
+    container.singleton(
+      ApiTokens.DocumentService,
+      (c) => new DocumentService(c.resolve(ApiTokens.DocumentStore)),
+    )
+    container.singleton(
+      ApiTokens.Documents,
+      (c) => new DocumentFacade(c.resolve(ApiTokens.DocumentService)),
+    )
   }
 }

@@ -1,10 +1,12 @@
 import { EditorTokens } from '@xmled/editor'
-import { Events, EventTokens } from '@xmled/events'
+import { Events, EventTokens, type EventBus } from '@xmled/events'
 import { IndexerTokens, type IndexerFacade } from '@xmled/indexer'
 import { StorageTokens } from '@xmled/storage'
-import type { Container, MutableContainer, ServiceProvider } from '@xmled/ioc'
+import type { Container, MutableContainer, ServiceContainer, ServiceProvider } from '@xmled/ioc'
 import { WorkspaceTokens } from '@xmled/workspace'
+import type { OpenWorkspaceRoot } from '../adapters/open-workspace-root'
 import { EditorVocabularyContributor, IndexedVocabularySource } from '../adapters/vocabulary-index'
+import { indexWorkspaceGraph } from '../indexing'
 
 /** Reads a newly created file back and teaches the index about it. */
 async function refreshFromStorage(
@@ -28,6 +30,14 @@ async function refreshFromStorage(
 export class WorkspaceIndexServiceProvider implements ServiceProvider {
   /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
   public readonly name = 'workspace-index'
+
+  /**
+   * Creates the provider.
+   *
+   * @param root - Holder every consumer reads the open workspace from, moved
+   * here when a folder is opened.
+   */
+  public constructor(private readonly root: OpenWorkspaceRoot) {}
 
   /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
@@ -71,6 +81,25 @@ export class WorkspaceIndexServiceProvider implements ServiceProvider {
     })
     events.subscribe(Events.NodeRemoved, ({ path }) => {
       indexer.forget(path)
+    })
+    this.followTheOpenFolder(container as ServiceContainer, events)
+  }
+
+  /**
+   * Moves every index onto a newly opened workspace.
+   *
+   * Opening a folder used to change the file tree and nothing else: the graph
+   * and the vocabulary kept describing the folder before it, so the two
+   * workspaces appeared as one and neither could be seen on its own.
+   *
+   * @param container - Booted container, the only layer knowing all of them.
+   * @param events - Bus the storage domain announces the open folder on.
+   */
+  private followTheOpenFolder(container: ServiceContainer, events: EventBus): void {
+    events.subscribe(Events.RootOpened, async ({ path }) => {
+      this.root.moveTo(path)
+      await indexWorkspaceGraph(container, path)
+      events.publish(Events.WorkspaceIndexed, { root: path })
     })
   }
 }

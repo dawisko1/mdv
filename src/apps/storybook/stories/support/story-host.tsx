@@ -9,8 +9,6 @@ import { ContainerProvider } from '@xmled/workbench'
  * Props of {@link StoryHost}.
  */
 export interface StoryHostProps {
-  /** Colour scheme applied around the story. */
-  readonly theme?: 'light' | 'dark'
   /** Height of the frame the story renders in. */
   readonly height?: number
   /** True to show the graph panel next to the editor. */
@@ -31,7 +29,6 @@ export interface StoryHostProps {
  * @returns The story, wrapped in a configured container.
  */
 export function StoryHost({
-  theme = 'dark',
   height = 640,
   showGraph = true,
   children,
@@ -46,7 +43,7 @@ export function StoryHost({
       const workspace = built.resolve(WorkspaceTokens.Facade)
       await workspace.boot(runtime.workspaceRoot)
       await indexWorkspaceGraph(built, runtime.workspaceRoot)
-      await workspace.updatePreferences({ theme, showGraph })
+      await workspace.updatePreferences({ showGraph })
       if (!disposed) {
         setContainer(built)
       }
@@ -54,14 +51,16 @@ export function StoryHost({
     return () => {
       disposed = true
     }
-  }, [theme, showGraph])
+  }, [showGraph])
 
   if (!container) {
     return <p>Booting the workspace…</p>
   }
 
+  // No `data-theme` here: the preview decorator paints the theme the toolbar
+  // chose, and a wrapper stamping its own would silently win over it.
   return (
-    <div data-theme={theme} style={{ height, display: 'flex' }}>
+    <div style={{ height, display: 'flex' }}>
       <ContainerProvider container={container}>{children}</ContainerProvider>
     </div>
   )

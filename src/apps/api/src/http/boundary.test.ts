@@ -6,7 +6,13 @@
  */
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
-import { AccountRepository, MemoryDriver, Migrator, migrations } from '@xmled/database'
+import {
+  AccountRepository,
+  DocumentRepository,
+  MemoryDriver,
+  Migrator,
+  migrations,
+} from '@xmled/database'
 import {
   Logger,
   MemoryLogDriver,
@@ -15,6 +21,7 @@ import {
 } from '@xmled/observability'
 import { bootContainer } from '../container'
 import { AccountRepositoryAdapter } from '../repositories/account-repository-adapter'
+import { DocumentRepositoryAdapter } from '../repositories/document-repository-adapter'
 import { createApp } from '../server'
 
 interface Harness {
@@ -34,7 +41,10 @@ async function serve(options: { authenticated?: boolean } = {}): Promise<Harness
   const driver = new MemoryDriver()
   await new Migrator(driver, migrations).up()
   if (options.authenticated !== false) {
-    await bootContainer(new AccountRepositoryAdapter(new AccountRepository(driver)))
+    await bootContainer(
+      new AccountRepositoryAdapter(new AccountRepository(driver)),
+      new DocumentRepositoryAdapter(new DocumentRepository(driver)),
+    )
   }
 
   const server: Server = createApp({ driver, logger }).listen(0)
@@ -51,12 +61,12 @@ async function serve(options: { authenticated?: boolean } = {}): Promise<Harness
 }
 
 /** Registers an account and returns its access token. */
-async function tokenFor(url: string): Promise<string> {
+async function tokenFor(url: string, email = 'author@example.test'): Promise<string> {
   const response = await fetch(`${url}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      email: 'author@example.test',
+      email,
       name: 'Author',
       password: 'correct horse battery staple',
     }),
@@ -64,6 +74,26 @@ async function tokenFor(url: string): Promise<string> {
   const session = (await response.json()) as { accessToken: string }
   return session.accessToken
 }
+
+/** Calls a document route with a bearer token. */
+async function documents(
+  url: string,
+  token: string,
+  method: string,
+  path = '',
+  body?: unknown,
+): Promise<Response> {
+  return fetch(`${url}/documents${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+}
+
+const DRAFT = { path: 'guide.xml', title: 'Guide', content: '<guide />' }
 
 const running: Harness[] = []
 
@@ -170,5 +200,101 @@ describe('the HTTP boundary', () => {
     const served = harness.logs.records.find((record) => record.message === 'request served')
     expect(served?.context).toMatchObject({ status: 200, method: 'GET', path: '/health' })
     expect(served?.context.durationMs).toEqual(expect.any(Number))
+  })
+})
+
+describe('storing documents', () => {
+  /*
+   * The regression: the controller answered every list with a hardcoded empty
+   * array and stored nothing on write. The browser's PUT succeeded, the reload
+   * came back empty, and no error was raised anywhere along the way.
+   */
+  it('lists a document that was written', async () => {
+    const harness = await serve()
+    const token = await tokenFor(harness.url)
+
+    await documents(harness.url, token, 'PUT', '/guide', DRAFT)
+    const listed = (await (await documents(harness.url, token, 'GET')).json()) as unknown[]
+
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toMatchObject({ id: 'guide', path: 'guide.xml', content: '<guide />' })
+  })
+
+  it('reads one document back', async () => {
+    const harness = await serve()
+    const token = await tokenFor(harness.url)
+
+    await documents(harness.url, token, 'PUT', '/guide', DRAFT)
+    const response = await documents(harness.url, token, 'GET', '/guide')
+
+    expect(response.status).toBe(200)
+    expect((await response.json()) as unknown).toMatchObject({ content: '<guide />' })
+  })
+
+  it('survives being written twice, keeping the later text', async () => {
+    const harness = await serve()
+    const token = await tokenFor(harness.url)
+
+    await documents(harness.url, token, 'PUT', '/guide', DRAFT)
+    await documents(harness.url, token, 'PUT', '/guide', { ...DRAFT, content: '<guide v="2" />' })
+    const listed = (await (await documents(harness.url, token, 'GET')).json()) as unknown[]
+
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toMatchObject({ content: '<guide v="2" />' })
+  })
+
+  it('deletes a document', async () => {
+    const harness = await serve()
+    const token = await tokenFor(harness.url)
+    await documents(harness.url, token, 'PUT', '/guide', DRAFT)
+
+    const removed = await documents(harness.url, token, 'DELETE', '/guide')
+
+    expect(removed.status).toBe(204)
+    expect((await (await documents(harness.url, token, 'GET')).json()) as unknown[]).toEqual([])
+  })
+
+  it('answers 404 for a document the account does not have', async () => {
+    const harness = await serve()
+    const token = await tokenFor(harness.url)
+
+    const response = await documents(harness.url, token, 'GET', '/absent')
+
+    expect(response.status).toBe(404)
+    expect(((await response.json()) as { code: string }).code).toBe('document-not-found')
+  })
+
+  it('answers 422 for a path that climbs out of the workspace', async () => {
+    const harness = await serve()
+    const token = await tokenFor(harness.url)
+
+    const response = await documents(harness.url, token, 'PUT', '/escape', {
+      ...DRAFT,
+      path: '../../etc/passwd',
+    })
+
+    expect(response.status).toBe(422)
+    expect(((await response.json()) as { code: string }).code).toBe('document-refused')
+  })
+
+  it('keeps one account’s documents out of another’s', async () => {
+    const harness = await serve()
+    const mine = await tokenFor(harness.url, 'author@example.test')
+    const theirs = await tokenFor(harness.url, 'other@example.test')
+
+    await documents(harness.url, mine, 'PUT', '/guide', DRAFT)
+
+    expect((await (await documents(harness.url, theirs, 'GET')).json()) as unknown[]).toEqual([])
+    expect((await documents(harness.url, theirs, 'GET', '/guide')).status).toBe(404)
+  })
+
+  it('leaves the old document alone when another account deletes that id', async () => {
+    const harness = await serve()
+    const mine = await tokenFor(harness.url, 'author@example.test')
+    const theirs = await tokenFor(harness.url, 'other@example.test')
+    await documents(harness.url, mine, 'PUT', '/guide', DRAFT)
+
+    expect((await documents(harness.url, theirs, 'DELETE', '/guide')).status).toBe(404)
+    expect((await (await documents(harness.url, mine, 'GET')).json()) as unknown[]).toHaveLength(1)
   })
 })

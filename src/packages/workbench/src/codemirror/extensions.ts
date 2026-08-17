@@ -28,6 +28,7 @@ import { xmlLintSource } from './lint-source'
 import { matchingTagHighlighter } from './matching-tag'
 import { selfClosingTags } from './self-closing'
 import { editorTheme } from './theme'
+import { linkedTagRename } from './linked-tag-rename'
 
 const LINT_DELAY_MS = 400
 
@@ -78,6 +79,7 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     // start of a closing tag. Returning false hands it straight back.
     selfClosingTags(editor),
     autoCloseTags,
+    linkedTagRename(editor),
     xmlFolding(editor),
     matchingTagHighlighter(editor),
     autocompletion({ override: [xmlCompletionSource(editor, documentId)], activateOnTyping: true }),

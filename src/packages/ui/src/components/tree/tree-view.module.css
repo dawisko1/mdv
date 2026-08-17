@@ -28,12 +28,27 @@
   background: var(--xm-bg-active);
 }
 
+/* A button on a branch, an empty spacer on a leaf, so labels stay aligned. */
 .twisty {
-  width: 12px;
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--xm-text-muted);
+  font: inherit;
   font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
   transition: transform var(--xm-transition);
+}
+
+button.twisty:hover {
+  color: var(--xm-text);
 }
 
 .open {

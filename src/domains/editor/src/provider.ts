@@ -5,6 +5,7 @@ import {
   type MutableContainer,
   type ServiceProvider,
 } from '@xmled/ioc'
+import { asRootPort, type WorkspaceRootPort } from '@xmled/common'
 import type { DiagnosticProvider, LanguageRule } from './contracts'
 import { defaultFormatOptions, type FormatOptions } from './model'
 import { EditorTokens } from './tokens'
@@ -42,8 +43,13 @@ import {
  * Settings of the host application give the editor domain.
  */
 export interface EditorProviderOptions {
-  /** Absolute path every document identifier is relative to. */
-  readonly workspaceRoot: string
+  /**
+   * Workspace every document identifier is relative to.
+   *
+   * A port rather than a path so the domain follows a workspace that is opened
+   * later; a host that only ever opens one may still pass the path.
+   */
+  readonly workspaceRoot: string | WorkspaceRootPort
   /** Formatting settings, defaulted when absent. */
   readonly formatOptions?: FormatOptions
 }
@@ -153,7 +159,10 @@ export class EditorServiceProvider implements ServiceProvider {
     container.singleton(
       EditorTokens.Documents,
       (c) =>
-        new FileDocumentRepository(c.resolve(CoreTokens.FileSystem), this.options.workspaceRoot),
+        new FileDocumentRepository(
+          c.resolve(CoreTokens.FileSystem),
+          asRootPort(this.options.workspaceRoot),
+        ),
     )
   }
 
