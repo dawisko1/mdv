@@ -19,6 +19,11 @@ import type {
   CorrectionSweep,
   DocumentCorrectionService,
 } from '../services/document-correction-service'
+import type { DocumentMetricsService } from '../services/document-metrics-service'
+import type {
+  DiagnosticSweep,
+  DocumentDiagnosticService,
+} from '../services/document-diagnostic-service'
 import type {
   DocumentSearchOptions,
   DocumentSearchOutcome,
@@ -43,6 +48,16 @@ import type { DiagnosticService } from '../services/diagnostic-service'
 import type { FoldingService } from '../services/folding-service'
 import type { FixOutcome, QuickFixService } from '../services/quick-fix-service'
 import type { SelfClosingService } from '../services/self-closing-service'
+
+/**
+ * What is wrong with a document, and whether that is all of it.
+ */
+export interface DocumentProblems {
+  /** The findings. */
+  readonly problems: readonly Diagnostic[]
+  /** True when every one of them was found and kept. */
+  readonly complete: boolean
+}
 
 const CACHE_SIZE = 8
 
@@ -88,8 +103,129 @@ export class EditorFacade {
     private readonly lines: LineIndexService,
     private readonly documentSearch: DocumentSearchService,
     private readonly corrections: DocumentCorrectionService,
+    private readonly documentMetrics: DocumentMetricsService,
+    private readonly documentDiagnostics: DocumentDiagnosticService,
     private readonly work: LongWork,
   ) {}
+
+  /**
+   * Measures a document, whichever way it is being held.
+   *
+   * The strategy chooses, not the caller. A document held whole is measured
+   * from the text in hand; a document held a window at a time cannot be, and
+   * measuring the window would report the size of the viewport as the size of
+   * the file (ADR 039).
+   *
+   * Returns `null` for a windowed document that has not been measured yet, and
+   * starts a pass whose result arrives through
+   * {@link EditorFacade.metricsMeasured}. A status bar reading is not worth
+   * making anyone wait for.
+   *
+   * @param path - Where the document lives.
+   * @param content - Text currently held.
+   * @param window - Which part of the document that text is, when it is part.
+   * @returns The measurements, or `null` while they are being taken.
+   */
+  public metricsOf(
+    path: string,
+    content: string,
+    window?: { readonly totalBytes: number },
+  ): DocumentMetrics | null {
+    if (!window) {
+      return measureDocument(content)
+    }
+    const known = this.documentMetrics.knownOf(path)
+    if (known) {
+      return known
+    }
+    void this.documentMetrics.sweep(path, window.totalBytes)
+    return null
+  }
+
+  /** Announces, by path, that a document's measurements are ready. */
+  public get metricsMeasured(): Observable<string> {
+    return this.documentMetrics.measured
+  }
+
+  /**
+   * Forgets what was measured for a document, which has changed.
+   *
+   * @param path - Document that changed.
+   */
+  public forgetMetrics(path: string): void {
+    this.documentMetrics.forget(path)
+  }
+
+  /**
+   * Reports what is wrong with a document, whichever way it is being held.
+   *
+   * The strategy chooses, as it does for metrics. A document held whole is
+   * checked from the text in hand; a document held a window at a time returns
+   * `null` — not yet, not nothing — and a sweep starts whose findings arrive
+   * through {@link EditorFacade.documentsChecked} (ADR 039).
+   *
+   * @param documentId - Document being checked.
+   * @param path - Where it lives.
+   * @param content - Text currently held.
+   * @param window - Which part of the document that text is, when it is part.
+   * @returns The findings and whether they are all of them, or `null` while a
+   * sweep is running.
+   */
+  public problemsOf(
+    documentId: DocumentId,
+    path: string,
+    content: string,
+    window?: { readonly totalBytes: number },
+  ): DocumentProblems | null {
+    if (!window) {
+      return { problems: this.diagnose(documentId, content), complete: true }
+    }
+    const known = this.documentDiagnostics.knownOf(path)
+    if (known) {
+      return {
+        problems: known.findings.map((finding) => finding.diagnostic),
+        // Carried, because a capped count shown as exact is the same lie in a
+        // smaller place: "2000" and "at least 2000" are different answers.
+        complete: known.complete,
+      }
+    }
+    void this.documentDiagnostics.checkFile(documentId, path, window.totalBytes)
+    return null
+  }
+
+  /** Announces, by path, that a document's findings are ready. */
+  public get documentsChecked(): Observable<string> {
+    return this.documentDiagnostics.checked
+  }
+
+  /**
+   * Forgets what was found in a document, which has changed.
+   *
+   * @param path - Document that changed.
+   */
+  public forgetProblems(path: string): void {
+    this.documentDiagnostics.forget(path)
+  }
+
+  /**
+   * Checks a whole document, however much of it the editor is holding.
+   *
+   * {@link EditorFacade.diagnose} checks the text it is given, which for a
+   * windowed document is the window — so a clean report meant nothing, and a
+   * clean report is exactly what a problems list is opened to see (ADR 039).
+   *
+   * @param documentId - Document being checked.
+   * @param path - Where it lives.
+   * @param totalBytes - Its size.
+   * @returns The findings, and whether they are all of them.
+   */
+  public diagnoseInFile(
+    documentId: DocumentId,
+    path: string,
+    totalBytes: number,
+  ): Promise<DiagnosticSweep> {
+    return this.documentDiagnostics.checkFile(documentId, path, totalBytes)
+  }
 
   /**
    * Corrects a whole document, however much of it the editor is holding.

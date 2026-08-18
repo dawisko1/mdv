@@ -4,6 +4,7 @@ import type { RangedStorage } from '../contracts'
 import type { LongWork } from '../contracts'
 import { DocumentPassService } from '../services/document-pass-service'
 import { LineIndexService } from '../services/line-index-service'
+import { DocumentMetricsService } from '../services/document-metrics-service'
 import { LargeDocumentService } from '../services/large-document-service'
 import { FileDocumentRepository } from './file-document-repository'
 
@@ -54,6 +55,7 @@ function repository(held: ReturnType<typeof holding>): FileDocumentRepository {
     fixedRoot('/w'),
     new LargeDocumentService(held.ranged),
     new LineIndexService(held.ranged, new DocumentPassService(held.ranged), unreported),
+    new DocumentMetricsService(new DocumentPassService(held.ranged), unreported),
   )
 }
 

@@ -24,6 +24,14 @@ interface Problem {
   readonly diagnostic: Diagnostic
 }
 
+/** What one document turned out to have wrong with it. */
+interface Checked {
+  /** Its findings. */
+  readonly problems: readonly Problem[]
+  /** True when the whole document was checked and every finding kept. */
+  readonly complete: boolean
+}
+
 /** Everything found, and what it adds up to. */
 interface Survey {
   /** Findings, in document order. */
@@ -32,7 +40,7 @@ interface Survey {
   readonly byRule: readonly (readonly [string, number])[]
   /** How many documents have at least one. */
   readonly documents: number
-  /** True when a document was measured over a window rather than whole. */
+  /** True when some document could not be checked all the way through. */
   readonly partial: boolean
 }
 
@@ -140,7 +148,7 @@ function Breakdown({ survey }: { readonly survey: Survey }): ReactElement {
       </p>
       {survey.partial ? (
         <p className={styles.caveat}>
-          Documents too large to hold were checked over the part that was loaded (ADR 034).
+          A document was too large to finish checking, so there may be more than this.
         </p>
       ) : null}
       <ul className={styles.rules}>
@@ -168,9 +176,21 @@ interface Surveying {
   open(path: string): Promise<{
     readonly id: string
     readonly content: string
-    readonly window?: unknown
+    readonly window?: { readonly totalBytes: number }
   } | null>
   diagnose(documentId: string, source: string): readonly Diagnostic[]
+  diagnoseInFile(
+    documentId: string,
+    path: string,
+    totalBytes: number,
+  ): Promise<{
+    readonly findings: readonly {
+      readonly diagnostic: Diagnostic
+      readonly line: number
+      readonly snippet: string
+    }[]
+    readonly complete: boolean
+  }>
 }
 
 /** Reads every document under the root and collects what the editor finds. */
@@ -184,11 +204,22 @@ async function surveyWorkspace(editor: Surveying, root: string): Promise<Survey>
     if (!document) {
       continue
     }
-    partial ||= document.window !== undefined
-    for (const diagnostic of editor.diagnose(document.id, document.content)) {
-      problems.push(describe(descriptor.path, document.content, diagnostic))
+    // The strategy chooses. Checking the buffer of a document held a window at
+    // a time reports the problems of the viewport as the problems of the file,
+    // and a clean report is exactly what this list is opened to see (ADR 039).
+    const found = document.window
+      ? await checkWholeFile(editor, document.id, descriptor.path, document.window.totalBytes)
+      : {
+          problems: editor
+            .diagnose(document.id, document.content)
+            .map((diagnostic) => describe(descriptor.path, document.content, diagnostic)),
+          complete: true,
+        }
+    partial ||= !found.complete
+    for (const problem of found.problems) {
+      problems.push(problem)
       paths.add(descriptor.path)
-      const rule = diagnostic.code ?? diagnostic.source
+      const rule = problem.diagnostic.code ?? problem.diagnostic.source
       rules.set(rule, (rules.get(rule) ?? 0) + 1)
     }
   }
@@ -197,6 +228,35 @@ async function surveyWorkspace(editor: Surveying, root: string): Promise<Survey>
     byRule: [...rules].sort((left, right) => right[1] - left[1]),
     documents: paths.size,
     partial,
+  }
+}
+
+/**
+ * Walks a document too large to hold and places its findings in the file.
+ *
+ * The findings come back with lines already counted against the document, which
+ * is the only coordinate that means anything here: an offset into a piece is an
+ * offset into something that does not exist outside the sweep (ADR 039).
+ */
+async function checkWholeFile(
+  editor: Surveying,
+  documentId: string,
+  path: string,
+  totalBytes: number,
+): Promise<Checked> {
+  const sweep = await editor.diagnoseInFile(documentId, path, totalBytes)
+  return {
+    problems: sweep.findings.map((finding) => ({
+      path,
+      // The sweep places findings by line; an offset into a piece is an offset
+      // into something that does not exist outside the sweep, and the editor
+      // could not use one until the window had moved there anyway.
+      offset: 0,
+      line: finding.line,
+      snippet: finding.snippet,
+      diagnostic: finding.diagnostic,
+    })),
+    complete: sweep.complete,
   }
 }
 

@@ -16,7 +16,7 @@ export * from './model'
 export * from './contracts'
 export * from './tokens'
 
-export type { EditorFacade } from './facade/editor-facade'
+export type { DocumentProblems, EditorFacade } from './facade/editor-facade'
 export type { FixOutcome, QuickFix } from './services/quick-fix-service'
 export type {
   DocumentMatch,
@@ -24,3 +24,4 @@ export type {
   DocumentSearchOutcome,
 } from './services/document-search-service'
 export type { CorrectionSweep } from './services/document-correction-service'
+export type { DiagnosticSweep, PlacedDiagnostic } from './services/document-diagnostic-service'

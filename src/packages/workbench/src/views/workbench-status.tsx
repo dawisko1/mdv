@@ -1,12 +1,13 @@
 import { useMemo, type ReactElement } from 'react'
-import { EditorTokens } from '@xmled/editor/abstractions'
 import { WorkspaceTokens } from '@xmled/workspace/abstractions'
 import { StatusBar, type StatusItem } from '@xmled/ui'
+import type { DocumentProblems } from '@xmled/editor/abstractions'
 import type { BackgroundTask } from '@xmled/tasks/abstractions'
 import { useService } from '@xmled/workbench'
 import { useWorkspaceState } from '@xmled/workbench'
 import { useBackgroundTasks, useTaskNotifications } from '../hooks/use-background-tasks'
 import { useDocumentInFocus } from '../hooks/use-document-in-focus'
+import { useDocumentMetrics, useDocumentProblems } from '../hooks/use-document-metrics'
 import { METRICS_VIEW, metricsDetail, metricsSummary } from './document-metrics'
 import { PROBLEMS_VIEW } from './problems-view'
 
@@ -17,7 +18,6 @@ import { PROBLEMS_VIEW } from './problems-view'
  */
 export function WorkbenchStatus(): ReactElement {
   const workspace = useService(WorkspaceTokens.Facade)
-  const editor = useService(EditorTokens.Facade)
   const state = useWorkspaceState()
   const running = useBackgroundTasks()
   useTaskNotifications()
@@ -26,6 +26,16 @@ export function WorkbenchStatus(): ReactElement {
   // reporting on itself (ADR 038).
   const tab = useDocumentInFocus()
   const buffer = tab ? state.buffers[tab.documentId] : undefined
+  // Never measured off the buffer: for a windowed document that is the
+  // viewport, and `22 w` about a two-gigabyte file is a true statement about
+  // the wrong thing (ADR 039).
+  const metrics = useDocumentMetrics(tab?.path ?? '', buffer?.content ?? '', buffer?.window)
+  const problems = useDocumentProblems(
+    tab?.documentId ?? '',
+    tab?.path ?? '',
+    buffer?.content ?? '',
+    buffer?.window,
+  )
 
   const busy = useMemo<StatusItem[]>(() => running.filter(isBusy).map(reading), [running])
 
@@ -33,10 +43,8 @@ export function WorkbenchStatus(): ReactElement {
     if (!tab || !buffer) {
       return [{ id: 'idle', label: 'No document open' }]
     }
-    const metrics = editor.measure(buffer.content)
-    const diagnostics = editor.diagnose(tab.documentId, buffer.content)
-    const errors = diagnostics.filter((item) => item.severity === 'error').length
-    const warnings = diagnostics.filter((item) => item.severity === 'warning').length
+    const errors = problems ? count(problems, 'error') : null
+    const warnings = problems ? count(problems, 'warning') : null
     return [
       { id: 'path', label: tab.path },
       { id: 'dirty', label: buffer.content === buffer.savedContent ? 'Saved' : 'Modified' },
@@ -44,16 +52,16 @@ export function WorkbenchStatus(): ReactElement {
       // rather than stating it (ADR 038).
       {
         id: 'errors',
-        label: `${errors} error${errors === 1 ? '' : 's'}`,
-        tone: errors > 0 ? 'error' : 'neutral',
+        label: errors === null ? 'checking…' : errors,
+        tone: errors !== null && !errors.startsWith('0 ') ? 'error' : 'neutral',
         alignEnd: true,
         title: 'Show every problem in the workspace',
         onSelect: () => workspace.openView(PROBLEMS_VIEW, 'Problems'),
       },
       {
         id: 'warnings',
-        label: `${warnings} language hint${warnings === 1 ? '' : 's'}`,
-        tone: warnings > 0 ? 'warning' : 'neutral',
+        label: warnings ?? '',
+        tone: warnings !== null && !warnings.startsWith('0 ') ? 'warning' : 'neutral',
         title: 'Show every problem in the workspace',
         onSelect: () => workspace.openView(PROBLEMS_VIEW, 'Problems'),
       },
@@ -62,12 +70,14 @@ export function WorkbenchStatus(): ReactElement {
       // rest is a hover away, and the whole set is a tab (ADR 038).
       {
         id: 'metrics',
-        label: metricsSummary(metrics),
-        title: metricsDetail(metrics),
+        // A dash while a pass is running, rather than the window's counts:
+        // those would look exactly like the answer (ADR 039).
+        label: metrics ? metricsSummary(metrics) : 'measuring…',
+        title: metrics ? metricsDetail(metrics) : 'Measuring the whole file',
         onSelect: () => workspace.openView(METRICS_VIEW, 'Metrics'),
       },
     ]
-  }, [tab, buffer, editor, workspace])
+  }, [tab, buffer, workspace, metrics, problems])
 
   // Appended rather than replacing anything: work happening in the background
   // is background, and pushing the document's own state off the bar to say so
@@ -93,4 +103,20 @@ function isBusy(task: BackgroundTask): boolean {
 function reading(task: BackgroundTask): StatusItem {
   const percent = task.progress === undefined ? '' : ` ${Math.round(task.progress * 100)}%`
   return { id: task.id, label: `${task.title}…${percent}`, alignEnd: true }
+}
+
+/**
+ * States how many findings of one severity there are.
+ *
+ * A capped sweep says so. "2000 errors" and "at least 2000 errors" are
+ * different answers, and only one of them is true (ADR 039).
+ *
+ * @param found - Findings and whether they are all of them.
+ * @param severity - Which kind to count.
+ * @returns The reading, such as `3 errors` or `2000+ errors`.
+ */
+function count(found: DocumentProblems, severity: 'error' | 'warning'): string {
+  const many = found.problems.filter((item) => item.severity === severity).length
+  const noun = severity === 'error' ? 'error' : 'language hint'
+  return `${many}${found.complete ? '' : '+'} ${noun}${many === 1 ? '' : 's'}`
 }

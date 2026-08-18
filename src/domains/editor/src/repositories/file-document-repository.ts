@@ -12,6 +12,7 @@ import {
 } from '../model'
 import type { LargeDocumentService } from '../services/large-document-service'
 import type { LineIndexService } from '../services/line-index-service'
+import type { DocumentMetricsService } from '../services/document-metrics-service'
 
 const XML_EXTENSION = /\.xml$/i
 
@@ -57,12 +58,14 @@ export class FileDocumentRepository implements DocumentRepository {
    * @param large - Decides whether a document is held whole or a window at a
    * time, and does the reading either way.
    * @param lines - Works out which line of the document a window starts on.
+   * @param metrics - Holds what a document was measured to contain.
    */
   public constructor(
     private readonly files: FileSystemPort,
     private readonly root: WorkspaceRootPort,
     private readonly large: LargeDocumentService,
     private readonly lines: LineIndexService,
+    private readonly metrics: DocumentMetricsService,
   ) {}
 
   /** {@inheritDoc DocumentRepository.findById} */
@@ -196,8 +199,11 @@ export class FileDocumentRepository implements DocumentRepository {
     }
     await this.large.apply(document.path, delta)
     // Every mark past the edit is a byte offset that now points somewhere else,
-    // and a line number that is confidently wrong is worse than none.
+    // and a line number that is confidently wrong is worse than none. The same
+    // goes for a word count: one that survived the edit looks exactly like one
+    // that did not (ADR 039).
     this.lines.forget(document.path)
+    this.metrics.forget(document.path)
     // The window now describes text that has moved: what follows the edit sits
     // wherever the edit left it, so the window is re-read rather than adjusted.
     const window = await this.large.windowAt(document.path, held.start)

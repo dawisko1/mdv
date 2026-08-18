@@ -1,7 +1,7 @@
-import { useMemo, type ReactElement } from 'react'
-import { EditorTokens, type DocumentMetrics } from '@xmled/editor/abstractions'
-import { useService } from '../container/container-context'
+import type { ReactElement } from 'react'
+import type { DocumentMetrics } from '@xmled/editor/abstractions'
 import { useDocumentInFocus } from '../hooks/use-document-in-focus'
+import { useDocumentMetrics } from '../hooks/use-document-metrics'
 import { useWorkspaceState } from '../hooks/use-workspace-state'
 import styles from './document-metrics.module.css'
 
@@ -48,16 +48,22 @@ function readingsOf(metrics: DocumentMetrics): readonly Reading[] {
  * @returns The rendered view.
  */
 export function DocumentMetricsView(): ReactElement {
-  const editor = useService(EditorTokens.Facade)
   const state = useWorkspaceState()
   // Not the active tab: this view is one, so asking which tab is active would
   // get itself and report that nothing is open (ADR 038).
   const tab = useDocumentInFocus()
   const buffer = tab ? state.buffers[tab.documentId] : undefined
-  const metrics = useMemo(() => (buffer ? editor.measure(buffer.content) : null), [buffer, editor])
+  // Never measured off the buffer: for a document held a window at a time the
+  // buffer is the viewport, and its size is not the document's (ADR 039).
+  const metrics = useDocumentMetrics(tab?.path ?? '', buffer?.content ?? '', buffer?.window)
 
-  if (!metrics || !tab) {
+  if (!tab || !buffer) {
     return <p className={styles.empty}>Open a document to measure it.</p>
+  }
+  if (!metrics) {
+    // Not "nothing" — "not yet". Showing the window's counts here would be the
+    // wrong answer wearing the right answer's clothes (ADR 039).
+    return <p className={styles.empty}>Measuring {tab.title}…</p>
   }
   const readings = readingsOf(metrics)
   const widest = Math.max(...readings.map((reading) => reading.value), 1)
@@ -65,9 +71,9 @@ export function DocumentMetricsView(): ReactElement {
   return (
     <div className={styles.view}>
       <h2 className={styles.title}>{tab.title}</h2>
-      {buffer?.window ? (
+      {buffer.window ? (
         <p className={styles.caveat}>
-          Measured over the part of the document currently loaded, not the whole file.
+          Measured over the whole file, not the part currently loaded.
         </p>
       ) : null}
       <dl className={styles.readings}>

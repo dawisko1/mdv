@@ -42,6 +42,8 @@ import { DocumentPassService } from './services/document-pass-service'
 import { LineIndexService } from './services/line-index-service'
 import { DocumentSearchService } from './services/document-search-service'
 import { DocumentCorrectionService } from './services/document-correction-service'
+import { DocumentMetricsService } from './services/document-metrics-service'
+import { DocumentDiagnosticService } from './services/document-diagnostic-service'
 import { XmlScanner } from './services/xml-scanner'
 import { XmlVocabularyExtractor } from './services/xml-vocabulary-extractor'
 import {
@@ -115,6 +117,32 @@ export class EditorServiceProvider implements ServiceProvider {
     container.singleton(
       EditorTokens.DocumentSearch,
       (c) => new DocumentSearchService(c.resolve(EditorTokens.Pass)),
+    )
+    container.singleton(
+      EditorTokens.DocumentMetrics,
+      (c) =>
+        new DocumentMetricsService(
+          c.resolve(EditorTokens.Pass),
+          c.has(EditorTokens.LongWork) ? c.resolve(EditorTokens.LongWork) : UNREPORTED,
+        ),
+    )
+    container.singleton(
+      EditorTokens.DocumentDiagnostics,
+      (c) =>
+        new DocumentDiagnosticService(
+          c.resolve(EditorTokens.Pass),
+          (documentId, source) =>
+            // Checked as a fragment: a piece of a document is closed outside
+            // itself, and reporting that would fill the list with problems the
+            // document does not have (ADR 034).
+            c.resolve(EditorTokens.Diagnostics).collect({
+              documentId,
+              source,
+              tree: c.resolve(EditorTokens.Parser).parse(source),
+              partial: true,
+            }),
+          c.has(EditorTokens.LongWork) ? c.resolve(EditorTokens.LongWork) : UNREPORTED,
+        ),
     )
     container.singleton(
       EditorTokens.Corrections,
@@ -284,6 +312,7 @@ export class EditorServiceProvider implements ServiceProvider {
           asRootPort(this.options.workspaceRoot),
           c.resolve(EditorTokens.LargeDocuments),
           c.resolve(EditorTokens.Lines),
+          c.resolve(EditorTokens.DocumentMetrics),
         ),
     )
   }
@@ -309,6 +338,8 @@ export class EditorServiceProvider implements ServiceProvider {
           c.resolve(EditorTokens.Lines),
           c.resolve(EditorTokens.DocumentSearch),
           c.resolve(EditorTokens.Corrections),
+          c.resolve(EditorTokens.DocumentMetrics),
+          c.resolve(EditorTokens.DocumentDiagnostics),
           c.has(EditorTokens.LongWork) ? c.resolve(EditorTokens.LongWork) : UNREPORTED,
         ),
     )

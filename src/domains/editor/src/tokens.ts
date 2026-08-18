@@ -23,6 +23,8 @@ import type { DocumentPassService } from './services/document-pass-service'
 import type { LineIndexService } from './services/line-index-service'
 import type { DocumentSearchService } from './services/document-search-service'
 import type { DocumentCorrectionService } from './services/document-correction-service'
+import type { DocumentMetricsService } from './services/document-metrics-service'
+import type { DocumentDiagnosticService } from './services/document-diagnostic-service'
 import type { FormatOptions } from './model'
 import type { EditorFacade } from './facade/editor-facade'
 import type { DiagnosticService } from './services/diagnostic-service'
@@ -53,6 +55,10 @@ export const EditorTokens = {
   DocumentSearch: token<DocumentSearchService>('editor.document-search'),
   /** Corrects a document the editor is not holding all of. */
   Corrections: token<DocumentCorrectionService>('editor.corrections'),
+  /** Measures a document the editor is not holding all of. */
+  DocumentMetrics: token<DocumentMetricsService>('editor.document-metrics'),
+  /** Checks a document the editor is not holding all of. */
+  DocumentDiagnostics: token<DocumentDiagnosticService>('editor.document-diagnostics'),
   /**
    * Where work too long for one frame is reported.
    *
