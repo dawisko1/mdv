@@ -1,6 +1,12 @@
 import { Emitter, type Observable } from '@xmled/common'
 import type { LongWork, WorkProgress } from '../contracts'
-import { countLineBreaks, type Diagnostic, type DocumentId } from '../model'
+import {
+  byteLengthOf,
+  countLineBreaks,
+  safeCutOf,
+  type Diagnostic,
+  type DocumentId,
+} from '../model'
 import type { DocumentPassService } from './document-pass-service'
 
 /** How many findings are collected before the sweep stops looking. */
@@ -14,6 +20,15 @@ export interface PlacedDiagnostic {
   readonly diagnostic: Diagnostic
   /** Line of the document it sits on, counting from one. */
   readonly line: number
+  /**
+   * Byte offset of the finding in the whole document.
+   *
+   * The only coordinate that survives the sweep. An offset into a piece names a
+   * position in something that stops existing when the pass ends, and the editor
+   * cannot use one for a finding outside the window it happens to hold — moving
+   * the window there is what `revealByte` is for (ADR 034, ADR 040).
+   */
+  readonly byte: number
   /** The line itself, for showing the finding without opening anything. */
   readonly snippet: string
 }
@@ -129,6 +144,15 @@ export class DocumentDiagnosticService {
   /**
    * Checks a whole document, a piece at a time.
    *
+   * Pieces are cut where the XML allows, never where the read happened to end.
+   * A piece ending `<meta enabled="true" category="mumbo` is not a document with
+   * a problem in it, and the parser reporting an unterminated tag there was
+   * telling the truth about a piece nobody wrote (ADR 040).
+   *
+   * Cutting properly means the pieces tile the file exactly, which removes the
+   * need for overlap and for the de-duplication that went with it: a finding is
+   * in one piece or the other, never both.
+   *
    * @param request - Document to check and its size.
    * @param progress - Where to report and where to yield.
    * @returns The findings, and whether they are all of them.
@@ -142,37 +166,62 @@ export class DocumentDiagnosticService {
     progress: WorkProgress,
   ): Promise<DiagnosticSweep> {
     const findings: PlacedDiagnostic[] = []
-    let atPreviousEnd = 1
-    const walked = await this.pass.walk(
-      { path: request.path, totalBytes: request.totalBytes, overlapping: true },
-      (chunk) => {
-        const atStart = atPreviousEnd - countLineBreaks(chunk.text.slice(0, chunk.repeated))
-        for (const diagnostic of this.check(request.documentId, chunk.text)) {
-          // Only findings that begin in the part of the piece that is new. The
-          // repeated head was checked by the piece before, and reporting it
-          // twice would turn every boundary into a pair of phantom problems.
-          if (diagnostic.range.start < chunk.repeated || findings.length >= FINDING_LIMIT) {
-            continue
-          }
-          findings.push(place(diagnostic, chunk.text, atStart))
+    let carried = ''
+    let atLine = 1
+    // Where the piece about to be checked begins in the file. Carried alongside
+    // the text because a finding has to come back out with a position the rest
+    // of the product can act on.
+    let atByte = 0
+    const take = (piece: string): void => {
+      for (const diagnostic of this.check(request.documentId, piece)) {
+        if (findings.length < FINDING_LIMIT) {
+          findings.push(place(diagnostic, piece, atLine, atByte))
         }
-        atPreviousEnd = atStart + countLineBreaks(chunk.text)
+      }
+      atLine += countLineBreaks(piece)
+      atByte += byteLengthOf(piece)
+    }
+    const walked = await this.pass.walk(
+      { path: request.path, totalBytes: request.totalBytes },
+      (chunk) => {
+        const text = carried + chunk.text
+        const cut = safeCutOf(text)
+        // A construct longer than a read has nowhere safe to be cut, so it is
+        // taken whole rather than carried until it exhausts memory.
+        if (cut === 0 && text.length < CARRY_LIMIT) {
+          carried = text
+          return
+        }
+        carried = cut === 0 ? '' : text.slice(cut)
+        take(cut === 0 ? text : text.slice(0, cut))
       },
       stopWhen(progress, () => findings.length >= FINDING_LIMIT),
     )
+    if (carried.length > 0) {
+      take(carried)
+    }
     const capped = findings.length >= FINDING_LIMIT
     return { findings, complete: walked && !capped }
   }
 }
 
+/** How much of an unbreakable construct is held before it is checked anyway. */
+const CARRY_LIMIT = 4 * 1024 * 1024
+
 /** Puts one finding on a line of the document, with the text around it. */
-function place(diagnostic: Diagnostic, text: string, atStart: number): PlacedDiagnostic {
+function place(
+  diagnostic: Diagnostic,
+  text: string,
+  atLine: number,
+  atByte: number,
+): PlacedDiagnostic {
   const offset = diagnostic.range.start
   const from = text.lastIndexOf('\n', Math.max(0, offset - 1)) + 1
   const to = text.indexOf('\n', offset)
   return {
     diagnostic,
-    line: atStart + countLineBreaks(text.slice(0, offset)),
+    line: atLine + countLineBreaks(text.slice(0, offset)),
+    byte: atByte + byteLengthOf(text.slice(0, offset)),
     snippet: text.slice(from, to === -1 ? text.length : to).trim(),
   }
 }

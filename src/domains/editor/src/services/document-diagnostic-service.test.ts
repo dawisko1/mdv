@@ -2,6 +2,7 @@ import { MemoryStorageDriver } from '@xmled/storage-drivers'
 import type { RangedStorage, WorkProgress } from '../contracts'
 import { diagnostic, type Diagnostic } from '../model'
 import { PASS_CHUNK_BYTES, DocumentPassService } from './document-pass-service'
+import { XmlParser } from './xml-parser'
 import { DocumentDiagnosticService, FINDING_LIMIT } from './document-diagnostic-service'
 
 const PATH = '/w/huge.xml'
@@ -133,5 +134,137 @@ describe('checking a document the editor is not holding all of', () => {
     // Not "no problems": the difference between having looked and having been
     // stopped is the whole reason a caller asks.
     expect(sweep.complete).toBe(false)
+  })
+})
+
+describe('cutting the document where the XML allows', () => {
+  /*
+   * The report, from a real two-gigabyte file: the problems list was a wall of
+   * "Unterminated tag <met" and `<meta enabled="true" category="mumbo`. None of
+   * those were documents with a problem in them — they were half a tag each,
+   * produced by cutting on a byte count and handing the fragment to a parser.
+   */
+  it('does not report a tag straddling a piece boundary as unterminated', async () => {
+    // A tag positioned to be cut in half by the first read, exactly as the
+    // reported ones were.
+    const head = filler(PASS_CHUNK_BYTES).slice(0, PASS_CHUNK_BYTES - 20)
+    const text = `${head}<meta enabled="true" category="mumbo-jumbo" />
+</root>
+`
+    const storage: RangedStorage = new MemoryStorageDriver({ [PATH]: text })
+    const parser = new XmlParser()
+    const service = new DocumentDiagnosticService(
+      new DocumentPassService(storage),
+      // The real check, not a stand-in: the finding under test is the parser's.
+      (_documentId, source) => parser.parse(source).diagnostics,
+      { run: (_title, work) => work(quietly()) },
+    )
+
+    const sweep = await service.sweep(
+      { documentId: 'huge', path: PATH, totalBytes: text.length },
+      quietly(),
+    )
+
+    expect(sweep.findings.map((finding) => finding.diagnostic.code)).not.toContain(
+      'unterminated-tag',
+    )
+  })
+
+  it('still reports a tag that really is unterminated', async () => {
+    // The reason this is fixed by cutting rather than by suppressing the
+    // finding: a real one has to survive.
+    const text = `<root>
+${filler(2 * PASS_CHUNK_BYTES)}<meta enabled="true"
+`
+    const storage: RangedStorage = new MemoryStorageDriver({ [PATH]: text })
+    const parser = new XmlParser()
+    const service = new DocumentDiagnosticService(
+      new DocumentPassService(storage),
+      (_documentId, source) => parser.parse(source).diagnostics,
+      { run: (_title, work) => work(quietly()) },
+    )
+
+    const sweep = await service.sweep(
+      { documentId: 'huge', path: PATH, totalBytes: text.length },
+      quietly(),
+    )
+
+    expect(sweep.findings.map((finding) => finding.diagnostic.code)).toContain('unterminated-tag')
+  })
+})
+
+/** Where each piece after the first began in the document. */
+function startsOf(pieces: readonly string[]): number[] {
+  const starts: number[] = []
+  let at = 0
+  for (const piece of pieces) {
+    at += piece.length
+    starts.push(at)
+  }
+  // The last entry is the end of the document, not the start of a piece.
+  return starts.slice(0, -1)
+}
+
+describe('keeping prose whole across a piece boundary', () => {
+  /*
+   * The second report: the list filled with "A sentence starts with a capital
+   * letter" beside `amet, consectetur adipiscing elit.</value>`. Structural
+   * validity was not enough — a piece cut on whitespace inside text is valid
+   * markup and prose the document never wrote (ADR 040).
+   *
+   * Asserted on the pieces rather than on the findings, because the property
+   * being fixed is where the cut lands. A finding is one thing that goes wrong
+   * when it lands badly; the language rules are another, and both follow from
+   * this.
+   */
+  it('never begins a piece inside character data', async () => {
+    const sentence = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.'
+    const line = `  <value>${sentence}</value>
+`
+    const text = `<root>
+${line.repeat(Math.ceil((2 * PASS_CHUNK_BYTES) / line.length))}</root>
+`
+    const storage: RangedStorage = new MemoryStorageDriver({ [PATH]: text })
+    const pieces: string[] = []
+    const service = new DocumentDiagnosticService(
+      new DocumentPassService(storage),
+      (_documentId, source) => {
+        pieces.push(source)
+        return []
+      },
+      { run: (_title, work) => work(quietly()) },
+    )
+
+    await service.sweep({ documentId: 'huge', path: PATH, totalBytes: text.length }, quietly())
+
+    // More than one, or the document was small enough to prove nothing.
+    expect(pieces.length).toBeGreaterThan(1)
+    // Every piece begins immediately after a `>`, which is where a text node
+    // begins. A piece starting `amet,` starts halfway through one, and reads as
+    // a sentence beginning in lower case at a position the document reads
+    // perfectly well.
+    expect(pieces.join('')).toBe(text)
+    expect(startsOf(pieces).map((at) => text[at - 1])).toEqual(pieces.slice(1).map(() => '>'))
+  })
+})
+
+describe('reaching a finding that the window does not cover', () => {
+  it('reports where in the file each finding is', async () => {
+    const text = `<root>
+${filler(2 * PASS_CHUNK_BYTES)}<teh />
+</root>
+`
+
+    const sweep = await checking(text, flagging('teh'))
+
+    // A byte offset into the document, which is the only coordinate that
+    // outlives the sweep and the only one that can move a window (ADR 040).
+    expect(sweep.findings[0]!.byte).toBe(text.indexOf('<teh') + '<'.length)
+  })
+
+  it('places the first finding of the file correctly', async () => {
+    const sweep = await checking('<root>\n<teh />\n</root>\n', flagging('teh'))
+
+    expect(sweep.findings[0]!.byte).toBe('<root>\n<'.length)
   })
 })

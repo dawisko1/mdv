@@ -542,6 +542,39 @@ describe('working on a document too large to hold', () => {
     expect(titles).toContain('Counting the lines of huge.xml')
   })
 
+  /*
+   * The report: clicking a problem did not place the caret when the finding was
+   * outside the open window — and, it turned out, not when it was inside one
+   * either. Moving the window is what follows a reader; landing the caret is
+   * what sends them somewhere, and only the first was implemented (ADR 040).
+   */
+  it('lands the caret on a byte the window already covers', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const before = workspace.state.buffers[documentId]!
+
+    // Inside the first window, so nothing is read and nothing moves.
+    await workspace.revealByte(documentId, 200)
+
+    const after = workspace.state.buffers[documentId]!
+    expect(after.content).toBe(before.content)
+    expect(after.caret).toBe(200)
+  })
+
+  it('lands the caret on a byte the window has to move for', async () => {
+    const { container, documentId } = await opened()
+    const workspace = container.resolve(WorkspaceTokens.Facade)
+    const target = HUGE.indexOf('marker="the-very-end"')
+
+    await workspace.revealByte(documentId, target)
+
+    const buffer = workspace.state.buffers[documentId]!
+    expect(buffer.window!.start).toBeLessThanOrEqual(target)
+    expect(buffer.window!.end).toBeGreaterThanOrEqual(target)
+    // On the finding, not at the start of whatever was loaded.
+    expect(buffer.content.slice(buffer.caret, buffer.caret + 6)).toBe('marker')
+  })
+
   it('comes back to the start again', async () => {
     const { container, documentId } = await opened()
     const workspace = container.resolve(WorkspaceTokens.Facade)

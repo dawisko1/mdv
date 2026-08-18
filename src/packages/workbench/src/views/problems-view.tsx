@@ -16,8 +16,16 @@ interface Problem {
   readonly path: string
   /** Line it sits on, counting from one. */
   readonly line: number
-  /** Offset in the document, for putting the caret there. */
+  /** Offset in the held text, for putting the caret there. */
   readonly offset: number
+  /**
+   * Byte offset in the file, when the finding came from a sweep.
+   *
+   * A finding four million lines away has no offset into the window at all, so
+   * reaching it is an intent the workspace translates into moving the window —
+   * not a caret the view can set itself (ADR 034, ADR 040).
+   */
+  readonly byte?: number
   /** The line itself, so the list can be read on its own. */
   readonly snippet: string
   /** The finding. */
@@ -188,6 +196,7 @@ interface Surveying {
       readonly diagnostic: Diagnostic
       readonly line: number
       readonly snippet: string
+      readonly byte: number
     }[]
     readonly complete: boolean
   }>
@@ -248,10 +257,10 @@ async function checkWholeFile(
   return {
     problems: sweep.findings.map((finding) => ({
       path,
-      // The sweep places findings by line; an offset into a piece is an offset
-      // into something that does not exist outside the sweep, and the editor
-      // could not use one until the window had moved there anyway.
+      // Zero, because there is no offset into the held text for a position the
+      // window does not cover. The byte offset is what reaches it.
       offset: 0,
+      byte: finding.byte,
       line: finding.line,
       snippet: finding.snippet,
       diagnostic: finding.diagnostic,
@@ -278,16 +287,29 @@ function describe(path: string, source: string, diagnostic: Diagnostic): Problem
 interface Acting {
   openPath(path: string): Promise<{ readonly documentId: string } | null>
   setCaret(documentId: string, caret: number): void
+  revealByte(documentId: string, byte: number): Promise<void>
   fixAll(documentId: string): Promise<unknown>
   save(documentId: string): Promise<void>
 }
 
-/** Opens the document and puts the caret on the finding. */
+/**
+ * Opens the document and puts the caret on the finding.
+ *
+ * A finding from a sweep is a position in the *file*, which for a document held
+ * a window at a time may be nowhere near what the editor holds. Asking the
+ * workspace to reveal the byte is an intent: it moves the window and places the
+ * caret, and this view never learns that either happened (ADR 027, ADR 040).
+ */
 async function reveal(workspace: Acting, problem: Problem): Promise<void> {
   const tab = await workspace.openPath(problem.path)
-  if (tab) {
-    workspace.setCaret(tab.documentId, problem.offset)
+  if (!tab) {
+    return
   }
+  if (problem.byte === undefined) {
+    workspace.setCaret(tab.documentId, problem.offset)
+    return
+  }
+  await workspace.revealByte(tab.documentId, problem.byte)
 }
 
 /** Corrects one document from the list, without leaving it. */

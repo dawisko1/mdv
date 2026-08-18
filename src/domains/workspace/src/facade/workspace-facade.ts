@@ -42,6 +42,15 @@ import type { WorkspaceStore } from '../services/workspace-store'
 const SESSION_DEBOUNCE_MS = 500
 
 /**
+ * Marks a window move that is taking the reader somewhere, not following them.
+ *
+ * The difference decides what happens to the caret when the window already
+ * covers the position: a search result or a problem has to land the caret on it,
+ * and a scroll must leave it exactly where it was.
+ */
+const SENDING_THE_READER = true
+
+/**
  * Single entry point of the workspace domain.
  *
  * Every workbench interaction — opening a file, splitting a panel, running a
@@ -332,11 +341,14 @@ export class WorkspaceFacade {
     if (!buffer?.window) {
       return
     }
-    await this.moveWindow(documentId, (document) =>
-      this.documents.revealByte(
-        document,
-        Math.round(Math.min(1, Math.max(0, fraction)) * buffer.window!.totalBytes),
-      ),
+    await this.moveWindow(
+      documentId,
+      (document) =>
+        this.documents.revealByte(
+          document,
+          Math.round(Math.min(1, Math.max(0, fraction)) * buffer.window!.totalBytes),
+        ),
+      SENDING_THE_READER,
     )
   }
 
@@ -355,7 +367,11 @@ export class WorkspaceFacade {
     if (!buffer?.window) {
       return
     }
-    await this.moveWindow(documentId, (document) => this.documents.revealByte(document, byte))
+    await this.moveWindow(
+      documentId,
+      (document) => this.documents.revealByte(document, byte),
+      SENDING_THE_READER,
+    )
   }
 
   /**
@@ -385,6 +401,7 @@ export class WorkspaceFacade {
   private async moveWindow(
     documentId: string,
     move: (document: OpenedDocument) => Promise<RevealedDocument>,
+    sending = false,
   ): Promise<void> {
     const buffer = this.state.buffers[documentId]
     const tab = layout.tabOfDocument(this.state.layout, documentId)
@@ -409,6 +426,14 @@ export class WorkspaceFacade {
         caret: revealed.at,
         window: moved.window,
       })
+      return
+    }
+    // The window already covered the position, so nothing was read — but a
+    // caller *sending* the reader somewhere still has to put them there. Only
+    // for those: following the reader must never move the caret, or every
+    // scroll would drag it along (ADR 040).
+    if (sending) {
+      this.store.patchBuffer(documentId, { caret: revealed.at })
     }
   }
 

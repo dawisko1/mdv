@@ -1,5 +1,5 @@
 import type { RangedStorage, WorkProgress } from '../contracts'
-import { byteLengthOf, type DocumentId } from '../model'
+import { byteLengthOf, firstSafeCutOf, type DocumentId } from '../model'
 import type { FixOutcome } from './quick-fix-service'
 
 /** How much of a document is corrected at a time. */
@@ -34,9 +34,10 @@ export type Correcting = (documentId: DocumentId, source: string) => FixOutcome
  * - **It goes backwards.** Every correction changes the length of the file, so
  *   an offset ahead of one is worthless afterwards. Working from the end means
  *   every offset still to be used was measured before anything moved.
- * - **It cuts on line boundaries.** A correction is found by parsing, and a
- *   piece cut mid-line parses as something the document does not say. Aligning
- *   to lines means each piece is text that really is there.
+ * - **It cuts where the XML allows.** A correction is found by parsing, and a
+ *   piece cut mid-tag parses as something the document does not say. A line
+ *   boundary is not enough — a tag may span lines — so the cut lands after a
+ *   complete construct or on whitespace in character data (ADR 040).
  *
  * Each piece is corrected as a *fragment*, so nothing is reported as an
  * unclosed element merely for being closed outside the piece.
@@ -93,11 +94,15 @@ export class DocumentCorrectionService {
   }
 
   /**
-   * Reads the piece of a document that ends at an offset, cut on a line.
+   * Reads the piece of a document that ends at an offset, cut where XML allows.
    *
-   * The head is trimmed to the first line break rather than the requested
-   * offset, so the piece begins where a line begins. The bytes dropped are not
-   * lost — they belong to the piece before this one, which is read next.
+   * The head is trimmed forward to the first safe cut rather than to the
+   * requested offset, so the piece begins between constructs. The bytes dropped
+   * are not lost — they belong to the piece before this one, which is read next.
+   *
+   * A line boundary is not good enough: a tag may span lines, and correcting a
+   * piece that starts inside one means parsing something the document does not
+   * say (ADR 040).
    */
   private async pieceEndingAt(
     path: string,
@@ -108,13 +113,12 @@ export class DocumentCorrectionService {
     if (from === 0) {
       return { text: raw, start: 0 }
     }
-    const breakAt = raw.indexOf('\n')
-    if (breakAt === -1) {
-      // A single line longer than the read. Correcting half of it would be
+    const head = firstSafeCutOf(raw)
+    if (head === -1) {
+      // One construct longer than the read. Correcting half of it would be
       // guessing, so the piece is skipped and the sweep moves past it.
       return { text: '', start: from }
     }
-    const head = raw.slice(0, breakAt + 1)
-    return { text: raw.slice(breakAt + 1), start: from + byteLengthOf(head) }
+    return { text: raw.slice(head), start: from + byteLengthOf(raw.slice(0, head)) }
   }
 }

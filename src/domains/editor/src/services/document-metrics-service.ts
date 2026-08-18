@@ -1,6 +1,12 @@
 import { Emitter, type Observable } from '@xmled/common'
 import type { LongWork, WorkProgress } from '../contracts'
-import { EMPTY_METRICS, measureDocument, type DocumentMetrics } from '../model'
+import {
+  EMPTY_METRICS,
+  countLineBreaks,
+  measureDocument,
+  safeCutOf,
+  type DocumentMetrics,
+} from '../model'
 import type { DocumentPassService } from './document-pass-service'
 
 /**
@@ -97,10 +103,12 @@ export class DocumentMetricsService {
   /**
    * Adds up the measurements of every piece of the document.
    *
-   * Pieces are cut at line breaks, never at the chunk edge the reads happen to
-   * land on. A word cut in half is two words, and three chunk boundaries is
-   * three extra words in a total nobody can check — the kind of wrong that is
-   * small enough to survive review and large enough to be a lie.
+   * Pieces are cut where the XML allows, never at the chunk edge the reads
+   * happen to land on. A word cut in half is two words, and three chunk
+   * boundaries is three extra words in a total nobody can check — the kind of
+   * wrong that is small enough to survive review and large enough to be a lie.
+   * A tag cut in half is worse: its attributes end up counted as text
+   * (ADR 040).
    *
    * The tail of each read is carried into the next, so the pieces tile the file
    * exactly: no overlap to double-count and no gap to miss.
@@ -116,8 +124,15 @@ export class DocumentMetricsService {
     let total: DocumentMetrics = { ...EMPTY_METRICS }
     const names = new Set<string>()
     let carried = ''
+    // Counted separately from the pieces' own line counts. A piece no longer
+    // ends on a line break, so its last line is the next piece's first, and
+    // summing them would count one line twice at every boundary.
+    let breaks = 0
+    let endsBroken = false
     const take = (piece: string): void => {
       total = add(total, measureDocument(piece))
+      breaks += countLineBreaks(piece)
+      endsBroken = piece.endsWith(LINE_BREAK)
       for (const name of namesIn(piece)) {
         names.add(name)
       }
@@ -126,37 +141,42 @@ export class DocumentMetricsService {
       { path, totalBytes },
       (chunk) => {
         const text = carried + chunk.text
-        const lastBreak = text.lastIndexOf(LINE_BREAK)
-        // A line longer than a read has nowhere to be cut, so it is taken whole
-        // rather than carried until it exhausts memory.
-        if (lastBreak === -1 && text.length < CARRY_LIMIT) {
+        const cut = safeCutOf(text)
+        // A construct longer than a read has nowhere safe to be cut, so it is
+        // measured whole rather than carried until it exhausts memory.
+        if (cut === 0 && text.length < CARRY_LIMIT) {
           carried = text
           return
         }
-        carried = lastBreak === -1 ? '' : text.slice(lastBreak + 1)
-        take(lastBreak === -1 ? text : text.slice(0, lastBreak + 1))
+        carried = cut === 0 ? '' : text.slice(cut)
+        take(cut === 0 ? text : text.slice(0, cut))
       },
       progress,
     )
     if (carried.length > 0) {
       take(carried)
     }
-    return { ...total, elementNames: names.size }
+    return {
+      ...total,
+      elementNames: names.size,
+      // The same arithmetic `countLines` does over a whole document: a break
+      // opens a line, and a document not ending on one still has a last line.
+      lines: endsBroken ? breaks : breaks + 1,
+    }
   }
 }
 
-/** The character pieces are cut on, named rather than escaped into a literal. */
+/** The line break, named rather than escaped into a literal. */
 const LINE_BREAK = String.fromCharCode(10)
 
-/** How much of an unbroken line is held before it is measured anyway. */
+/** How much of an unbreakable construct is held before it is measured anyway. */
 const CARRY_LIMIT = 4 * 1024 * 1024
 
 /**
  * Adds one piece's measurements to the running total.
  *
- * Every count is a simple sum, which is only true because the pieces are cut at
- * line breaks: a piece ending on a break counts its own lines and no others, so
- * they add up the same way characters do.
+ * Every count is a simple sum except lines, which are counted from line breaks
+ * afterwards: a piece not cut on a break shares its last line with the next.
  *
  * @param total - Running total.
  * @param piece - What the piece measured.
@@ -167,7 +187,9 @@ function add(total: DocumentMetrics, piece: DocumentMetrics): DocumentMetrics {
     characters: total.characters + piece.characters,
     textCharacters: total.textCharacters + piece.textCharacters,
     words: total.words + piece.words,
-    lines: total.lines + piece.lines,
+    // Replaced afterwards from the break count: lines do not sum across
+    // pieces that were not cut on a line break.
+    lines: 0,
     tags: total.tags + piece.tags,
     // Replaced afterwards from the set: distinct names cannot be summed.
     elementNames: 0,
