@@ -9,6 +9,8 @@ import { useTabDrag } from '@xmled/workbench'
 import { EditorSurface } from './editor-surface'
 import { GraphView } from './graph-view'
 import { OutlineView } from './outline-view'
+import { DocumentMetricsView, METRICS_VIEW } from './document-metrics'
+import { ProblemsView, PROBLEMS_VIEW } from './problems-view'
 import { SearchView } from './search-view'
 import styles from './editor-panel.module.css'
 
@@ -113,6 +115,12 @@ function renderTab(mode: 'editor' | 'outline', tab: PanelLeaf['tabs'][number]): 
   }
   if (tab.view === 'search') {
     return <SearchView />
+  }
+  if (tab.view === PROBLEMS_VIEW) {
+    return <ProblemsView />
+  }
+  if (tab.view === METRICS_VIEW) {
+    return <DocumentMetricsView />
   }
   return mode === 'editor' ? <EditorSurface tab={tab} /> : <OutlineView tab={tab} />
 }

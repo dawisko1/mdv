@@ -16,6 +16,7 @@ import { ThemeServiceProvider } from '@xmled/theme'
 import { NotificationServiceProvider } from '@xmled/notifications'
 import { TaskServiceProvider, TaskTokens } from '@xmled/tasks'
 import { StorageServiceProvider, StorageTokens, type StorageDriver } from '@xmled/storage'
+import { TraceFileSink } from '@xmled/storage-drivers'
 import {
   defaultPreferences,
   WorkspaceServiceProvider,
@@ -27,7 +28,7 @@ import { formatConfig } from './editor'
 import { indexerConfig } from './indexer'
 import { workbenchConfig } from './workbench'
 import { observabilityConfig } from './observability'
-import { profilingSettings } from './profiler'
+import { profilerConfig, profilingSettings } from './profiler'
 import { DriverFileSystem } from './adapters/driver-file-system'
 import { DriverRanges } from './adapters/driver-ranges'
 import { OpenWorkspaceRoot } from './adapters/open-workspace-root'
@@ -145,6 +146,31 @@ function registerBridges(container: ServiceContainer): void {
   )
 }
 
+/**
+ * Chooses where a profile is written.
+ *
+ * The observability package defaults its sink to memory, which is the right
+ * default for it: turning profiling on must not fail on a platform with nowhere
+ * to write. But nothing then bound anything else, so `PROFILER_ENABLE` collected
+ * spans into memory and dropped them, and `PROFILER_FILE` named a file that was
+ * never created.
+ *
+ * Decided here, before the providers are installed, because the profiler takes
+ * its sink when it is built — binding one afterwards leaves it holding the sink
+ * it was given at boot. A host that supplied its own keeps it.
+ *
+ * @param runtime - Bindings the host supplied.
+ * @returns The provider option, or nothing to leave the default in place.
+ */
+function profileSinkOf(runtime: RuntimeBindings): { profileSink?: ProfileSink } {
+  if (runtime.profileSink) {
+    return { profileSink: runtime.profileSink }
+  }
+  return profilerConfig.enabled
+    ? { profileSink: new TraceFileSink(runtime.storage, { path: profilerConfig.file }) }
+    : {}
+}
+
 /** Lists the providers to install, in registration order. */
 function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): ServiceProvider[] {
   const providers: ServiceProvider[] = [
@@ -154,7 +180,7 @@ function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): Serv
       profiling: profilingSettings(),
       ...(runtime.logDriver ? { driver: runtime.logDriver } : {}),
       ...(runtime.time ? { time: runtime.time } : {}),
-      ...(runtime.profileSink ? { profileSink: runtime.profileSink } : {}),
+      ...profileSinkOf(runtime),
     }),
     // The bus first: everything below announces onto it, and providers
     // subscribe at boot.
@@ -172,7 +198,7 @@ function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): Serv
     }),
   ]
   if (runtime.withLinkViewer !== false) {
-    providers.push(new LinkViewerServiceProvider())
+    providers.push(new LinkViewerServiceProvider({ workspaceRoot: root }))
   }
   providers.push(
     new IndexerServiceProvider({

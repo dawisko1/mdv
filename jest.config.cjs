@@ -17,4 +17,17 @@ module.exports = {
     '!**/*.test.{ts,tsx}',
     '!**/index.ts',
   ],
+  // Kept out of the source tree and out of git: a coverage run is a build
+  // artifact of a development machine, not part of the product. Everything
+  // disposable a dev run produces goes to the same place.
+  coverageDirectory: 'dev-artifacts/coverage',
+  coverageReporters: [
+    // What a person reads in the terminal, and what they open afterwards.
+    'text-summary',
+    'html',
+    // What a machine reads: `lcov.info` for editors and CI annotations,
+    // `coverage-summary.json` for anything computing a number from it.
+    'lcov',
+    'json-summary',
+  ],
 }

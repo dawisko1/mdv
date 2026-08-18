@@ -31,6 +31,9 @@ src/apps/api_docs/generated/
 src/apps/api/src/generated/
 src/apps/docs/public/api/
 
+# development artifacts — everything a dev run produces and nothing needs
+dev-artifacts/
+
 # test / tooling caches
 coverage/
 .turbo/

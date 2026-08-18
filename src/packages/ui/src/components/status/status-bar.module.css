@@ -29,3 +29,23 @@
 .warning {
   color: var(--xm-warning);
 }
+
+/* A reading that leads somewhere. It stays a reading until you point at it:
+   a status bar covered in buttons reads as a toolbar. */
+.action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.action:hover {
+  text-decoration: underline;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--xm-role-focus, var(--xm-accent));
+  outline-offset: 2px;
+}

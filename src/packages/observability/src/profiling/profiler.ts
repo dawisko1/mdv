@@ -1,8 +1,18 @@
+import { debounce, type Debounced } from '@xmled/common'
 import type { ProfileSink } from '../contracts'
 import type { ProfileSpan, ProfilingSettings } from '../model'
 
 /** Spans held before the sink is asked to write, when the host names none. */
 const DEFAULT_BUFFER = 256
+
+/**
+ * How long the profiler waits, after the last span, before writing anyway.
+ *
+ * Without it a run that produces fewer spans than the buffer writes nothing at
+ * all — which is every short run, and is what made an enabled profiler look
+ * like a broken one.
+ */
+const SETTLE_MS = 1000
 
 /**
  * Collects what `measure` timed.
@@ -14,6 +24,8 @@ const DEFAULT_BUFFER = 256
 export class Profiler {
   private buffer: ProfileSpan[] = []
 
+  private readonly settle: Debounced<[]>
+
   /**
    * Creates the profiler.
    *
@@ -23,7 +35,11 @@ export class Profiler {
   public constructor(
     private readonly sink: ProfileSink,
     private readonly settings: ProfilingSettings,
-  ) {}
+  ) {
+    this.settle = debounce(() => {
+      void this.flush()
+    }, SETTLE_MS)
+  }
 
   /** True when spans are being collected. */
   public get enabled(): boolean {
@@ -42,7 +58,12 @@ export class Profiler {
     this.buffer.push(span)
     if (this.buffer.length >= (this.settings.bufferSize ?? DEFAULT_BUFFER)) {
       void this.flush()
+      return
     }
+    // A full buffer is not the only reason to write. A run that never fills one
+    // used to end with everything it measured still in memory, so an enabled
+    // profiler produced no file and looked broken.
+    this.settle()
   }
 
   /**

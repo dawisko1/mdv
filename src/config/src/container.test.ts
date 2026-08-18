@@ -11,6 +11,10 @@ import { TaskTokens } from '@xmled/tasks'
 import { WorkspaceTokens } from '@xmled/workspace'
 import { createApplicationContainer, indexWorkspaceGraph } from './container'
 
+// Several cases here walk eight megabytes end to end. That is the point of
+// them, and under coverage instrumentation it outruns the default budget.
+jest.setTimeout(30_000)
+
 const WORKSPACE = {
   '/w/guide.xml': '<guide><chapter title="Intro"><para>Read on.</para></chapter></guide>',
   '/w/orders.xml': '<orders><order ref="a"><line sku="x" /></order></orders>',
@@ -104,6 +108,61 @@ describe('completion over the whole workspace', () => {
     }
   })
 
+  /*
+   * The report: turning the profiler on created a file nowhere. Spans were
+   * collected into the default in-memory sink and dropped, and `PROFILER_FILE`
+   * named a path nothing ever wrote to.
+   */
+  it('writes the profile to the file PROFILER_FILE names', async () => {
+    process.env.PROFILER_ENABLE = 'true'
+    process.env.PROFILER_FILE = '/w/profile.trace.json'
+    try {
+      const runtime = createInMemoryRuntime({ documents: { ...WORKSPACE }, workspaceRoot: '/w' })
+      const container = await createApplicationContainer(runtime)
+
+      await container.resolve(StorageTokens.Facade).create({
+        parentPath: '/w',
+        name: 'fresh.xml',
+        kind: 'file',
+      })
+      await container.resolve(ObservabilityTokens.Logger).flushProfile()
+
+      const written = await container.resolve(StorageTokens.Driver).read('/w/profile.trace.json')
+      // Trace Event JSON in its array form, which `chrome://tracing` and
+      // Perfetto open directly.
+      const events = JSON.parse(written) as readonly { readonly name: string }[]
+      expect(events.map((event) => event.name)).toContain('storage.create')
+    } finally {
+      delete process.env.PROFILER_ENABLE
+      delete process.env.PROFILER_FILE
+    }
+  })
+
+  it('writes what it measured without waiting for the buffer to fill', async () => {
+    process.env.PROFILER_ENABLE = 'true'
+    process.env.PROFILER_FILE = '/w/profile.trace.json'
+    try {
+      const runtime = createInMemoryRuntime({ documents: { ...WORKSPACE }, workspaceRoot: '/w' })
+      const container = await createApplicationContainer(runtime)
+      await container.resolve(StorageTokens.Facade).create({
+        parentPath: '/w',
+        name: 'fresh.xml',
+        kind: 'file',
+      })
+
+      // No explicit flush. A run that produces fewer spans than the buffer holds
+      // is every short run, and used to end with everything still in memory.
+      await until(async () =>
+        (await container.resolve(StorageTokens.Driver).exists('/w/profile.trace.json'))
+          ? true
+          : null,
+      )
+    } finally {
+      delete process.env.PROFILER_ENABLE
+      delete process.env.PROFILER_FILE
+    }
+  }, 15_000)
+
   it('collects nothing while the profiler is off', async () => {
     const sink = new MemoryProfileSink()
     const runtime = createInMemoryRuntime({ documents: { ...WORKSPACE }, workspaceRoot: '/w' })
@@ -126,6 +185,43 @@ describe('completion over the whole workspace', () => {
 
     expect(status).toMatchObject({ resources: 2, scanning: false, failed: 0 })
     expect(status.terms).toBeGreaterThan(0)
+  })
+})
+
+describe('moving a document other documents point at', () => {
+  /*
+   * The report: moving a file breaks links. A reference names a document by an
+   * identifier derived from its path, so a rename silently invalidated every
+   * link into it (ADR 037).
+   */
+  it('repoints the references, so no link breaks', async () => {
+    const runtime = createInMemoryRuntime({
+      documents: {
+        '/w/guide.xml': '<guide><chapter id="intro" /></guide>',
+        '/w/index.xml': '<index><reference to="guide#intro" /></index>',
+      },
+      workspaceRoot: '/w',
+    })
+    const container = await createApplicationContainer(runtime)
+    await indexWorkspaceGraph(container, '/w')
+
+    await container
+      .resolve(StorageTokens.Facade)
+      .rename({ path: '/w/guide.xml', name: 'manual.xml' }, 'file')
+
+    await until(async () => {
+      const text = await container.resolve(StorageTokens.Driver).read('/w/index.xml')
+      return text.includes('to="manual#intro"') ? text : null
+    })
+    // The graph is the proof that matters: a reference that still resolves.
+    await until(async () =>
+      container
+        .resolve(LinkTokens.Facade)
+        .graph()
+        .nodes.some((node) => node.missing)
+        ? null
+        : true,
+    )
   })
 })
 

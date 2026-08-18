@@ -1,0 +1,72 @@
+.view {
+  flex: 1 1 auto;
+  padding: var(--xm-size-3);
+  overflow-y: auto;
+  background: var(--xm-bg-raised);
+}
+
+.title {
+  margin: 0 0 var(--xm-size-1);
+  font-size: var(--xm-text-lg);
+}
+
+.caveat,
+.note {
+  margin: 0 0 var(--xm-size-2);
+  color: var(--xm-text-muted);
+  font-size: var(--xm-text-sm);
+}
+
+.note {
+  margin: var(--xm-size-3) 0 0;
+}
+
+.empty {
+  padding: var(--xm-size-3);
+  color: var(--xm-text-muted);
+}
+
+.readings {
+  display: grid;
+  margin: 0;
+  gap: var(--xm-size-2);
+}
+
+.reading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--xm-size-2);
+  align-items: baseline;
+}
+
+.label {
+  color: var(--xm-text);
+}
+
+.approx {
+  color: var(--xm-text-muted);
+}
+
+.value {
+  margin: 0;
+  font-family: var(--xm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One shared scale across readings that count different things: the bars
+   compare magnitudes and claim nothing more. */
+.bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--xm-border);
+}
+
+.bar::after {
+  display: block;
+  width: var(--xm-metric-fill, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--xm-role-focus, var(--xm-accent));
+  content: '';
+}

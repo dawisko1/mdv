@@ -30,6 +30,7 @@ import type {
   Diagnostic,
   DocumentDescriptor,
   DocumentId,
+  DocumentMetrics,
   EditorDocument,
   FormatOptions,
   OutlineNode,
@@ -37,6 +38,7 @@ import type {
   TagMatch,
   XmlDocumentTree,
 } from '../model'
+import { measureDocument } from '../model'
 import type { DiagnosticService } from '../services/diagnostic-service'
 import type { FoldingService } from '../services/folding-service'
 import type { FixOutcome, QuickFixService } from '../services/quick-fix-service'
@@ -237,6 +239,17 @@ export class EditorFacade {
    * @param source - Text to correct.
    * @returns The corrected text and an account of what changed.
    */
+  /**
+   * Measures a document: how much of it there is, in the units people ask about.
+   *
+   * @param source - Document text.
+   * @returns The counts, including an estimate of the tokens a model would
+   * spend on it.
+   */
+  public measure(source: string): DocumentMetrics {
+    return measureDocument(source)
+  }
+
   public fixAll(documentId: DocumentId, source: string): FixOutcome {
     return this.quickFixes.fixAll({ documentId, source, tree: this.parse(source) })
   }
