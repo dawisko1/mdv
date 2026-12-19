@@ -91,6 +91,10 @@ export class CompletionService implements CompletionProvider {
   ): CompletionItem[] {
     const write = (id: string): string =>
       context.style === 'wiki' ? id : inlineLinkBetween(request.documentId, id)
+    // Closed for the author unless something already closed it: an editor that
+    // auto-closes brackets has, and a second `]]` would be a typo we made.
+    const closer = context.style === 'wiki' ? ']]' : ')'
+    const close = request.source.startsWith(closer, request.offset) ? '' : closer
     const items: CompletionItem[] = []
     for (const document of this.references.documents()) {
       if (document.id === request.documentId && context.style === 'inline') {
@@ -101,7 +105,7 @@ export class CompletionService implements CompletionProvider {
         label: target,
         kind: 'reference',
         detail: document.title,
-        insertText: target,
+        insertText: `${target}${close}`,
         replaceRange: context.replaceRange,
         score: 100,
       })
@@ -110,7 +114,7 @@ export class CompletionService implements CompletionProvider {
           label: `${target}#${anchor}`,
           kind: 'anchor',
           detail: `heading in ${document.title}`,
-          insertText: `${target}#${anchor}`,
+          insertText: `${target}#${anchor}${close}`,
           replaceRange: context.replaceRange,
           score: 90,
         })

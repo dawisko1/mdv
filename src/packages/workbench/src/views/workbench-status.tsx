@@ -117,6 +117,6 @@ function reading(task: BackgroundTask): StatusItem {
  */
 function count(found: DocumentProblems, severity: 'error' | 'warning'): string {
   const many = found.problems.filter((item) => item.severity === severity).length
-  const noun = severity === 'error' ? 'error' : 'language hint'
+  const noun = severity === 'error' ? 'error' : 'warning'
   return `${many}${found.complete ? '' : '+'} ${noun}${many === 1 ? '' : 's'}`
 }

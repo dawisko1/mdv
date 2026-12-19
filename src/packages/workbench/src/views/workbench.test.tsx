@@ -135,7 +135,7 @@ describe('Workbench', () => {
     await userEvent.click(await screen.findByText('prose.md'))
 
     const status = await screen.findByRole('status')
-    await waitFor(() => expect(status).toHaveTextContent(/language hints/))
+    await waitFor(() => expect(status).toHaveTextContent(/warnings/))
     expect(status).toHaveTextContent('0 errors')
   })
 

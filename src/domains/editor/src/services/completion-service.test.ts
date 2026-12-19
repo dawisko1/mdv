@@ -53,6 +53,12 @@ describe('CompletionService', () => {
     expect(labelsOf(propose('See [[|'))).toEqual(['guide', 'notes/daily', 'guide#intro'])
   })
 
+  it('closes the link unless it is already closed', () => {
+    expect(propose('See [[gui|')[0]?.insertText).toBe('guide]]')
+    expect(propose('See [[gui|]]')[0]?.insertText).toBe('guide')
+    expect(propose('See [it](../gui|')[0]?.insertText).toBe('../guide.md)')
+  })
+
   it('filters wiki link proposals by what is typed', () => {
     expect(labelsOf(propose('See [[dai|'))).toEqual(['notes/daily'])
   })
