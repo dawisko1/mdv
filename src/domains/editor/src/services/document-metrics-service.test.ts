@@ -4,7 +4,7 @@ import { measureDocument } from '../model'
 import { PASS_CHUNK_BYTES, DocumentPassService } from './document-pass-service'
 import { DocumentMetricsService } from './document-metrics-service'
 
-const PATH = '/w/huge.xml'
+const PATH = '/w/huge.md'
 
 /** Runs long work without telling anyone, and records that it ran. */
 function reporting(): LongWork & { readonly titles: string[] } {
@@ -30,7 +30,7 @@ function measuring(text: string): {
 
 /** Filler long enough to push what follows past a chunk boundary. */
 function filler(bytes: number): string {
-  const line = '<line>nothing to see here</line>\n'
+  const line = 'Nothing to see [[here]].\n\n'
   return line.repeat(Math.ceil(bytes / line.length))
 }
 
@@ -42,7 +42,7 @@ describe('measuring a document the editor is not holding all of', () => {
    * they want to know about the document.
    */
   it('agrees with measuring the whole text at once', async () => {
-    const text = `<root>\n${filler(3 * PASS_CHUNK_BYTES)}<tail marker="end" />\n</root>\n`
+    const text = `# Root\n\n${filler(3 * PASS_CHUNK_BYTES)}## Tail\n`
     const { service } = measuring(text)
 
     const swept = await service.sweep(PATH, text.length)
@@ -53,19 +53,18 @@ describe('measuring a document the editor is not holding all of', () => {
     expect(swept.characters).toBe(whole.characters)
     expect(swept.lines).toBe(whole.lines)
     expect(swept.words).toBe(whole.words)
-    expect(swept.tags).toBe(whole.tags)
-    expect(swept.attributes).toBe(whole.attributes)
+    expect(swept.headings).toBe(whole.headings)
+    expect(swept.links).toBe(whole.links)
   })
 
-  it('counts the distinct elements across the whole file', async () => {
-    const text = `<root>\n${filler(2 * PASS_CHUNK_BYTES)}<only-here />\n</root>\n`
+  it('counts the code blocks across the whole file', async () => {
+    const text = `# Root\n\n${filler(2 * PASS_CHUNK_BYTES)}${'```\nonly here\n```'}\n`
     const { service } = measuring(text)
 
     const swept = await service.sweep(PATH, text.length)
 
-    // root, line, only-here — an element that appears once, far past every
-    // window, still counts.
-    expect(swept.elementNames).toBe(measureDocument(text).elementNames)
+    // A block that appears once, far past every window, still counts.
+    expect(swept.codeBlocks).toBe(measureDocument(text).codeBlocks)
   })
 
   it('does not count the overlap between pieces twice', async () => {
@@ -85,7 +84,7 @@ describe('measuring a document the editor is not holding all of', () => {
 
     await service.sweep(PATH, text.length)
 
-    expect(work.titles).toEqual(['Measuring huge.xml'])
+    expect(work.titles).toEqual(['Measuring huge.md'])
   })
 
   it('answers a second time without walking the file again', async () => {

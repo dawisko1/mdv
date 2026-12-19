@@ -3,7 +3,7 @@ import type { RangedStorage, WorkProgress } from '../contracts'
 import { DocumentCorrectionService, SWEEP_CHUNK_BYTES } from './document-correction-service'
 import type { FixOutcome } from './quick-fix-service'
 
-const PATH = '/w/huge.xml'
+const PATH = '/w/huge.md'
 
 /** A handle that reports nowhere and never stops. */
 function quietly(): WorkProgress {
@@ -50,7 +50,7 @@ async function swept(
 
 /** Filler long enough to push what follows past a sweep boundary. */
 function filler(bytes: number): string {
-  const line = '<line>nothing to see here</line>\n'
+  const line = 'Nothing to see here.\n\n'
   return line.repeat(Math.ceil(bytes / line.length))
 }
 
@@ -61,31 +61,31 @@ describe('correcting a document the editor is not holding all of', () => {
    * a promise the button does not keep.
    */
   it('corrects a document that fits in one piece', async () => {
-    const { stored, sweep } = await swept('<root>\n<teh />\n</root>\n', replacing('teh', 'the'))
+    const { stored, sweep } = await swept('# Root\n\nteh\n\n', replacing('teh', 'the'))
 
-    expect(stored).toBe('<root>\n<the />\n</root>\n')
+    expect(stored).toBe('# Root\n\nthe\n\n')
     expect(sweep).toEqual({ applied: 1, unfixable: 0, complete: true })
   })
 
   it('corrects the far end of a document, past every window', async () => {
-    const text = `<root>\n${filler(3 * SWEEP_CHUNK_BYTES)}<teh id="last" />\n</root>\n`
+    const text = `# Root\n\n${filler(3 * SWEEP_CHUNK_BYTES)}teh last\n\n`
 
     const { stored } = await swept(text, replacing('teh', 'the'))
 
-    expect(stored).toContain('<the id="last" />')
-    expect(stored).not.toContain('<teh')
+    expect(stored).toContain('the last')
+    expect(stored).not.toContain('teh last')
   })
 
   it('corrects the near end too', async () => {
-    const text = `<root>\n<teh id="first" />\n${filler(3 * SWEEP_CHUNK_BYTES)}</root>\n`
+    const text = `# Root\n\nteh first\n\n${filler(3 * SWEEP_CHUNK_BYTES)}`
 
     const { stored } = await swept(text, replacing('teh', 'the'))
 
-    expect(stored).toContain('<the id="first" />')
+    expect(stored).toContain('the first')
   })
 
   it('leaves the rest of the document byte for byte as it was', async () => {
-    const text = `<root>\n${filler(2 * SWEEP_CHUNK_BYTES)}<teh />\n${filler(1000)}</root>\n`
+    const text = `# Root\n\n${filler(2 * SWEEP_CHUNK_BYTES)}teh\n\n${filler(1000)}`
 
     const { stored } = await swept(text, replacing('teh', 'the'))
 
@@ -96,7 +96,7 @@ describe('correcting a document the editor is not holding all of', () => {
   })
 
   it('counts every correction across the whole document', async () => {
-    const text = `<teh/>\n${filler(SWEEP_CHUNK_BYTES)}<teh/>\n${filler(SWEEP_CHUNK_BYTES)}<teh/>\n`
+    const text = `teh\n\n${filler(SWEEP_CHUNK_BYTES)}teh\n\n${filler(SWEEP_CHUNK_BYTES)}teh\n\n`
 
     const { sweep } = await swept(text, replacing('teh', 'the'))
 
@@ -104,8 +104,8 @@ describe('correcting a document the editor is not holding all of', () => {
   })
 
   it('reports what it could not fix', async () => {
-    const { sweep } = await swept('<root />\n', () => ({
-      content: '<root />\n',
+    const { sweep } = await swept('# Root\n', () => ({
+      content: '# Root\n',
       applied: [],
       unfixable: 2,
     }))
@@ -116,7 +116,7 @@ describe('correcting a document the editor is not holding all of', () => {
   })
 
   it('writes nothing when there is nothing to correct', async () => {
-    const text = `<root>\n${filler(2 * SWEEP_CHUNK_BYTES)}</root>\n`
+    const text = `# Root\n\n${filler(2 * SWEEP_CHUNK_BYTES)}`
 
     const { stored } = await swept(text, replacing('absent', 'x'))
 
@@ -126,7 +126,7 @@ describe('correcting a document the editor is not holding all of', () => {
 
 describe('a sweep the user stops', () => {
   it('keeps what it has already written and says it did not finish', async () => {
-    const text = `<root>\n<teh id="first" />\n${filler(3 * SWEEP_CHUNK_BYTES)}<teh id="last" />\n`
+    const text = `# Root\n\nteh first\n\n${filler(3 * SWEEP_CHUNK_BYTES)}teh last\n\n`
     let pieces = 0
     const stopping: WorkProgress = {
       advance: () => undefined,
@@ -144,7 +144,7 @@ describe('a sweep the user stops', () => {
     expect(sweep.complete).toBe(false)
     // Each piece is a whole correction of a real stretch of the document, so
     // stopping leaves the file consistent rather than half-rewritten.
-    expect(stored).toContain('<the id="last" />')
-    expect(stored).toContain('<teh id="first" />')
+    expect(stored).toContain('the last')
+    expect(stored).toContain('teh first')
   })
 })

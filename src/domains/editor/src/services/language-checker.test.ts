@@ -3,9 +3,9 @@
 import { MisspellingDictionary } from '@mdv/editor'
 import { LanguageChecker } from '@mdv/editor'
 import { ArticleRule, CapitalisationRule, RepeatedWordRule, SpellingRule } from './language-rules'
-import { XmlParser } from './xml-parser'
+import { MarkdownParser } from './markdown-parser'
 
-const parser = new XmlParser()
+const parser = new MarkdownParser()
 const checker = new LanguageChecker([
   new SpellingRule(new MisspellingDictionary()),
   new RepeatedWordRule(),
@@ -19,47 +19,62 @@ function check(source: string): readonly { code?: string; message: string }[] {
 
 describe('LanguageChecker', () => {
   it('accepts well written prose', () => {
-    expect(check('<p>The editor opens a document. It highlights the closing tag.</p>')).toEqual([])
+    expect(check('The editor opens a document. It highlights the heading.')).toEqual([])
   })
 
   it('flags a known misspelling and suggests the correction', () => {
-    const [found] = check('<p>Please seperate the sections.</p>')
+    const [found] = check('Please seperate the sections.')
 
     expect(found?.code).toBe('spelling')
     expect(found?.message).toContain('seperate')
   })
 
   it('flags a repeated word', () => {
-    expect(check('<p>The the editor.</p>').map((item) => item.code)).toContain('repeated-word')
+    expect(check('The the editor.').map((item) => item.code)).toContain('repeated-word')
   })
 
   it('flags a lower case sentence opening', () => {
-    expect(check('<p>this is fine.</p>').map((item) => item.code)).toContain(
+    expect(check('this is fine.').map((item) => item.code)).toContain(
       'capitalisation/sentence',
     )
   })
 
   it('flags the lower case pronoun', () => {
-    expect(check('<p>Yesterday i wrote it.</p>').map((item) => item.code)).toContain(
+    expect(check('Yesterday i wrote it.').map((item) => item.code)).toContain(
       'capitalisation/pronoun',
     )
   })
 
   it('flags a disagreeing indefinite article', () => {
-    expect(check('<p>Open a element now.</p>').map((item) => item.code)).toContain(
+    expect(check('Open a element now.').map((item) => item.code)).toContain(
       'article-agreement',
     )
-    expect(check('<p>Open an user list now.</p>').map((item) => item.code)).toContain(
+    expect(check('Open an user list now.').map((item) => item.code)).toContain(
       'article-agreement',
     )
   })
 
-  it('ignores markup and attribute values', () => {
-    expect(check('<seperate id="teh">Fine text.</seperate>')).toEqual([])
+  it('ignores code, link destinations and addresses', () => {
+    expect(check('Fine `teh` text, see [the guide](seperate.md) or https://teh.example.')).toEqual([])
+    expect(check('```\nteh seperate\n```\n')).toEqual([])
+  })
+
+  it('reads the label of a link as prose', () => {
+    expect(check('Read [teh guide](guide.md).').map((item) => item.code)).toContain('spelling')
+  })
+
+  it('does not take a link for the end of a sentence', () => {
+    // The masked link leaves blanks, not a full stop: what follows it is still
+    // the same sentence and needs no capital.
+    expect(check('See [[guide]] for more.')).toEqual([])
+  })
+
+  it('checks headings and list items', () => {
+    expect(check('# Teh title\n\n- teh item\n').filter((item) => item.code === 'spelling')).toHaveLength(2)
   })
 
   it('reports positions that point at the offending word', () => {
-    const source = '<p>Please seperate it.</p>'
+    const source = 'Please seperate it.'
     const [found] = checker.check(parser.parse(source))
 
     expect(source.slice(found?.range.start ?? 0, found?.range.end ?? 0)).toBe('seperate')

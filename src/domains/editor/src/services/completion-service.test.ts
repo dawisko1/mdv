@@ -3,16 +3,22 @@ import type { ReferenceIndexPort, SchemaProvider } from '../contracts'
 import { CompletionService } from '@mdv/editor'
 import { IndexedSchemaProvider } from './indexed-schema-provider'
 import { NullReferenceIndex } from './null-reference-index'
-import { XmlParser } from './xml-parser'
+import { MarkdownParser } from './markdown-parser'
 
-const parser = new XmlParser()
+const parser = new MarkdownParser()
 
-const corpus = `
-<note id="a" status="draft">
-  <title>Existing</title>
-  <body kind="prose">text</body>
-  <section id="s1"><title>Nested</title></section>
-</note>`
+const corpus = `# Corpus
+
+Tagged #project and #project/alpha and #reading.
+
+\`\`\`python
+print("hi")
+\`\`\`
+
+\`\`\`python
+print("again")
+\`\`\`
+`
 
 function schemaOfCorpus(): SchemaProvider {
   const provider = new IndexedSchemaProvider()
@@ -20,83 +26,69 @@ function schemaOfCorpus(): SchemaProvider {
   return provider
 }
 
+const references: ReferenceIndexPort = {
+  documents: () => [
+    { id: 'guide', path: '/w/guide.md', title: 'Guide' },
+    { id: 'notes/daily', path: '/w/notes/daily.md', title: 'daily' },
+  ],
+  anchors: (id) => (id === 'guide' ? ['intro'] : []),
+}
+
 /** Proposes at the `|` marker of the given source. */
 function propose(
   withCaret: string,
-  references: ReferenceIndexPort = new NullReferenceIndex(),
+  index: ReferenceIndexPort = references,
+  documentId = 'notes/today',
 ): readonly CompletionItem[] {
   const offset = withCaret.indexOf('|')
   const source = withCaret.replace('|', '')
-  const service = new CompletionService(parser, schemaOfCorpus(), references)
-  return service.propose({ documentId: 'doc', source, offset })
+  const service = new CompletionService(parser, schemaOfCorpus(), index)
+  return service.propose({ documentId, source, offset })
 }
 
 const labelsOf = (items: readonly CompletionItem[]): string[] => items.map((item) => item.label)
 
 describe('CompletionService', () => {
-  it('proposes elements seen inside the same parent first', () => {
-    const labels = labelsOf(propose('<note><|</note>'))
-
-    expect(labels).toEqual(expect.arrayContaining(['title', 'body', 'section']))
-    expect(labels.indexOf('title')).toBeLessThan(labels.indexOf('note'))
+  it('proposes documents and their headings inside a wiki link', () => {
+    expect(labelsOf(propose('See [[|'))).toEqual(['guide', 'notes/daily', 'guide#intro'])
   })
 
-  it('filters element proposals by the typed prefix', () => {
-    expect(labelsOf(propose('<note><sec|</note>'))).toEqual(['section'])
+  it('filters wiki link proposals by what is typed', () => {
+    expect(labelsOf(propose('See [[dai|'))).toEqual(['notes/daily'])
   })
 
-  it('proposes attributes of the element being edited', () => {
-    const items = propose('<note |>')
+  it('writes inline link targets relative to the document being edited', () => {
+    const labels = labelsOf(propose('See [the guide](|'))
 
-    expect(labelsOf(items)).toEqual(['id', 'status'])
-    expect(items[0]).toMatchObject({ insertText: 'id=""', cursorOffset: 4, kind: 'attribute' })
+    expect(labels).toEqual(['../guide.md', 'daily.md', '../guide.md#intro'])
   })
 
-  it('does not propose an attribute the tag already carries', () => {
-    // An attribute may appear once per element, so proposing one that is
-    // already written is proposing something invalid.
-    expect(labelsOf(propose('<note id="a" |>'))).toEqual(['status'])
+  it('proposes the headings of this document after `](#`', () => {
+    const items = propose('# Getting started\n\n## Next steps\n\nJump to [it](#|')
+
+    expect(labelsOf(items)).toEqual(['getting-started', 'next-steps'])
+    expect(items[0]?.detail).toBe('Getting started')
   })
 
-  it('ignores an attribute written after the caret', () => {
-    expect(labelsOf(propose('<note | status="draft">'))).toEqual(['id'])
+  it('proposes code languages after an opening fence, the corpus first', () => {
+    const labels = labelsOf(propose('```py|'))
+
+    expect(labels[0]).toBe('python')
   })
 
-  it('still proposes the attribute being retyped', () => {
-    // The name under the caret is what the proposals are answering; excluding
-    // it would empty the list the moment the user typed its first letter.
-    expect(labelsOf(propose('<note st|>'))).toEqual(['status'])
+  it('proposes nothing inside a code block', () => {
+    expect(propose('```\n[[|\n```')).toEqual([])
   })
 
-  it('does not mistake an equals sign inside a value for an attribute', () => {
-    expect(labelsOf(propose('<note status="a=b" |>'))).toEqual(['id'])
+  it('proposes tags seen in the workspace', () => {
+    expect(labelsOf(propose('Filed under #proj|'))).toEqual(['project', 'project/alpha'])
   })
 
-  it('proposes values already used for the attribute', () => {
-    expect(labelsOf(propose('<note status="|">'))).toEqual(['draft'])
+  it('does not take a heading for a tag', () => {
+    expect(propose('# |')).toEqual([])
   })
 
-  it('proposes documents and anchors inside reference targets', () => {
-    const references: ReferenceIndexPort = {
-      documents: () => [{ id: 'guide', path: '/w/guide.xml', title: 'Guide' }],
-      anchors: () => ['intro'],
-    }
-
-    expect(labelsOf(propose('<reference to="|" />', references))).toEqual(['guide', 'guide#intro'])
-  })
-
-  it('offers the reference snippet with the caret inside the quotes', () => {
-    const snippet = propose('<note><|</note>').find((item) => item.kind === 'snippet')
-
-    expect(snippet?.insertText).toBe('reference to="" />')
-    expect(snippet?.cursorOffset).toBe('reference to="'.length)
-  })
-
-  it('stays silent in character data', () => {
-    expect(propose('<note>plain text|</note>')).toEqual([])
-  })
-
-  it('stays silent inside a closing tag', () => {
-    expect(propose('<note></no|te>')).toEqual([])
+  it('stays silent in plain prose', () => {
+    expect(propose('plain text|', new NullReferenceIndex())).toEqual([])
   })
 })

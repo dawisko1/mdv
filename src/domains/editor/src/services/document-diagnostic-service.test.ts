@@ -2,10 +2,10 @@ import { MemoryStorageDriver } from '@mdv/storage-drivers'
 import type { RangedStorage, WorkProgress } from '../contracts'
 import { diagnostic, type Diagnostic } from '../model'
 import { PASS_CHUNK_BYTES, DocumentPassService } from './document-pass-service'
-import { XmlParser } from './xml-parser'
+import { MarkdownParser } from './markdown-parser'
 import { DocumentDiagnosticService, FINDING_LIMIT } from './document-diagnostic-service'
 
-const PATH = '/w/huge.xml'
+const PATH = '/w/huge.md'
 
 /** A handle that reports nowhere and never stops. */
 function quietly(): WorkProgress {
@@ -51,7 +51,7 @@ async function checking(
 
 /** Filler long enough to push what follows past a chunk boundary. */
 function filler(bytes: number): string {
-  const line = '<line>nothing to see here</line>\n'
+  const line = 'Nothing to see here.\n\n'
   return line.repeat(Math.ceil(bytes / line.length))
 }
 
@@ -64,7 +64,7 @@ describe('checking a document the editor is not holding all of', () => {
    * problems list to see.
    */
   it('finds a problem far outside the loaded window', async () => {
-    const text = `<root>\n${filler(3 * PASS_CHUNK_BYTES)}<teh />\n</root>\n`
+    const text = `# Root\n\n${filler(3 * PASS_CHUNK_BYTES)}teh\n\n`
 
     const sweep = await checking(text, flagging('teh'))
 
@@ -73,27 +73,27 @@ describe('checking a document the editor is not holding all of', () => {
   })
 
   it('says which line of the document each finding sits on', async () => {
-    const text = `<root>\n${filler(2 * PASS_CHUNK_BYTES)}<teh />\n</root>\n`
+    const text = `# Root\n\n${filler(2 * PASS_CHUNK_BYTES)}teh\n\n`
 
     const sweep = await checking(text, flagging('teh'))
 
     // The definition of the answer, computed the slow obvious way, and the same
     // number the gutter shows for that position.
-    const at = text.indexOf('<teh')
+    const at = text.indexOf('teh')
     expect(sweep.findings[0]!.line).toBe(text.slice(0, at).split('\n').length)
   })
 
   it('shows the line around each finding', async () => {
-    const sweep = await checking('<root>\n  <teh id="x" />\n</root>\n', flagging('teh'))
+    const sweep = await checking('# Root\n\nteh is here\n', flagging('teh'))
 
-    expect(sweep.findings[0]!.snippet).toBe('<teh id="x" />')
+    expect(sweep.findings[0]!.snippet).toBe('teh is here')
   })
 
   it('reports a finding in the overlap only once', async () => {
     // Positioned in the stretch each piece repeats of the last: without the
     // de-duplication every boundary becomes a pair of phantom problems.
     const head = filler(PASS_CHUNK_BYTES).slice(0, PASS_CHUNK_BYTES - 200)
-    const text = `${head}<teh />\n${filler(1000)}`
+    const text = `${head}teh\n\n${filler(1000)}`
 
     const sweep = await checking(text, flagging('teh'))
 
@@ -101,7 +101,7 @@ describe('checking a document the editor is not holding all of', () => {
   })
 
   it('finds every problem, in document order', async () => {
-    const text = `<teh/>\n${filler(1500)}<teh/>\n${filler(1500)}<teh/>\n`
+    const text = `teh\n\n${filler(1500)}teh\n\n${filler(1500)}teh\n\n`
 
     const sweep = await checking(text, flagging('teh'))
 
@@ -111,7 +111,7 @@ describe('checking a document the editor is not holding all of', () => {
   })
 
   it('stops after enough problems and says the list is not all of them', async () => {
-    const text = '<teh/>\n'.repeat(FINDING_LIMIT + 500)
+    const text = 'teh\n\n'.repeat(FINDING_LIMIT + 500)
 
     const sweep = await checking(text, flagging('teh'))
 
@@ -122,7 +122,7 @@ describe('checking a document the editor is not holding all of', () => {
   })
 
   it('reports what it found and that there is more when stopped', async () => {
-    const text = `${filler(3 * PASS_CHUNK_BYTES)}<teh />\n`
+    const text = `${filler(3 * PASS_CHUNK_BYTES)}teh\n\n`
 
     const sweep = await checking(text, flagging('teh'), {
       advance: () => undefined,
@@ -137,22 +137,18 @@ describe('checking a document the editor is not holding all of', () => {
   })
 })
 
-describe('cutting the document where the XML allows', () => {
+describe('cutting the document where the Markdown allows', () => {
   /*
-   * The report, from a real two-gigabyte file: the problems list was a wall of
-   * "Unterminated tag <met" and `<meta enabled="true" category="mumbo`. None of
-   * those were documents with a problem in them — they were half a tag each,
-   * produced by cutting on a byte count and handing the fragment to a parser.
+   * A pass reads bytes, and a byte count lands wherever it lands — in the
+   * middle of a code block, as often as not. Handed to a parser, the piece
+   * before the boundary is a fence that never closes, and the problems list
+   * fills with code blocks the document closes perfectly well.
    */
-  it('does not report a tag straddling a piece boundary as unterminated', async () => {
-    // A tag positioned to be cut in half by the first read, exactly as the
-    // reported ones were.
+  it('does not report a code block straddling a piece boundary as unclosed', async () => {
     const head = filler(PASS_CHUNK_BYTES).slice(0, PASS_CHUNK_BYTES - 20)
-    const text = `${head}<meta enabled="true" category="mumbo-jumbo" />
-</root>
-`
+    const text = `${head}\n\n${'```js\n'}const a = 1\n\nconst b = 2\n${'```'}\n`
     const storage: RangedStorage = new MemoryStorageDriver({ [PATH]: text })
-    const parser = new XmlParser()
+    const parser = new MarkdownParser()
     const service = new DocumentDiagnosticService(
       new DocumentPassService(storage),
       // The real check, not a stand-in: the finding under test is the parser's.
@@ -166,18 +162,14 @@ describe('cutting the document where the XML allows', () => {
     )
 
     expect(sweep.findings.map((finding) => finding.diagnostic.code)).not.toContain(
-      'unterminated-tag',
+      'unclosed-fence',
     )
   })
 
-  it('still reports a tag that really is unterminated', async () => {
-    // The reason this is fixed by cutting rather than by suppressing the
-    // finding: a real one has to survive.
-    const text = `<root>
-${filler(2 * PASS_CHUNK_BYTES)}<meta enabled="true"
-`
+  it('still reports a code block that really is never closed', async () => {
+    const text = `# Root\n\n${filler(2 * PASS_CHUNK_BYTES)}${'```js\n'}const a = 1\n`
     const storage: RangedStorage = new MemoryStorageDriver({ [PATH]: text })
-    const parser = new XmlParser()
+    const parser = new MarkdownParser()
     const service = new DocumentDiagnosticService(
       new DocumentPassService(storage),
       (_documentId, source) => parser.parse(source).diagnostics,
@@ -189,7 +181,7 @@ ${filler(2 * PASS_CHUNK_BYTES)}<meta enabled="true"
       quietly(),
     )
 
-    expect(sweep.findings.map((finding) => finding.diagnostic.code)).toContain('unterminated-tag')
+    expect(sweep.findings.map((finding) => finding.diagnostic.code)).toContain('unclosed-fence')
   })
 })
 
@@ -217,13 +209,10 @@ describe('keeping prose whole across a piece boundary', () => {
    * when it lands badly; the language rules are another, and both follow from
    * this.
    */
-  it('never begins a piece inside character data', async () => {
-    const sentence = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.'
-    const line = `  <value>${sentence}</value>
-`
-    const text = `<root>
-${line.repeat(Math.ceil((2 * PASS_CHUNK_BYTES) / line.length))}</root>
-`
+  it('never begins a piece inside a paragraph', async () => {
+    const sentence = 'Lorem ipsum dolor sit amet,\nconsectetur adipiscing elit.'
+    const paragraph = `${sentence}\n\n`
+    const text = `# Root\n\n${paragraph.repeat(Math.ceil((2 * PASS_CHUNK_BYTES) / paragraph.length))}`
     const storage: RangedStorage = new MemoryStorageDriver({ [PATH]: text })
     const pieces: string[] = []
     const service = new DocumentDiagnosticService(
@@ -239,32 +228,30 @@ ${line.repeat(Math.ceil((2 * PASS_CHUNK_BYTES) / line.length))}</root>
 
     // More than one, or the document was small enough to prove nothing.
     expect(pieces.length).toBeGreaterThan(1)
-    // Every piece begins immediately after a `>`, which is where a text node
-    // begins. A piece starting `amet,` starts halfway through one, and reads as
-    // a sentence beginning in lower case at a position the document reads
-    // perfectly well.
+    // Every piece begins just after a blank line, which is where a paragraph
+    // begins. A piece starting `consectetur` starts halfway through one, and
+    // reads as a sentence beginning in lower case.
     expect(pieces.join('')).toBe(text)
-    expect(startsOf(pieces).map((at) => text[at - 1])).toEqual(pieces.slice(1).map(() => '>'))
+    expect(startsOf(pieces).map((at) => text.slice(at - 2, at))).toEqual(
+      pieces.slice(1).map(() => '\n\n'),
+    )
   })
 })
 
 describe('reaching a finding that the window does not cover', () => {
   it('reports where in the file each finding is', async () => {
-    const text = `<root>
-${filler(2 * PASS_CHUNK_BYTES)}<teh />
-</root>
-`
+    const text = `# Root\n\n${filler(2 * PASS_CHUNK_BYTES)}teh\n`
 
     const sweep = await checking(text, flagging('teh'))
 
     // A byte offset into the document, which is the only coordinate that
     // outlives the sweep and the only one that can move a window (ADR 040).
-    expect(sweep.findings[0]!.byte).toBe(text.indexOf('<teh') + '<'.length)
+    expect(sweep.findings[0]!.byte).toBe(text.indexOf('teh'))
   })
 
   it('places the first finding of the file correctly', async () => {
-    const sweep = await checking('<root>\n<teh />\n</root>\n', flagging('teh'))
+    const sweep = await checking('# Root\n\nteh\n\n', flagging('teh'))
 
-    expect(sweep.findings[0]!.byte).toBe('<root>\n<'.length)
+    expect(sweep.findings[0]!.byte).toBe('# Root\n\n'.length)
   })
 })

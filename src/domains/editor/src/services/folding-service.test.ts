@@ -1,9 +1,23 @@
-import { FoldingService, XmlParser, XmlScanner } from '@mdv/editor'
+import { FoldingService, MarkdownParser } from '@mdv/editor'
 
-const parser = new XmlParser(new XmlScanner())
+const parser = new MarkdownParser()
 const service = new FoldingService()
 
-const DOCUMENT = ['<root>', '  <item>', '    <name>Ada</name>', '  </item>', '</root>'].join('\n')
+const DOCUMENT = [
+  '# Title',
+  '',
+  'Intro.',
+  '',
+  '## Part',
+  '',
+  '```js',
+  'const a = 1',
+  '```',
+  '',
+  '# Next',
+  '',
+  'Body.',
+].join('\n')
 
 /** Offsets of a line, counted from one. */
 function line(source: string, number: number): { start: number; end: number } {
@@ -12,45 +26,39 @@ function line(source: string, number: number): { start: number; end: number } {
   return { start, end: start + (lines[number - 1]?.length ?? 0) }
 }
 
-describe('folding an element', () => {
-  it('hides the children of the element opened on the line', () => {
-    const first = line(DOCUMENT, 2)
+/** The text a fold on a line hides. */
+function hidden(source: string, number: number): string | null {
+  const at = line(source, number)
+  const region = service.foldableAt(parser.parse(source), at.start, at.end)
+  return region ? source.slice(region.start, region.end) : null
+}
 
-    const region = service.foldableAt(parser.parse(DOCUMENT), first.start, first.end)
-
-    expect(DOCUMENT.slice(region!.start, region!.end)).toBe('\n    <name>Ada</name>\n  ')
+describe('folding a Markdown document', () => {
+  it('folds a heading down to the next heading of its level', () => {
+    expect(hidden(DOCUMENT, 1)).toBe('\n\nIntro.\n\n## Part\n\n```js\nconst a = 1\n```')
   })
 
-  it('keeps both tags visible', () => {
-    const first = line(DOCUMENT, 1)
-
-    const region = service.foldableAt(parser.parse(DOCUMENT), first.start, first.end)
-
-    expect(DOCUMENT.slice(region!.start - 1, region!.start)).toBe('>')
-    expect(DOCUMENT.slice(region!.end)).toBe('</root>')
+  it('folds a sub-heading inside its parent section', () => {
+    expect(hidden(DOCUMENT, 5)).toBe('\n\n```js\nconst a = 1\n```')
   })
 
-  it('offers nothing on a line that opens no element', () => {
-    const third = line(DOCUMENT, 4)
-
-    expect(service.foldableAt(parser.parse(DOCUMENT), third.start, third.end)).toBeNull()
+  it('folds a code block, keeping both fences visible', () => {
+    expect(hidden(DOCUMENT, 7)).toBe('\nconst a = 1')
   })
 
-  it('offers nothing for a self-closed element', () => {
-    const source = '<root>\n  <item />\n</root>'
-    const second = line(source, 2)
-
-    expect(service.foldableAt(parser.parse(source), second.start, second.end)).toBeNull()
+  it('folds the last section to the end of the document', () => {
+    expect(hidden(DOCUMENT, 11)).toBe('\n\nBody.')
   })
 
-  it('offers nothing for an empty element', () => {
-    const source = '<root>\n  <item></item>\n</root>'
-    const second = line(source, 2)
+  it('offers nothing on a line that opens nothing', () => {
+    expect(hidden(DOCUMENT, 3)).toBeNull()
+  })
 
-    expect(service.foldableAt(parser.parse(source), second.start, second.end)).toBeNull()
+  it('offers nothing for a heading with nothing under it', () => {
+    expect(hidden('# One\n# Two', 1)).toBeNull()
   })
 
   it('lists every collapsible region of a document', () => {
-    expect(service.regions(parser.parse(DOCUMENT))).toHaveLength(3)
+    expect(service.regions(parser.parse(DOCUMENT))).toHaveLength(4)
   })
 })

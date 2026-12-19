@@ -29,31 +29,33 @@ async function containerWith(files: Record<string, string>): Promise<ServiceCont
 
 describe('EditorFacade', () => {
   it('exposes the whole editing surface through one abstraction', async () => {
-    const container = await containerWith({ '/w/note.xml': '<note><title>Hi</title></note>' })
+    const container = await containerWith({ '/w/note.md': '# Note\n\n## Title\n\nHi.\n' })
     const facade = container.resolve(EditorTokens.Facade)
 
-    const document = await facade.open('/w/note.xml')
+    const document = await facade.open('/w/note.md')
     expect(document).toMatchObject({ id: 'note', title: 'note', dirty: false })
 
     const outline = facade.outlineOf(document?.content ?? '')
-    expect(outline[0]?.name).toBe('note')
-    expect(outline[0]?.children[0]?.name).toBe('title')
+    expect(outline[0]?.name).toBe('Note')
+    expect(outline[0]?.children[0]?.name).toBe('Title')
   })
 
   it('reuses the tree of an unchanged source', async () => {
     const container = await containerWith({})
     const facade = container.resolve(EditorTokens.Facade)
 
-    expect(facade.parse('<a />')).toBe(facade.parse('<a />'))
+    expect(facade.parse('# A')).toBe(facade.parse('# A'))
   })
 
   it('merges syntax and language diagnostics', async () => {
     const container = await containerWith({})
     const facade = container.resolve(EditorTokens.Facade)
 
-    const found = facade.diagnose('doc', '<p>Please seperate it.<p>')
+    const found = facade.diagnose('doc', 'Please seperate it.\n\n```\nopen')
 
-    expect(found.map((item) => item.source)).toEqual(expect.arrayContaining(['xml', 'language']))
+    expect(found.map((item) => item.source)).toEqual(
+      expect.arrayContaining(['markdown', 'language']),
+    )
   })
 
   it('lets another domain contribute diagnostics through the registry', async () => {
@@ -73,35 +75,46 @@ describe('EditorFacade', () => {
       .resolve<Registry<DiagnosticProvider>>(EditorTokens.DiagnosticProviders)
       .add(contributed)
 
-    expect(container.resolve(EditorTokens.Facade).diagnose('doc', '<a />')[0]?.source).toBe('link')
+    expect(container.resolve(EditorTokens.Facade).diagnose('doc', '# A')[0]?.source).toBe('link')
   })
 
   it('learns the vocabulary of the documents it opens', async () => {
-    const container = await containerWith({ '/w/note.xml': '<note><chapter id="c1" /></note>' })
+    const container = await containerWith({ '/w/note.md': 'Filed under #research.\n' })
     const facade = container.resolve(EditorTokens.Facade)
-    await facade.open('/w/note.xml')
+    await facade.open('/w/note.md')
 
     const labels = facade
-      .complete({ documentId: 'other', source: '<note><', offset: 7 })
+      .complete({ documentId: 'other', source: 'See #res', offset: 8 })
       .map((item) => item.label)
 
-    expect(labels).toContain('chapter')
+    expect(labels).toContain('research')
+  })
+
+  it('renders a document for the preview, links resolved', async () => {
+    const container = await containerWith({})
+    const facade = container.resolve(EditorTokens.Facade)
+
+    const html = facade.render('# Hello\n\nSee [[guide#Intro]].\n', 'note')
+
+    expect(html).toContain('<h1 id="hello">Hello</h1>')
+    expect(html).toContain('data-mdv-document="guide"')
+    expect(html).toContain('data-mdv-anchor="intro"')
   })
 
   it('saves through the repository and marks the document clean', async () => {
-    const files: Record<string, string> = { '/w/note.xml': '<note />' }
+    const files: Record<string, string> = { '/w/note.md': '# Note\n' }
     const container = await containerWith(files)
     const facade = container.resolve(EditorTokens.Facade)
-    const opened = await facade.open('/w/note.xml')
+    const opened = await facade.open('/w/note.md')
 
     const saved = await facade.save({
       ...(opened ?? { id: '', path: '', title: '' }),
-      content: '<note>edited</note>',
+      content: '# Note\n\nEdited.\n',
       version: 1,
       dirty: true,
     })
 
-    expect(files['/w/note.xml']).toBe('<note>edited</note>')
+    expect(files['/w/note.md']).toBe('# Note\n\nEdited.\n')
     expect(saved.dirty).toBe(false)
   })
 })

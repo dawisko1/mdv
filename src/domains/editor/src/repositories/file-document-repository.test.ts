@@ -77,7 +77,7 @@ describe('opening a document that fits', () => {
   it('holds the whole of it', async () => {
     const held = holding(SMALL)
 
-    const opened = await repository(held).findByPath('/w/guide.xml')
+    const opened = await repository(held).findByPath('/w/guide.md')
 
     expect(opened?.content).toBe(SMALL)
     expect(isWindowed(opened!)).toBe(false)
@@ -86,7 +86,7 @@ describe('opening a document that fits', () => {
   it('saves it by writing the whole of it', async () => {
     const held = holding(SMALL)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/guide.xml')
+    const opened = await repo.findByPath('/w/guide.md')
 
     await repo.save({ ...opened!, content: '<guide />\n' })
 
@@ -98,7 +98,7 @@ describe('opening a document too large to hold', () => {
   it('holds a window of it rather than all of it', async () => {
     const held = holding(HUGE)
 
-    const opened = await repository(held).findByPath('/w/huge.xml')
+    const opened = await repository(held).findByPath('/w/huge.md')
 
     // The whole point: the buffer is bounded by the window, not by the file.
     expect(isWindowed(opened!)).toBe(true)
@@ -108,7 +108,7 @@ describe('opening a document too large to hold', () => {
   it('never reads the whole file', async () => {
     const held = holding(HUGE)
 
-    await repository(held).findByPath('/w/huge.xml')
+    await repository(held).findByPath('/w/huge.md')
 
     // Reading it once to decide not to read it would defeat the exercise.
     expect(held.reads()).toBe(0)
@@ -117,7 +117,7 @@ describe('opening a document too large to hold', () => {
   it('says where in the document the held text came from', async () => {
     const held = holding(HUGE)
 
-    const opened = await repository(held).findByPath('/w/huge.xml')
+    const opened = await repository(held).findByPath('/w/huge.md')
 
     expect(opened!.window!.start).toBe(0)
     expect(opened!.window!.totalBytes).toBe(Buffer.byteLength(HUGE, 'utf8'))
@@ -126,7 +126,7 @@ describe('opening a document too large to hold', () => {
   it('reads it whole anyway when the storage has no ranges', async () => {
     const held = holding(HUGE, false)
 
-    const opened = await repository(held).findByPath('/w/huge.xml')
+    const opened = await repository(held).findByPath('/w/huge.md')
 
     // Being slow beats refusing to open the file.
     expect(isWindowed(opened!)).toBe(false)
@@ -138,7 +138,7 @@ describe('moving the window of a large document', () => {
   it('keeps the same document while the position is inside it', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     expect((await repo.openAt(opened!, 1000)).document).toBe(opened)
   })
@@ -146,7 +146,7 @@ describe('moving the window of a large document', () => {
   it('reads another window once the position leaves it', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     const moved = await repo.openAt(opened!, opened!.content.length - 1)
 
@@ -157,7 +157,7 @@ describe('moving the window of a large document', () => {
   it('puts the reader back where they were looking', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     const moved = await repo.openAt(opened!, opened!.content.length - 1)
 
@@ -171,7 +171,7 @@ describe('moving the window of a large document', () => {
   it('leaves a document held whole alone', async () => {
     const held = holding(SMALL)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/guide.xml')
+    const opened = await repo.findByPath('/w/guide.md')
 
     expect((await repo.openAt(opened!, 999_999)).document).toBe(opened)
   })
@@ -181,7 +181,7 @@ describe('saving a large document', () => {
   it('writes only the bytes that changed', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     await repo.save({ ...opened!, content: opened!.content.replace('n="0"', 'n="X"') })
 
@@ -194,7 +194,7 @@ describe('saving a large document', () => {
   it('keeps everything outside the window', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     await repo.save({ ...opened!, content: opened!.content.replace('n="0"', 'n="X"') })
 
@@ -204,7 +204,7 @@ describe('saving a large document', () => {
   it('does nothing when the window was not edited', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     const saved = await repo.save(opened!)
 
@@ -215,7 +215,7 @@ describe('saving a large document', () => {
   it('re-reads the window, because the text after the edit has moved', async () => {
     const held = holding(HUGE)
     const repo = repository(held)
-    const opened = await repo.findByPath('/w/huge.xml')
+    const opened = await repo.findByPath('/w/huge.md')
 
     const saved = await repo.save({ ...opened!, content: `${opened!.content}<added />\n` })
 

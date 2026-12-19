@@ -1,0 +1,125 @@
+import { MarkdownParser } from './markdown-parser'
+
+const parser = new MarkdownParser()
+
+/** The text a range covers. */
+function textAt(source: string, range: { start: number; end: number }): string {
+  return source.slice(range.start, range.end)
+}
+
+describe('parsing Markdown', () => {
+  it('reads ATX and setext headings, with slugs GitHub would give them', () => {
+    const source = '# Getting started\n\nIntro.\n\nNext steps\n----------\n\n## Getting started ##\n'
+
+    const headings = parser.parse(source).headings
+
+    expect(headings.map((heading) => [heading.level, heading.text, heading.slug])).toEqual([
+      [1, 'Getting started', 'getting-started'],
+      [2, 'Next steps', 'next-steps'],
+      [2, 'Getting started', 'getting-started-1'],
+    ])
+    expect(textAt(source, headings[0]!.textRange)).toBe('Getting started')
+  })
+
+  it('does not take `#tag` for a heading', () => {
+    const tree = parser.parse('#tag at the start\n')
+
+    expect(tree.headings).toEqual([])
+    expect(tree.tags.map((tag) => tag.name)).toEqual(['tag'])
+  })
+
+  it('reads fenced code with its language and keeps it out of prose', () => {
+    const source = 'Text.\n\n```ts\nconst teh = 1\n```\n'
+
+    const tree = parser.parse(source)
+
+    expect(tree.codeBlocks[0]).toMatchObject({ fence: '```', language: 'ts' })
+    expect(textAt(source, tree.codeBlocks[0]!.contentRange)).toBe('const teh = 1\n')
+    expect(tree.prose.map((stretch) => stretch.text)).toEqual(['Text.'])
+  })
+
+  it('reports a fence that never closes', () => {
+    expect(parser.parse('```\ncode\n').diagnostics.map((item) => item.code)).toEqual([
+      'unclosed-fence',
+    ])
+  })
+
+  it('reads wiki links with anchors and labels', () => {
+    const source = 'See [[notes/guide#Intro|the guide]].'
+
+    const [link] = parser.parse(source).links
+
+    expect(link).toMatchObject({
+      style: 'wiki',
+      target: 'notes/guide',
+      anchor: 'Intro',
+      label: 'the guide',
+    })
+    expect(textAt(source, link!.targetRange)).toBe('notes/guide')
+  })
+
+  it('reads inline links, images, definitions and autolinks', () => {
+    const source = [
+      'A [link](other.md#part "Title"), an ![image](pic.png) and <https://example.com>.',
+      '',
+      '[ref]: ../elsewhere.md',
+    ].join('\n')
+
+    const links = parser.parse(source).links
+
+    expect(links.map((link) => [link.style, link.target, link.anchor])).toEqual([
+      ['inline', 'other.md', 'part'],
+      ['image', 'pic.png', undefined],
+      ['autolink', 'https://example.com', undefined],
+      ['definition', '../elsewhere.md', undefined],
+    ])
+  })
+
+  it('does not read links inside code spans', () => {
+    expect(parser.parse('Use `[[not a link]]` here.').links).toEqual([])
+  })
+
+  it('blanks syntax out of prose without moving any offset', () => {
+    const source = '- Read [teh guide](guide.md) now'
+
+    const [stretch] = parser.parse(source).prose
+
+    expect(stretch!.text).toHaveLength(source.length)
+    expect(stretch!.text.slice(source.indexOf('teh'), source.indexOf('teh') + 9)).toBe('teh guide')
+    expect(stretch!.text).not.toContain('guide.md')
+    expect(stretch!.text.startsWith('-')).toBe(false)
+  })
+
+  it('reads list items and quotes as blocks', () => {
+    const kinds = parser.parse('- one\n- two\n\n> quoted\n> on\n').blocks.map((block) => block.kind)
+
+    expect(kinds).toEqual(['list-item', 'list-item', 'quote'])
+  })
+
+  it('skips front matter', () => {
+    const tree = parser.parse('---\ntitle: Teh\n---\n\n# Body\n')
+
+    expect(tree.blocks[0]?.kind).toBe('front-matter')
+    expect(tree.prose.map((stretch) => stretch.text)).toEqual(['Body'])
+  })
+
+  it('reports a heading that skips a level, offering the right one', () => {
+    const [finding] = parser.parse('# One\n\n### Three\n').diagnostics
+
+    expect(finding).toMatchObject({ code: 'heading-increment', suggestions: ['##'] })
+  })
+
+  it('reports a heading missing its space', () => {
+    const [finding] = parser.parse('##Heading\n').diagnostics
+
+    expect(finding).toMatchObject({ code: 'heading-space', suggestions: ['## '] })
+  })
+
+  it('reports a link to a heading this document does not have', () => {
+    const codes = parser
+      .parse('# Here\n\n[ok](#here) and [broken](#there)\n')
+      .diagnostics.map((item) => item.code)
+
+    expect(codes).toEqual(['unknown-local-anchor'])
+  })
+})
