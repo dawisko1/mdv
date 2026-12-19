@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="vendor/github-markdown.css">
+<link rel="stylesheet" href="vendor/hljs-light.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="vendor/hljs-dark.css" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="app.css">
+<script>try { document.documentElement.style.setProperty('--split', (localStorage.split || 50) + '%') } catch {}</script>
+</head>
+<body>
+<main>
+  <textarea id="ed" class="src" spellcheck="false" placeholder="Start writing…"></textarea>
+  <div id="gutter"></div>
+  <div id="pv"><article id="md" class="markdown-body"></article></div>
+</main>
+<nav id="modes">
+  <button data-m="raw" title="Raw  (Ctrl+1)">Raw</button>
+  <button data-m="split" title="Split  (Ctrl+2)">Split</button>
+  <button data-m="view" title="Rendered  (Ctrl+3)">View</button>
+</nav>
+<div id="mirror" class="src"></div>
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
