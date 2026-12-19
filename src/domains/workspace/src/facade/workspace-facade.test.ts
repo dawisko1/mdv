@@ -42,25 +42,25 @@ describe('WorkspaceFacade', () => {
     expect(facade.state.ready).toBe(true)
     expect(facade.state.files.map((file) => file.name)).toEqual([
       'chapters',
-      'guide.xml',
-      'notes.xml',
+      'guide.md',
+      'notes.md',
     ])
   })
 
   it('opens a document into the active panel', async () => {
     const { facade } = await harness()
 
-    const tab = await facade.openPath('/w/guide.xml')
+    const tab = await facade.openPath('/w/guide.md')
 
     expect(tab?.documentId).toBe('guide')
     expect(tabsOf(facade.state.layout)).toHaveLength(1)
-    expect(facade.state.buffers.guide?.content).toContain('<guide')
+    expect(facade.state.buffers.guide?.content).toContain('# Getting started')
   })
 
   it('focuses the existing tab instead of opening twice', async () => {
     const { facade } = await harness()
-    const first = await facade.openPath('/w/guide.xml')
-    const second = await facade.openPath('/w/guide.xml')
+    const first = await facade.openPath('/w/guide.md')
+    const second = await facade.openPath('/w/guide.md')
 
     expect(second?.id).toBe(first?.id)
     expect(tabsOf(facade.state.layout)).toHaveLength(1)
@@ -68,9 +68,9 @@ describe('WorkspaceFacade', () => {
 
   it('opens a second document side by side after a split', async () => {
     const { facade } = await harness()
-    await facade.openPath('/w/guide.xml')
+    await facade.openPath('/w/guide.md')
     const created = facade.splitPanel('row')
-    await facade.openPath('/w/notes.xml', created)
+    await facade.openPath('/w/notes.md', created)
 
     expect(facade.state.layout.kind).toBe('split')
     expect(panelsOf(facade.state.layout).map((panel) => panel.tabs.length)).toEqual([1, 1])
@@ -78,19 +78,19 @@ describe('WorkspaceFacade', () => {
 
   it('tracks unsaved edits and clears them on save', async () => {
     const { facade, gateway } = await harness()
-    await facade.openPath('/w/guide.xml')
+    await facade.openPath('/w/guide.md')
 
     facade.edit('guide', '<guide id="guide">edited</guide>')
     expect(facade.state.buffers.guide?.content).not.toBe(facade.state.buffers.guide?.savedContent)
 
     await facade.save('guide')
-    expect(gateway.saved).toEqual(['/w/guide.xml'])
+    expect(gateway.saved).toEqual(['/w/guide.md'])
     expect(facade.state.buffers.guide?.content).toBe(facade.state.buffers.guide?.savedContent)
   })
 
   it('forgets the buffer of a closed document', async () => {
     const { facade } = await harness()
-    const tab = await facade.openPath('/w/guide.xml')
+    const tab = await facade.openPath('/w/guide.md')
 
     facade.closeTab(tab?.id ?? '')
 
@@ -100,7 +100,7 @@ describe('WorkspaceFacade', () => {
 
   it('persists the return point on shutdown', async () => {
     const { facade, sessions } = await harness()
-    await facade.openPath('/w/guide.xml')
+    await facade.openPath('/w/guide.md')
     facade.setCaret('guide', 12)
 
     await facade.shutdown()
@@ -114,8 +114,8 @@ describe('WorkspaceFacade', () => {
 
   it('reopens the previous tabs and carets on the next run', async () => {
     const first = await harness()
-    await first.facade.openPath('/w/guide.xml')
-    await first.facade.openPath('/w/notes.xml')
+    await first.facade.openPath('/w/guide.md')
+    await first.facade.openPath('/w/notes.md')
     first.facade.setCaret('guide', 7)
     await first.facade.shutdown()
 
@@ -130,7 +130,7 @@ describe('WorkspaceFacade', () => {
 
   it('brings a view tab back without asking storage for a document', async () => {
     const first = await harness()
-    await first.facade.openPath('/w/guide.xml')
+    await first.facade.openPath('/w/guide.md')
     first.facade.openView('graph', 'Graph')
     await first.facade.shutdown()
 
@@ -155,11 +155,11 @@ describe('WorkspaceFacade', () => {
 
   it('drops tabs whose file disappeared between runs', async () => {
     const first = await harness()
-    await first.facade.openPath('/w/guide.xml')
+    await first.facade.openPath('/w/guide.md')
     await first.facade.shutdown()
     const stored = first.sessions.stored
     first.sessions.stored = stored
-      ? { ...stored, layout: renameTabPaths(stored.layout, '/w/gone.xml') }
+      ? { ...stored, layout: renameTabPaths(stored.layout, '/w/gone.md') }
       : null
 
     const second = await harness(first.sessions)

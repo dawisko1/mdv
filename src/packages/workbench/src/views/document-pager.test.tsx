@@ -29,13 +29,13 @@ interface Paging {
 /** Opens the large document and renders a pager over the window it got. */
 async function paging(): Promise<Paging> {
   const runtime = createInMemoryRuntime({
-    documents: { '/w/huge.xml': HUGE },
+    documents: { '/w/huge.md': HUGE },
     workspaceRoot: '/w',
   })
   const container = await createApplicationContainer(runtime)
   const workspace = container.resolve(WorkspaceTokens.Facade)
   await workspace.boot('/w')
-  const tab = await workspace.openPath('/w/huge.xml')
+  const tab = await workspace.openPath('/w/huge.md')
   const documentId = tab!.documentId
   const paint = (): JSX.Element => (
     <ContainerProvider container={container}>

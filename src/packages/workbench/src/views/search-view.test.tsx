@@ -9,9 +9,9 @@ import { ContainerProvider } from '@mdv/workbench'
 import { SearchView } from './search-view'
 
 const WORKSPACE = {
-  '/w/guide.xml': '<guide>\n  <para>read the guide</para>\n</guide>',
-  '/w/notes/one.xml': '<one>\n  <para>a guide to nothing</para>\n</one>',
-  '/w/notes/two.xml': '<two>\n  <para>unrelated</para>\n</two>',
+  '/w/guide.md': '# The guide\n\nread the guide\n',
+  '/w/notes/one.md': '# One\n\na guide to nothing\n',
+  '/w/notes/two.md': '# Two\n\nunrelated\n',
 }
 
 async function renderSearch(): Promise<Container> {
@@ -37,9 +37,9 @@ describe('searching the workspace', () => {
 
     await find('guide')
 
-    await waitFor(() => expect(screen.getByText('guide.xml')).toBeInTheDocument())
-    expect(screen.getByText('one.xml')).toBeInTheDocument()
-    expect(screen.queryByText('two.xml')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('guide.md')).toBeInTheDocument())
+    expect(screen.getByText('one.md')).toBeInTheDocument()
+    expect(screen.queryByText('two.md')).not.toBeInTheDocument()
   })
 
   it('shows the line each match is on', async () => {
@@ -47,7 +47,7 @@ describe('searching the workspace', () => {
 
     await find('unrelated')
 
-    await waitFor(() => expect(screen.getByText('<para>unrelated</para>')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('unrelated')).toBeInTheDocument())
   })
 
   it('says when nothing matched', async () => {
@@ -64,7 +64,7 @@ describe('searching the workspace', () => {
     await userEvent.click(screen.getByRole('button', { name: 'File names' }))
     await find('two')
 
-    await waitFor(() => expect(screen.getByText('two.xml')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('two.md')).toBeInTheDocument())
     // The word appears in no document's text, so a content search would be
     // empty; this is the name matching.
     expect(screen.queryByText('No files')).not.toBeInTheDocument()
@@ -74,13 +74,13 @@ describe('searching the workspace', () => {
     await renderSearch()
 
     await userEvent.click(screen.getByRole('button', { name: 'In files…' }))
-    await find('para')
+    await find('guide')
     await userEvent.type(screen.getByLabelText('In files matching'), 'notes')
 
     // Waiting for the narrowed results themselves: the list empties briefly
     // while the filter is half typed, and stopping there proves nothing.
-    await waitFor(() => expect(screen.getByText('one.xml')).toBeInTheDocument())
-    expect(screen.queryByText('guide.xml')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('one.md')).toBeInTheDocument())
+    expect(screen.queryByText('guide.md')).not.toBeInTheDocument()
   })
 })
 
@@ -90,16 +90,16 @@ describe('replacing across the workspace', () => {
     const storage = container.resolve(StorageTokens.Facade)
 
     await find('guide')
-    await waitFor(() => expect(screen.getByText('guide.xml')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('guide.md')).toBeInTheDocument())
     await userEvent.type(screen.getByLabelText('Replace with'), 'manual')
     await userEvent.click(screen.getByRole('button', { name: 'Replace all' }))
 
     await waitFor(async () =>
-      expect(await storage.read('/w/guide.xml')).toBe(
-        '<manual>\n  <para>read the manual</para>\n</manual>',
+      expect(await storage.read('/w/guide.md')).toBe(
+        '# The manual\n\nread the manual\n',
       ),
     )
-    expect(await storage.read('/w/notes/one.xml')).toContain('a manual to nothing')
+    expect(await storage.read('/w/notes/one.md')).toContain('a manual to nothing')
   })
 
   it('leaves documents that did not match alone', async () => {
@@ -107,12 +107,12 @@ describe('replacing across the workspace', () => {
     const storage = container.resolve(StorageTokens.Facade)
 
     await find('guide')
-    await waitFor(() => expect(screen.getByText('guide.xml')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('guide.md')).toBeInTheDocument())
     await userEvent.type(screen.getByLabelText('Replace with'), 'manual')
     await userEvent.click(screen.getByRole('button', { name: 'Replace all' }))
 
-    await waitFor(() => expect(screen.queryByText('guide.xml')).not.toBeInTheDocument())
-    expect(await storage.read('/w/notes/two.xml')).toBe('<two>\n  <para>unrelated</para>\n</two>')
+    await waitFor(() => expect(screen.queryByText('guide.md')).not.toBeInTheDocument())
+    expect(await storage.read('/w/notes/two.md')).toBe('# Two\n\nunrelated\n')
   })
 
   it('offers nothing to replace until something matched', async () => {

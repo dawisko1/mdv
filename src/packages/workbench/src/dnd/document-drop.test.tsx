@@ -39,7 +39,7 @@ async function renderWorkbench(): Promise<Container> {
       <Workbench />
     </ContainerProvider>,
   )
-  await screen.findByText('guide.xml')
+  await screen.findByText('guide.md')
   return container
 }
 
@@ -113,17 +113,17 @@ describe('dragging a document onto the workbench', () => {
     await renderWorkbench()
     const dataTransfer = fakeTransfer()
 
-    dispatchDrag('dragStart', screen.getByText('guide.xml'), { dataTransfer })
+    dispatchDrag('dragStart', screen.getByText('guide.md'), { dataTransfer })
 
     expect(dataTransfer.types).toContain(DOCUMENT_MEDIA_TYPE)
-    expect(dataTransfer.getData(DOCUMENT_MEDIA_TYPE)).toBe('/w/guide.xml')
+    expect(dataTransfer.getData(DOCUMENT_MEDIA_TYPE)).toBe('/w/guide.md')
   })
 
   it('offers no plain text, which an editor would insert as prose', async () => {
     await renderWorkbench()
     const dataTransfer = fakeTransfer()
 
-    dispatchDrag('dragStart', screen.getByText('guide.xml'), { dataTransfer })
+    dispatchDrag('dragStart', screen.getByText('guide.md'), { dataTransfer })
 
     expect(dataTransfer.types).not.toContain('text/plain')
     expect(dataTransfer.getData('Text')).toBe('')
@@ -133,25 +133,25 @@ describe('dragging a document onto the workbench', () => {
     const container = await renderWorkbench()
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await act(async () => {
-      await workspace.openPath('/w/guide.xml')
+      await workspace.openPath('/w/guide.md')
     })
     await screen.findByTestId('editor-guide')
     const original = workspace.state.buffers['guide']?.content
 
     // Released over the text of the open document, which is a drop target in
     // its own right and would otherwise insert whatever the drag carries.
-    dropOnEditor('notes.xml', { x: 200, y: 150 })
+    dropOnEditor('notes.md', { x: 200, y: 150 })
 
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(2))
     expect(workspace.state.buffers['guide']?.content).toBe(original)
-    expect(original).not.toContain('/w/notes.xml')
+    expect(original).not.toContain('/w/notes.md')
   })
 
   it('moves a tab dropped over an open document without typing into it', async () => {
     const container = await renderWorkbench()
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await act(async () => {
-      await workspace.openPath('/w/guide.xml')
+      await workspace.openPath('/w/guide.md')
     })
     const content = await screen.findByTestId('editor-guide')
     const before = workspace.state.buffers['guide']?.content
@@ -172,7 +172,7 @@ describe('dragging a document onto the workbench', () => {
     const [panel] = panelElements()
     measure(panel as HTMLElement)
 
-    dragFileOnto('guide.xml', panel as HTMLElement, { x: 200, y: 150 })
+    dragFileOnto('guide.md', panel as HTMLElement, { x: 200, y: 150 })
 
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
     expect(screen.getByRole('tab')).toHaveTextContent('guide')
@@ -184,7 +184,7 @@ describe('dragging a document onto the workbench', () => {
     const [panel] = panelElements()
     measure(panel as HTMLElement)
 
-    dragFileOnto('guide.xml', panel as HTMLElement, { x: 6, y: 150 })
+    dragFileOnto('guide.md', panel as HTMLElement, { x: 6, y: 150 })
 
     await waitFor(() => expect(panelElements()).toHaveLength(2))
     const layout = container.resolve(WorkspaceTokens.Facade).state.layout
@@ -201,7 +201,7 @@ describe('dragging a document onto the workbench', () => {
     const [panel] = panelElements()
     measure(panel as HTMLElement)
     const dataTransfer = fakeTransfer()
-    dispatchDrag('dragStart', screen.getByText('guide.xml'), { dataTransfer })
+    dispatchDrag('dragStart', screen.getByText('guide.md'), { dataTransfer })
 
     dispatchDrag('dragOver', panel as HTMLElement, { dataTransfer, clientX: 200, clientY: 150 })
     expect(screen.getByTestId('drop-indicator')).toHaveAttribute('data-placement', 'panel')
@@ -241,12 +241,12 @@ describe('dragging a document onto the workbench', () => {
     const [panel] = panelElements()
     measure(panel as HTMLElement)
 
-    dragFileOnto('guide.xml', panel as HTMLElement, { x: 200, y: 150 })
+    dragFileOnto('guide.md', panel as HTMLElement, { x: 200, y: 150 })
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
 
     const [first] = panelElements()
     measure(first as HTMLElement)
-    dragFileOnto('guide.xml', first as HTMLElement, { x: 394, y: 150 })
+    dragFileOnto('guide.md', first as HTMLElement, { x: 394, y: 150 })
 
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(2))
     expect(tabsOf(workspace.state.layout).map((tab) => tab.documentId)).toEqual(['guide', 'guide'])
@@ -257,7 +257,7 @@ describe('dragging a document onto the workbench', () => {
     await renderWorkbench()
     const [panel] = panelElements()
     measure(panel as HTMLElement)
-    dragFileOnto('guide.xml', panel as HTMLElement, { x: 200, y: 150 })
+    dragFileOnto('guide.md', panel as HTMLElement, { x: 200, y: 150 })
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
     const dataTransfer = fakeTransfer()
 
@@ -272,7 +272,7 @@ describe('dragging a document onto the workbench', () => {
     const workspace = container.resolve(WorkspaceTokens.Facade)
     const [first] = panelElements()
     measure(first as HTMLElement)
-    dragFileOnto('guide.xml', first as HTMLElement, { x: 200, y: 150 })
+    dragFileOnto('guide.md', first as HTMLElement, { x: 200, y: 150 })
     await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(1))
 
     // Against the right edge: the panel splits and the tab relocates into the
@@ -294,9 +294,9 @@ describe('dragging a document onto the workbench', () => {
     const workspace = container.resolve(WorkspaceTokens.Facade)
     const placement = workspace.capability(WorkspaceCapabilities.Placement)
     await act(async () => {
-      await workspace.openPath('/w/guide.xml')
+      await workspace.openPath('/w/guide.md')
       await placement.open({
-        path: '/w/guide.xml',
+        path: '/w/guide.md',
         placement: { kind: 'edge', panelId: workspace.state.activePanelId, edge: 'right' },
       })
     })

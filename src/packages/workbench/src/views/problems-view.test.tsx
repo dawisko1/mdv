@@ -12,9 +12,9 @@ import { ProblemsView } from './problems-view'
  * document was meant — so it is also the one that has to stay visible.
  */
 const WORKSPACE = {
-  '/w/guide.xml': '<guide>\n  <reference to="absent" />\n</guide>\n',
-  '/w/notes.xml': '<notes>\n  <reference to="missing" />\n</notes>\n',
-  '/w/clean.xml': '<clean />\n',
+  '/w/guide.md': '# Guide\n\nSee [[absent]].\n',
+  '/w/notes.md': '# Notes\n\nSee [[missing]].\n',
+  '/w/clean.md': '# Clean\n',
 }
 
 /** Boots the product and renders the problems view over it. */
@@ -41,15 +41,15 @@ describe('showing every problem in the workspace', () => {
   it('lists the documents that have problems', async () => {
     await problems()
 
-    await waitFor(() => expect(screen.getByText('guide.xml')).toBeInTheDocument())
-    expect(screen.getByText('notes.xml')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('guide.md')).toBeInTheDocument())
+    expect(screen.getByText('notes.md')).toBeInTheDocument()
   })
 
   it('leaves out the documents that have none', async () => {
     await problems()
 
-    await waitFor(() => expect(screen.getByText('guide.xml')).toBeInTheDocument())
-    expect(screen.queryByText('clean.xml')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('guide.md')).toBeInTheDocument())
+    expect(screen.queryByText('clean.md')).not.toBeInTheDocument()
   })
 
   it('shows the line each problem sits on, with the text around it', async () => {
@@ -57,8 +57,8 @@ describe('showing every problem in the workspace', () => {
 
     // Enough to judge a finding without opening the document, which is what
     // makes a list of them worth working through.
-    await waitFor(() => expect(screen.getAllByText('<reference to="absent" />').length).toBe(1))
-    expect(screen.getAllByText('2').length).toBeGreaterThan(0)
+    await waitFor(() => expect(screen.getAllByText('See [[absent]].').length).toBe(1))
+    expect(screen.getAllByText('3').length).toBeGreaterThan(0)
   })
 
   it('counts how many there are and where', async () => {
@@ -78,11 +78,11 @@ describe('showing every problem in the workspace', () => {
   it('opens the document at the problem when one is chosen', async () => {
     const container = await problems()
     const workspace = container.resolve(WorkspaceTokens.Facade)
-    await waitFor(() => expect(screen.getByText('guide.xml')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('guide.md')).toBeInTheDocument())
 
-    await userEvent.click(screen.getAllByText('<reference to="absent" />')[0]!)
+    await userEvent.click(screen.getAllByText('See [[absent]].')[0]!)
 
-    await waitFor(() => expect(workspace.activeTab()?.path).toBe('/w/guide.xml'))
+    await waitFor(() => expect(workspace.activeTab()?.path).toBe('/w/guide.md'))
     // On the finding, not at the top of the file: a list that only opens the
     // document has sent you looking for what it already knew.
     const documentId = workspace.activeTab()!.documentId
@@ -91,7 +91,7 @@ describe('showing every problem in the workspace', () => {
 
   it('says so when nothing is wrong', async () => {
     const runtime = createInMemoryRuntime({
-      documents: { '/w/clean.xml': '<clean />\n' },
+      documents: { '/w/clean.md': '# Clean\n' },
       workspaceRoot: '/w',
     })
     const container = await createApplicationContainer(runtime)

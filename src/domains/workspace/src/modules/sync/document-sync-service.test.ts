@@ -37,9 +37,9 @@ async function bootedWorkspace(): Promise<Harness> {
 /** Opens the same document twice, side by side. */
 async function twoTabsOnGuide(harness: Harness): Promise<void> {
   const placement = harness.workspace.capability(WorkspaceCapabilities.Placement)
-  await harness.workspace.openPath('/w/guide.xml')
+  await harness.workspace.openPath('/w/guide.md')
   await placement.open({
-    path: '/w/guide.xml',
+    path: '/w/guide.md',
     placement: { kind: 'edge', panelId: harness.workspace.state.activePanelId, edge: 'right' },
   })
 }
@@ -87,7 +87,7 @@ describe('the sync capability', () => {
 
     // The gateway normalises on save; both tabs read the one buffer, so both
     // show the stored text rather than what was submitted.
-    const stored = await harness.files.read('/w/guide.xml')
+    const stored = await harness.files.read('/w/guide.md')
     expect(stored).toBe('<guide id="guide">edited</guide>')
     expect(harness.workspace.state.buffers.guide?.content).toBe(stored)
     expect(harness.workspace.state.buffers.guide?.savedContent).toBe(stored)

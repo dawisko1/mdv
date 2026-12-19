@@ -15,7 +15,7 @@ import { defaultPreferences } from '@mdv/workspace'
 import { buildEditorExtensions } from './extensions'
 import { useRelintOnWorkspaceChange } from '../hooks/use-relint'
 
-const REFERRING = '<guide>\n  <reference to="api#intro" />\n</guide>'
+const REFERRING = '# Guide\n\nSee [[api#intro]].\n'
 
 /**
  * Mounts a real editor over a real container.
@@ -67,7 +67,7 @@ function shown(): string[] {
 
 async function open(): Promise<Container> {
   const container = await createApplicationContainer(
-    createInMemoryRuntime({ documents: { '/w/guide.xml': REFERRING }, workspaceRoot: '/w' }),
+    createInMemoryRuntime({ documents: { '/w/guide.md': REFERRING }, workspaceRoot: '/w' }),
   )
   await container.resolve(WorkspaceTokens.Facade).boot('/w')
   await indexWorkspaceGraph(container, '/w')
@@ -91,13 +91,13 @@ describe('a reference that stops being broken', () => {
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await container
       .resolve(StorageTokens.Facade)
-      .create({ parentPath: '/w', name: 'api.xml', kind: 'file', contents: '<api />' })
+      .create({ parentPath: '/w', name: 'api.md', kind: 'file', contents: '# Api\n' })
 
     // Still broken: the document exists but the anchor does not.
     await waitFor(() => expect(shown()).toContain('link'))
 
-    const tab = await workspace.openPath('/w/api.xml')
-    workspace.edit(tab!.documentId, '<api><section id="intro" /></api>')
+    const tab = await workspace.openPath('/w/api.md')
+    workspace.edit(tab!.documentId, '# Api\n\n## Intro\n')
     await workspace.save(tab!.documentId)
 
     // The document in the editor never changed, so the linter had no reason of
@@ -110,10 +110,10 @@ describe('a reference that stops being broken', () => {
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await container
       .resolve(StorageTokens.Facade)
-      .create({ parentPath: '/w', name: 'api.xml', kind: 'file', contents: '<api />' })
+      .create({ parentPath: '/w', name: 'api.md', kind: 'file', contents: '# Api\n' })
 
-    const tab = await workspace.openPath('/w/api.xml')
-    workspace.edit(tab!.documentId, '<api><section id="other" /></api>')
+    const tab = await workspace.openPath('/w/api.md')
+    workspace.edit(tab!.documentId, '# Api\n\n## Other\n')
     await workspace.save(tab!.documentId)
 
     await waitFor(() => expect(shown()).toContain('link'))

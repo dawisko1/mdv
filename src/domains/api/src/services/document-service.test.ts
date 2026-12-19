@@ -37,7 +37,7 @@ function service(): { service: DocumentService; documents: MemoryDocuments } {
   return { service: new DocumentService(documents), documents }
 }
 
-const DRAFT = { path: 'guide.xml', title: 'Guide', content: '<guide />' }
+const DRAFT = { path: 'guide.md', title: 'Guide', content: '<guide />' }
 
 describe('storing a document', () => {
   it('stores it and reads it back', async () => {
@@ -46,7 +46,7 @@ describe('storing a document', () => {
     await subject.save(1, 'guide', DRAFT)
 
     expect(await subject.read(1, 'guide')).toMatchObject({
-      path: 'guide.xml',
+      path: 'guide.md',
       content: '<guide />',
     })
   })
@@ -66,15 +66,15 @@ describe('storing a document', () => {
 
     const stored = await subject.save(1, 'guide', { ...DRAFT, path: '  ' })
 
-    expect(stored.path).toBe('guide.xml')
+    expect(stored.path).toBe('guide.md')
   })
 
   it('stores a path relative to the root, whatever separator it arrived with', async () => {
     const { service: subject } = service()
 
-    const stored = await subject.save(1, 'one', { ...DRAFT, path: '\\notes\\one.xml' })
+    const stored = await subject.save(1, 'one', { ...DRAFT, path: '\\notes\\one.md' })
 
-    expect(stored.path).toBe('notes/one.xml')
+    expect(stored.path).toBe('notes/one.md')
   })
 
   it('names an untitled document after its identifier', async () => {

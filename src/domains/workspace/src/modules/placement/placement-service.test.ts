@@ -37,7 +37,7 @@ describe('the placement capability', () => {
     const panelId = workspace.state.activePanelId
 
     const tab = await placement.open({
-      path: '/w/guide.xml',
+      path: '/w/guide.md',
       placement: { kind: 'panel', panelId },
     })
 
@@ -48,11 +48,11 @@ describe('the placement capability', () => {
 
   it('splits along the edge it was dropped against', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
     const panelId = workspace.state.activePanelId
 
     await placement.open({
-      path: '/w/notes.xml',
+      path: '/w/notes.md',
       placement: { kind: 'edge', panelId, edge: 'right' },
     })
 
@@ -67,11 +67,11 @@ describe('the placement capability', () => {
 
   it('puts the new half before the panel for a left or top edge', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
     const panelId = workspace.state.activePanelId
 
     await placement.open({
-      path: '/w/notes.xml',
+      path: '/w/notes.md',
       placement: { kind: 'edge', panelId, edge: 'left' },
     })
 
@@ -82,10 +82,10 @@ describe('the placement capability', () => {
 
   it('splits downwards for a bottom edge', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
 
     await placement.open({
-      path: '/w/notes.xml',
+      path: '/w/notes.md',
       placement: { kind: 'edge', panelId: workspace.state.activePanelId, edge: 'bottom' },
     })
 
@@ -95,11 +95,11 @@ describe('the placement capability', () => {
 
   it('focuses the panel that received the document', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
     const original = workspace.state.activePanelId
 
     await placement.open({
-      path: '/w/notes.xml',
+      path: '/w/notes.md',
       placement: { kind: 'edge', panelId: original, edge: 'right' },
     })
 
@@ -109,10 +109,10 @@ describe('the placement capability', () => {
 
   it('opens the same document a second time by default', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
 
     await placement.open({
-      path: '/w/guide.xml',
+      path: '/w/guide.md',
       placement: { kind: 'edge', panelId: workspace.state.activePanelId, edge: 'right' },
     })
 
@@ -124,10 +124,10 @@ describe('the placement capability', () => {
 
   it('focuses the open tab when the caller asks to reuse one', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    const first = await workspace.openPath('/w/guide.xml')
+    const first = await workspace.openPath('/w/guide.md')
 
     const again = await placement.open({
-      path: '/w/guide.xml',
+      path: '/w/guide.md',
       placement: { kind: 'panel', panelId: workspace.state.activePanelId },
       reuseExisting: true,
     })
@@ -140,7 +140,7 @@ describe('the placement capability', () => {
     const { workspace, placement } = await bootedWorkspace()
 
     const tab = await placement.open({
-      path: '/w/absent.xml',
+      path: '/w/absent.md',
       placement: { kind: 'panel', panelId: workspace.state.activePanelId },
     })
 
@@ -180,10 +180,10 @@ describe('the placement capability', () => {
 
   it('moves a tab into the panel it was dropped on', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
     const origin = workspace.state.activePanelId
     await placement.open({
-      path: '/w/notes.xml',
+      path: '/w/notes.md',
       placement: { kind: 'edge', panelId: origin, edge: 'right' },
     })
     const moving = tabsOf(workspace.state.layout).find((tab) => tab.documentId === 'notes')
@@ -196,8 +196,8 @@ describe('the placement capability', () => {
 
   it('splits the panel when a tab is dropped against an edge', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
-    await workspace.openPath('/w/notes.xml')
+    await workspace.openPath('/w/guide.md')
+    await workspace.openPath('/w/notes.md')
     const panelId = workspace.state.activePanelId
     const moving = tabsOf(workspace.state.layout).find((tab) => tab.documentId === 'notes')
 
@@ -210,7 +210,7 @@ describe('the placement capability', () => {
 
   it('moves the tab rather than opening the document twice', async () => {
     const { workspace, placement } = await bootedWorkspace()
-    await workspace.openPath('/w/guide.xml')
+    await workspace.openPath('/w/guide.md')
     const panelId = workspace.state.activePanelId
     const moving = tabsOf(workspace.state.layout)[0]
 

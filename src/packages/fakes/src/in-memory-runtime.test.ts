@@ -34,18 +34,18 @@ describe('createInMemoryRuntime', () => {
 
     expect(runtime.workspaceRoot).toBe('/w')
     expect(runtime.files.paths()).toEqual(
-      expect.arrayContaining(['/w/guide.xml', '/w/notes.xml', '/w/chapters/prose.xml']),
+      expect.arrayContaining(['/w/guide.md', '/w/notes.md', '/w/chapters/prose.md']),
     )
     expect(runtime.clock.now()).toEqual(expect.any(Number))
   })
 
   it('accepts a workspace of its own', async () => {
     const runtime = createInMemoryRuntime({
-      documents: { '/demo/one.xml': '<one />' },
+      documents: { '/demo/one.md': '<one />' },
       workspaceRoot: '/demo',
     })
 
-    expect(await runtime.files.read('/demo/one.xml')).toBe('<one />')
+    expect(await runtime.files.read('/demo/one.md')).toBe('<one />')
   })
 
   it('boots the real application container', async () => {
@@ -59,8 +59,8 @@ describe('createInMemoryRuntime', () => {
     expect(workspace.state.ready).toBe(true)
     expect(workspace.state.files.map((file) => file.name)).toEqual([
       'chapters',
-      'guide.xml',
-      'notes.xml',
+      'guide.md',
+      'notes.md',
     ])
   })
 
@@ -71,14 +71,14 @@ describe('createInMemoryRuntime', () => {
     await workspace.boot(runtime.workspaceRoot)
     await container.resolve(LinkTokens.Facade).indexWorkspace(runtime.workspaceRoot)
 
-    const tab = await workspace.openPath('/w/guide.xml')
-    workspace.edit('guide', '<guide id="guide">edited</guide>')
+    const tab = await workspace.openPath('/w/guide.md')
+    workspace.edit('guide', '# Guide\n\nedited\n')
     await workspace.save('guide')
 
     expect(tab?.documentId).toBe('guide')
-    expect(await runtime.files.read('/w/guide.xml')).toContain('edited')
+    expect(await runtime.files.read('/w/guide.md')).toContain('edited')
     expect(
-      container.resolve(EditorTokens.Facade).diagnose('guide', '<p>Please seperate it.</p>'),
+      container.resolve(EditorTokens.Facade).diagnose('guide', 'Please seperate it.'),
     ).not.toEqual([])
   })
 })

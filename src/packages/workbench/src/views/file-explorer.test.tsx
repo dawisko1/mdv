@@ -10,8 +10,8 @@ import { ContainerProvider } from '@mdv/workbench'
 import { FileExplorer } from './file-explorer'
 
 const WORKSPACE = {
-  '/w/guide.xml': '<guide />',
-  '/w/notes/one.xml': '<one />',
+  '/w/guide.md': '# Guide\n',
+  '/w/notes/one.md': '# One\n',
 }
 
 async function renderExplorer(): Promise<Container> {
@@ -23,7 +23,7 @@ async function renderExplorer(): Promise<Container> {
       <FileExplorer />
     </ContainerProvider>,
   )
-  await screen.findByText('guide.xml')
+  await screen.findByText('guide.md')
   return container
 }
 
@@ -64,24 +64,24 @@ describe('managing the workspace from the file tree', () => {
 
     openMenu('notes')
     await userEvent.click(screen.getByRole('menuitem', { name: 'New file…' }))
-    await userEvent.type(screen.getByLabelText('Name'), 'fresh.xml')
+    await userEvent.type(screen.getByLabelText('Name'), 'fresh.md')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(screen.getByText('fresh.xml')).toBeInTheDocument())
-    expect(await storage.exists('/w/notes/fresh.xml')).toBe(true)
+    await waitFor(() => expect(screen.getByText('fresh.md')).toBeInTheDocument())
+    expect(await storage.exists('/w/notes/fresh.md')).toBe(true)
   })
 
-  it('gives a new file a root element, so it opens as valid markup', async () => {
+  it('gives a new file a title taken from its name', async () => {
     const container = await renderExplorer()
     const storage = container.resolve(StorageTokens.Facade)
 
     openMenu('notes')
     await userEvent.click(screen.getByRole('menuitem', { name: 'New file…' }))
-    await userEvent.type(screen.getByLabelText('Name'), 'fresh.xml')
+    await userEvent.type(screen.getByLabelText('Name'), 'fresh.md')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(screen.getByText('fresh.xml')).toBeInTheDocument())
-    expect(await storage.read('/w/notes/fresh.xml')).toContain('<fresh>')
+    await waitFor(() => expect(screen.getByText('fresh.md')).toBeInTheDocument())
+    expect(await storage.read('/w/notes/fresh.md')).toContain('# fresh')
   })
 
   it('creates a folder', async () => {
@@ -104,34 +104,34 @@ describe('managing the workspace from the file tree', () => {
 
     openMenu('notes')
     await userEvent.click(screen.getByRole('menuitem', { name: 'New file…' }))
-    await userEvent.type(screen.getByLabelText('Name'), 'one.xml')
+    await userEvent.type(screen.getByLabelText('Name'), 'one.md')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('already exists')
-    expect(screen.getByLabelText('Name')).toHaveValue('one.xml')
+    expect(screen.getByLabelText('Name')).toHaveValue('one.md')
   })
 
   it('renames a file', async () => {
     const container = await renderExplorer()
 
-    openMenu('guide.xml')
+    openMenu('guide.md')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }))
     await userEvent.clear(screen.getByLabelText('Name'))
-    await userEvent.type(screen.getByLabelText('Name'), 'manual.xml')
+    await userEvent.type(screen.getByLabelText('Name'), 'manual.md')
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
 
-    await waitFor(() => expect(screen.getByText('manual.xml')).toBeInTheDocument())
-    expect(await container.resolve(StorageTokens.Facade).exists('/w/guide.xml')).toBe(false)
+    await waitFor(() => expect(screen.getByText('manual.md')).toBeInTheDocument())
+    expect(await container.resolve(StorageTokens.Facade).exists('/w/guide.md')).toBe(false)
   })
 
   it('deletes a file', async () => {
     const container = await renderExplorer()
 
-    openMenu('guide.xml')
+    openMenu('guide.md')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
-    await waitFor(() => expect(screen.queryByText('guide.xml')).not.toBeInTheDocument())
-    expect(await container.resolve(StorageTokens.Facade).exists('/w/guide.xml')).toBe(false)
+    await waitFor(() => expect(screen.queryByText('guide.md')).not.toBeInTheDocument())
+    expect(await container.resolve(StorageTokens.Facade).exists('/w/guide.md')).toBe(false)
   })
 
   it('creates a folder in the root from the toolbar', async () => {
@@ -156,21 +156,21 @@ describe('managing the workspace from the file tree', () => {
 
     // The tree lists the root's *children*, so the root itself has no row:
     // anything dragged into a folder could never be dragged back out.
-    dispatchDrag('dragStart', screen.getByText('one.xml'), dataTransfer)
+    dispatchDrag('dragStart', screen.getByText('one.md'), dataTransfer)
     dispatchDrag('dragOver', root, dataTransfer)
     await act(async () => {
       dispatchDrag('drop', root, dataTransfer)
     })
 
-    await waitFor(() => expect(storage.exists('/w/one.xml')).resolves.toBe(true))
-    expect(await storage.exists('/w/notes/one.xml')).toBe(false)
+    await waitFor(() => expect(storage.exists('/w/one.md')).resolves.toBe(true))
+    expect(await storage.exists('/w/notes/one.md')).toBe(false)
   })
 
   it('offers both operations for a file, so a folder may accept the move', async () => {
     await renderExplorer()
     const dataTransfer = fakeTransfer()
 
-    dispatchDrag('dragStart', screen.getByText('guide.xml'), dataTransfer)
+    dispatchDrag('dragStart', screen.getByText('guide.md'), dataTransfer)
 
     // jsdom does not enforce it, but a browser refuses a `move` drop outright
     // when the source advertises `copy` alone: not-allowed, and no drop event.
@@ -191,14 +191,14 @@ describe('managing the workspace from the file tree', () => {
     const storage = container.resolve(StorageTokens.Facade)
     const dataTransfer = fakeTransfer()
 
-    dispatchDrag('dragStart', screen.getByText('guide.xml'), dataTransfer)
+    dispatchDrag('dragStart', screen.getByText('guide.md'), dataTransfer)
     dispatchDrag('dragOver', screen.getByText('notes'), dataTransfer)
     await act(async () => {
       dispatchDrag('drop', screen.getByText('notes'), dataTransfer)
     })
 
-    await waitFor(() => expect(storage.exists('/w/notes/guide.xml')).resolves.toBe(true))
-    expect(await storage.exists('/w/guide.xml')).toBe(false)
+    await waitFor(() => expect(storage.exists('/w/notes/guide.md')).resolves.toBe(true))
+    expect(await storage.exists('/w/guide.md')).toBe(false)
   })
 
   it('raises a notification when the domain refuses a move', async () => {
@@ -227,11 +227,11 @@ describe('managing the workspace from the file tree', () => {
     const container = await renderExplorer()
     const centre = container.resolve(NotificationTokens.Centre)
     const storage = container.resolve(StorageTokens.Facade)
-    await storage.remove({ path: '/w/guide.xml' }, 'file')
+    await storage.remove({ path: '/w/guide.md' }, 'file')
 
     // The row is still on screen until the tree refreshes, so deleting it
     // again is the ordinary "someone else got there first" case.
-    openMenu('guide.xml')
+    openMenu('guide.md')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
     await waitFor(() => expect(centre.current).toHaveLength(1))

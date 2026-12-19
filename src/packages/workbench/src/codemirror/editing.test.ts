@@ -1,5 +1,5 @@
 import { EditorState } from '@codemirror/state'
-import { EditorView } from '@codemirror/view'
+import { EditorView, runScopeHandlers } from '@codemirror/view'
 import { createApplicationContainer } from '@mdv/app-config'
 import { createInMemoryRuntime } from '@mdv/fakes'
 import { EditorTokens, type EditorFacade } from '@mdv/editor'
@@ -19,8 +19,8 @@ interface Editing {
   text(): string
   /** Current caret offset. */
   caret(): number
-  /** Replaces a range, the way an edit reaches the editor. */
-  replace(from: number, to: number, insert: string): void
+  /** Presses a key, through the real keymaps. */
+  press(key: string, modifiers?: { readonly ctrlKey?: boolean }): boolean
   /** Releases the view. */
   done(): void
 }
@@ -48,8 +48,8 @@ async function editing(source: string): Promise<Editing> {
     }),
   })
   return {
-    // Routed through `inputHandler` rather than dispatched: auto-closing and
-    // self-closing are input handlers, so an edit that skips them proves
+    // Routed through `inputHandler` rather than dispatched: auto-closing is an
+    // input handler, so an edit that skips them proves
     // nothing about what typing actually does.
     type: (character: string) => {
       const at = view.state.selection.main
@@ -72,9 +72,8 @@ async function editing(source: string): Promise<Editing> {
     },
     text: () => view.state.doc.toString(),
     caret: () => view.state.selection.main.head,
-    replace: (from: number, to: number, insert: string) => {
-      view.dispatch({ changes: { from, to, insert }, userEvent: 'input.type' })
-    },
+    press: (key: string, modifiers = {}) =>
+      runScopeHandlers(view, new KeyboardEvent('keydown', { key, ...modifiers }), 'editor'),
     done: () => {
       view.destroy()
       host.remove()
@@ -82,94 +81,66 @@ async function editing(source: string): Promise<Editing> {
   }
 }
 
-describe('renaming one end of a tag pair', () => {
-  it('renames the closing tag when the opening tag is edited', async () => {
-    const session = await editing('<section>text</section>')
+describe('pressing Enter in a list', () => {
+  it('starts the next item, the way the domain decides', async () => {
+    const session = await editing('- [x] done|')
 
-    // `section` -> `chapter`: replacing the name in the opening tag only.
-    session.replace(1, 8, 'chapter')
+    expect(session.press('Enter')).toBe(true)
 
-    expect(session.text()).toBe('<chapter>text</chapter>')
+    expect(session.text()).toBe('- [x] done\n- [ ] ')
+    expect(session.caret()).toBe(session.text().length)
     session.done()
   })
 
-  it('renames the opening tag when the closing tag is edited', async () => {
-    const session = await editing('<section>text</section>')
+  it('ends the list on an empty item', async () => {
+    const session = await editing('1. one\n2. |')
 
-    session.replace(15, 22, 'chapter')
+    session.press('Enter')
 
-    expect(session.text()).toBe('<chapter>text</chapter>')
+    expect(session.text()).toBe('1. one\n')
     session.done()
   })
 
-  it('follows a single character typed into a name', async () => {
-    const session = await editing('<section>text</section>')
+  it('is just a line break in prose', async () => {
+    const session = await editing('Plain|')
 
-    session.replace(8, 8, 's')
+    session.press('Enter')
 
-    expect(session.text()).toBe('<sections>text</sections>')
-    session.done()
-  })
-
-  it('leaves the pair alone while the name is empty mid-edit', async () => {
-    const session = await editing('<section>text</section>')
-
-    session.replace(1, 8, '')
-
-    // Mirroring an empty name would break both tags at once; the counterpart
-    // stays readable until the new name is actually a name.
-    expect(session.text()).toBe('<>text</section>')
-    session.done()
-  })
-
-  it('does not touch anything when text outside a tag changes', async () => {
-    const session = await editing('<section>text</section>')
-
-    session.replace(9, 13, 'other')
-
-    expect(session.text()).toBe('<section>other</section>')
-    session.done()
-  })
-
-  it('renames only the innermost pair', async () => {
-    const session = await editing('<outer><inner>x</inner></outer>')
-
-    session.replace(8, 13, 'child')
-
-    expect(session.text()).toBe('<outer><child>x</child></outer>')
+    expect(session.text()).toBe('Plain\n')
     session.done()
   })
 })
 
-describe('opening an element', () => {
-  it('closes the element and leaves the caret between the tags', async () => {
-    const session = await editing('<item|')
+describe('formatting keys', () => {
+  it('emboldens the selection, and unbolds it again', async () => {
+    const session = await editing('a |')
 
-    session.type('>')
-
-    expect(session.text()).toBe('<item></item>')
-    expect(session.caret()).toBe('<item>'.length)
-    session.done()
-  })
-
-  it('lets the next thing typed land inside the element', async () => {
-    const session = await editing('<item|')
-
-    session.type('>')
+    session.press('b', { ctrlKey: true })
     session.type('x')
 
-    expect(session.text()).toBe('<item>x</item>')
+    expect(session.text()).toBe('a **x**')
+    session.done()
+  })
+
+  it('opens a link with the caret where the destination goes', async () => {
+    const session = await editing('see |')
+
+    session.press('k', { ctrlKey: true })
+    session.type('y')
+
+    expect(session.text()).toBe('see []()'.replace('()', '(y)'))
     session.done()
   })
 })
 
-describe('closing an element with a slash', () => {
-  it('drops the closing tag that is no longer needed', async () => {
-    const session = await editing('<root><item|></item></root>')
+describe('typing a link', () => {
+  it('closes the bracket it opens', async () => {
+    const session = await editing('|')
 
-    session.type('/')
+    session.type('[')
 
-    expect(session.text()).toBe('<root><item/></root>')
+    expect(session.text()).toBe('[]')
+    expect(session.caret()).toBe(1)
     session.done()
   })
 })

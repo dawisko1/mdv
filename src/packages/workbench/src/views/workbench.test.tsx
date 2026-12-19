@@ -65,25 +65,25 @@ describe('Workbench', () => {
   it('lists the workspace files', async () => {
     await renderWorkbench()
 
-    expect(await screen.findByText('guide.xml')).toBeInTheDocument()
-    expect(screen.getByText('notes.xml')).toBeInTheDocument()
+    expect(await screen.findByText('guide.md')).toBeInTheDocument()
+    expect(screen.getByText('notes.md')).toBeInTheDocument()
   })
 
   it('opens a document in a tab and mounts the editor', async () => {
     await renderWorkbench()
 
-    await userEvent.click(await screen.findByText('guide.xml'))
+    await userEvent.click(await screen.findByText('guide.md'))
 
     expect(await screen.findByRole('tab')).toHaveTextContent('guide')
     expect(await screen.findByTestId('editor-guide')).toBeInTheDocument()
     expect(screen.getByTestId('editor-guide').textContent).toContain('Getting started')
   })
 
-  it('switches a tab to the document tree and back', async () => {
+  it('switches a tab to the outline and back', async () => {
     await renderWorkbench()
-    await userEvent.click(await screen.findByText('guide.xml'))
+    await userEvent.click(await screen.findByText('guide.md'))
 
-    await userEvent.click(await screen.findByLabelText('Show document tree'))
+    await userEvent.click(await screen.findByLabelText('Show outline'))
 
     const outline = await screen.findByRole('tree', { name: /Outline of guide/ })
     expect(
@@ -92,19 +92,19 @@ describe('Workbench', () => {
         .map((row) => row.textContent),
     ).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('guide'),
-        expect.stringContaining('section'),
-        expect.stringContaining('title'),
+        expect.stringContaining('Getting started'),
+        expect.stringContaining('Introduction'),
+        expect.stringContaining('Linking'),
       ]),
     )
 
-    await userEvent.click(screen.getByLabelText('Show editor'))
+    await userEvent.click(screen.getByLabelText('Show source'))
     expect(await screen.findByTestId('editor-guide')).toBeInTheDocument()
   })
 
   it('opens the command palette with its shortcut and runs a command', async () => {
     const { container } = await renderWorkbench()
-    await userEvent.click(await screen.findByText('guide.xml'))
+    await userEvent.click(await screen.findByText('guide.md'))
 
     await userEvent.keyboard('{Control>}p{/Control}')
 
@@ -119,10 +119,10 @@ describe('Workbench', () => {
 
   it('shows two panels side by side after a split', async () => {
     await renderWorkbench()
-    await userEvent.click(await screen.findByText('guide.xml'))
+    await userEvent.click(await screen.findByText('guide.md'))
 
     await userEvent.click(await screen.findByLabelText('Split right'))
-    await userEvent.click(screen.getByText('notes.xml'))
+    await userEvent.click(screen.getByText('notes.md'))
 
     await waitFor(() => expect(screen.getAllByRole('tablist')).toHaveLength(2))
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(
@@ -132,7 +132,7 @@ describe('Workbench', () => {
 
   it('reports diagnostics of the open document in the status bar', async () => {
     await renderWorkbench()
-    await userEvent.click(await screen.findByText('prose.xml'))
+    await userEvent.click(await screen.findByText('prose.md'))
 
     const status = await screen.findByRole('status')
     await waitFor(() => expect(status).toHaveTextContent(/language hints/))
@@ -141,7 +141,7 @@ describe('Workbench', () => {
 
   it('reopens the tabs of the previous session', async () => {
     const first = await renderWorkbench()
-    await userEvent.click(await screen.findByText('guide.xml'))
+    await userEvent.click(await screen.findByText('guide.md'))
     await first.container.resolve(WorkspaceTokens.Facade).shutdown()
     screen.getByRole('tab')
     document.body.innerHTML = ''
@@ -158,9 +158,9 @@ describe('Workbench', () => {
 
     try {
       await renderWorkbench()
-      await userEvent.click(await screen.findByText('guide.xml'))
+      await userEvent.click(await screen.findByText('guide.md'))
       await userEvent.click(await screen.findByLabelText('Split right'))
-      await userEvent.click(screen.getByText('notes.xml'))
+      await userEvent.click(screen.getByText('notes.md'))
       await userEvent.click(screen.getAllByRole('tab')[0] as HTMLElement)
     } finally {
       console.error = original
