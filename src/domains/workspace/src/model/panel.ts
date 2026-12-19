@@ -1,7 +1,7 @@
 /**
  * How a tab renders its document.
  */
-export type TabMode = 'editor' | 'outline' | 'preview'
+export type TabMode = 'editor' | 'split' | 'preview' | 'outline'
 
 /**
  * One tab inside a panel.

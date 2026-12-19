@@ -9,6 +9,7 @@
  */
 export * from './components/button/button'
 export * from './components/button/icon-button'
+export * from './components/segmented/segmented-control'
 export * from './components/surface/surface'
 export * from './components/surface/toolbar'
 export * from './components/tabs/tab-bar'

@@ -1,0 +1,16 @@
+.document {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Clear of the editor's scrollbar, above the text it floats over. */
+.modes {
+  position: absolute;
+  top: var(--xm-size-2);
+  right: var(--xm-size-5);
+  z-index: 5;
+}

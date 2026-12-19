@@ -39,6 +39,13 @@ export interface CodeMirrorOptions {
    */
   readonly onReveal?: (offset: number) => void
   /**
+   * Called with the offset of the first visible line as the reader scrolls.
+   *
+   * What a preview beside the editor follows, so both show the same part of
+   * the document.
+   */
+  readonly onScroll?: (offset: number) => void
+  /**
    * Moves the held window to a fraction of the document.
    *
    * What the document-wide movement keys mean once the editor no longer holds
@@ -134,7 +141,12 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
     // the document, and in a long one the caret was nowhere in sight — the
     // click looked as though it had done nothing.
     revealCaret(created, opening)
+    const reportScroll = (): void => {
+      latest.current.onScroll?.(created.lineBlockAtHeight(created.scrollDOM.scrollTop).from)
+    }
+    created.scrollDOM.addEventListener('scroll', reportScroll, { passive: true })
     return () => {
+      created.scrollDOM.removeEventListener('scroll', reportScroll)
       window.clearTimeout(settling.current)
       created.destroy()
       view.current = null

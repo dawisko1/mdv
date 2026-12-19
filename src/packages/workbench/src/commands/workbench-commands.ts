@@ -79,13 +79,34 @@ export function workbenchCommands(
       run: withActiveTab((documentId) => workspace.fixAll(documentId)),
     },
     {
+      id: 'editor.showRaw',
+      title: 'Show source only',
+      category: 'Editor',
+      keybinding: 'Ctrl-1',
+      run: withActiveTab((_documentId, tabId) => workspace.setTabMode(tabId, 'editor')),
+    },
+    {
+      id: 'editor.showSplit',
+      title: 'Show source and preview side by side',
+      category: 'Editor',
+      keybinding: 'Ctrl-2',
+      run: withActiveTab((_documentId, tabId) => workspace.setTabMode(tabId, 'split')),
+    },
+    {
+      id: 'editor.showPreview',
+      title: 'Show preview only',
+      category: 'Editor',
+      keybinding: 'Ctrl-3',
+      run: withActiveTab((_documentId, tabId) => workspace.setTabMode(tabId, 'preview')),
+    },
+    {
       id: 'editor.togglePreview',
-      title: 'Toggle preview',
+      title: 'Toggle preview and split',
       category: 'Editor',
       keybinding: 'Ctrl-E',
       run: withActiveTab((_documentId, tabId) => {
         const tab = workspace.activeTab()
-        workspace.setTabMode(tabId, tab?.mode === 'preview' ? 'editor' : 'preview')
+        workspace.setTabMode(tabId, tab?.mode === 'preview' ? 'split' : 'preview')
       }),
     },
     {

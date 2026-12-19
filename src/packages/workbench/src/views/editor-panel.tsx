@@ -6,10 +6,9 @@ import { useWorkspaceState } from '@mdv/workbench'
 import { DropIndicator } from '@mdv/workbench'
 import { useDocumentDrop } from '@mdv/workbench'
 import { useTabDrag } from '@mdv/workbench'
-import { EditorSurface } from './editor-surface'
 import { GraphView } from './graph-view'
 import { OutlineView } from './outline-view'
-import { PreviewView } from './preview-view'
+import { DocumentView } from './document-view'
 import { DocumentMetricsView, METRICS_VIEW } from './document-metrics'
 import { ProblemsView, PROBLEMS_VIEW } from './problems-view'
 import { SearchView } from './search-view'
@@ -62,15 +61,6 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
           // panel controls apply to it.
           active && !active.view ? (
             <>
-              <IconButton
-                label={active.mode === 'preview' ? 'Show source' : 'Show preview'}
-                active={active.mode === 'preview'}
-                onClick={() =>
-                  workspace.setTabMode(active.id, active.mode === 'preview' ? 'editor' : 'preview')
-                }
-              >
-                ◉
-              </IconButton>
               <IconButton
                 label={active.mode === 'outline' ? 'Show source' : 'Show outline'}
                 active={active.mode === 'outline'}
@@ -135,10 +125,7 @@ function renderTab(
   if (tab.view === METRICS_VIEW) {
     return <DocumentMetricsView />
   }
-  if (mode === 'preview') {
-    return <PreviewView tab={tab} />
-  }
-  return mode === 'editor' ? <EditorSurface tab={tab} /> : <OutlineView tab={tab} />
+  return mode === 'outline' ? <OutlineView tab={tab} /> : <DocumentView tab={tab} mode={mode} />
 }
 
 /** Reports whether a buffer holds unsaved edits, tolerating a missing one. */

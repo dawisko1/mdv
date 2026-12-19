@@ -102,6 +102,40 @@ describe('Workbench', () => {
     expect(await screen.findByTestId('editor-guide')).toBeInTheDocument()
   })
 
+  it('switches a document between source, split and preview from the selector', async () => {
+    await renderWorkbench()
+    await userEvent.click(await screen.findByText('guide.md'))
+    const modes = await screen.findByRole('radiogroup', { name: 'Show the document as' })
+    expect(within(modes).getByRole('radio', { name: 'Raw' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(modes).getByRole('radio', { name: 'Split' }))
+    expect(await screen.findByTestId('editor-guide')).toBeInTheDocument()
+    expect(screen.getByTestId('preview-guide')).toBeInTheDocument()
+
+    await userEvent.click(within(modes).getByRole('radio', { name: 'View' }))
+    await waitFor(() => expect(screen.queryByTestId('editor-guide')).not.toBeInTheDocument())
+    expect(
+      within(screen.getByTestId('preview-guide')).getByRole('heading', { name: 'Getting started' }),
+    ).toBeInTheDocument()
+  })
+
+  it('switches modes with Ctrl+1, Ctrl+2 and Ctrl+3', async () => {
+    await renderWorkbench()
+    await userEvent.click(await screen.findByText('guide.md'))
+    await screen.findByTestId('editor-guide')
+
+    await userEvent.keyboard('{Control>}3{/Control}')
+    await waitFor(() => expect(screen.queryByTestId('editor-guide')).not.toBeInTheDocument())
+    await userEvent.keyboard('{Control>}2{/Control}')
+    expect(await screen.findByTestId('editor-guide')).toBeInTheDocument()
+    expect(screen.getByTestId('preview-guide')).toBeInTheDocument()
+    await userEvent.keyboard('{Control>}1{/Control}')
+    await waitFor(() => expect(screen.queryByTestId('preview-guide')).not.toBeInTheDocument())
+  })
+
   it('opens the command palette with its shortcut and runs a command', async () => {
     const { container } = await renderWorkbench()
     await userEvent.click(await screen.findByText('guide.md'))

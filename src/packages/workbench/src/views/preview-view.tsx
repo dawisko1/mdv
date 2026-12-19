@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type MouseEvent, type ReactElement } from 'react'
 import DOMPurify from 'dompurify'
 import hljs from 'highlight.js/lib/common'
-import { EditorTokens, type TextEdit } from '@mdv/editor/abstractions'
+import { EditorTokens, type MarkdownHeading, type TextEdit } from '@mdv/editor/abstractions'
 import { LinkTokens } from '@mdv/link-viewer/abstractions'
 import { WorkspaceTokens, type TabState } from '@mdv/workspace/abstractions'
 import { useOptionalService, useService } from '../container/container-context'
@@ -14,6 +14,13 @@ import styles from './preview-view.module.css'
 export interface PreviewViewProps {
   /** Tab whose document is being read. */
   readonly tab: TabState
+  /**
+   * Source offset of the first line the editor beside it shows.
+   *
+   * Given in a split, where the preview keeps the same part of the document in
+   * view; absent when the preview is read on its own.
+   */
+  readonly follow?: number
 }
 
 /**
@@ -27,13 +34,14 @@ export interface PreviewViewProps {
  * @param props - Preview props.
  * @returns The rendered document.
  */
-export function PreviewView({ tab }: PreviewViewProps): ReactElement {
+export function PreviewView({ tab, follow }: PreviewViewProps): ReactElement {
   const editor = useService(EditorTokens.Facade)
   const workspace = useService(WorkspaceTokens.Facade)
   const links = useOptionalService(LinkTokens.Facade)
   const state = useWorkspaceState()
   const content = state.buffers[tab.documentId]?.content ?? ''
   const host = useRef<HTMLElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
 
   const html = useMemo(
     () => DOMPurify.sanitize(editor.render(content, tab.documentId)),
@@ -45,6 +53,16 @@ export function PreviewView({ tab }: PreviewViewProps): ReactElement {
       hljs.highlightElement(block)
     })
   }, [html])
+
+  useEffect(() => {
+    if (follow === undefined || !scroller.current || !host.current) {
+      return
+    }
+    const top = followedTop(editor.parse(content).headings, follow, content.length, host.current)
+    if (top !== null) {
+      scroller.current.scrollTop = top
+    }
+  }, [editor, content, follow, html])
 
   /** Where a document lives: as indexed, or where it would be created. */
   const pathOf = (id: string): string =>
@@ -88,7 +106,7 @@ export function PreviewView({ tab }: PreviewViewProps): ReactElement {
   }
 
   return (
-    <div className={styles.scroller} data-testid={`preview-${tab.documentId}`}>
+    <div ref={scroller} className={styles.scroller} data-testid={`preview-${tab.documentId}`}>
       <article
         ref={host}
         className={styles.preview}
@@ -98,4 +116,54 @@ export function PreviewView({ tab }: PreviewViewProps): ReactElement {
       />
     </div>
   )
+}
+
+/**
+ * Where the preview should be scrolled to show what the editor shows.
+ *
+ * Anchored on headings, the one thing both sides share an exact position for:
+ * the section the editor's top line falls in is put at the top of the preview,
+ * moved on by how far into that section the editor is. Before the first
+ * heading the preview stays at the top.
+ *
+ * @param headings - Headings of the document, in order.
+ * @param offset - Source offset of the editor's first visible line.
+ * @param length - Length of the source.
+ * @param article - Rendered document.
+ * @returns The scroll position, or `null` when no heading can be found.
+ */
+function followedTop(
+  headings: readonly MarkdownHeading[],
+  offset: number,
+  length: number,
+  article: HTMLElement,
+): number | null {
+  let index = -1
+  headings.forEach((heading, at) => {
+    if (heading.range.start <= offset) {
+      index = at
+    }
+  })
+  const current = headings[index]
+  if (!current) {
+    return 0
+  }
+  const at = positionOf(article, current.slug)
+  if (at === null) {
+    return null
+  }
+  const next = headings[index + 1]
+  const nextAt = next ? positionOf(article, next.slug) : article.scrollHeight
+  const nextStart = next ? next.range.start : length
+  if (nextAt === null) {
+    return at
+  }
+  const through = (offset - current.range.start) / Math.max(1, nextStart - current.range.start)
+  return at + (nextAt - at) * Math.min(1, through)
+}
+
+/** Distance from the top of the rendered document to the heading with a slug. */
+function positionOf(article: HTMLElement, slug: string): number | null {
+  const heading = article.querySelector<HTMLElement>(`#${CSS.escape(slug)}`)
+  return heading ? heading.offsetTop - article.offsetTop : null
 }

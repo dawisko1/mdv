@@ -15,6 +15,8 @@ import styles from './editor-surface.module.css'
 export interface EditorSurfaceProps {
   /** Tab the editor belongs to. */
   readonly tab: TabState
+  /** Called with the offset of the first visible line as the reader scrolls. */
+  readonly onScroll?: (offset: number) => void
 }
 
 /**
@@ -23,7 +25,7 @@ export interface EditorSurfaceProps {
  * @param props - Editor props.
  * @returns The rendered editor.
  */
-export function EditorSurface({ tab }: EditorSurfaceProps): ReactElement {
+export function EditorSurface({ tab, onScroll }: EditorSurfaceProps): ReactElement {
   const workspace = useService(WorkspaceTokens.Facade)
   const editor = useService(EditorTokens.Facade)
   const state = useWorkspaceState()
@@ -67,6 +69,7 @@ export function EditorSurface({ tab }: EditorSurfaceProps): ReactElement {
     onReveal,
     onJump,
     onFind,
+    ...(onScroll ? { onScroll } : {}),
     partial: held !== undefined,
     // Only once it is known: until the count reaches this window the gutter
     // says it does not know, rather than counting from the window (ADR 036).

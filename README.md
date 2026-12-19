@@ -56,7 +56,8 @@ The workbench is then on <http://localhost:8080> and the API on
 | Fix-all button                     | `domains/editor` `QuickFixService` — never guesses at a reference      |
 | Folding                            | `domains/editor` `FoldingService` → `codemirror/folding.ts`            |
 | Lists continue on Enter            | `domains/editor` `ListContinuationService` → `list-continuation.ts`    |
-| Rendered preview (Ctrl+E)          | `domains/editor` `MarkdownRenderer` → `views/preview-view.tsx`         |
+| Raw / Split / View per tab         | selector in each document, Ctrl+1/2/3, Ctrl+E — `views/document-view`  |
+| Rendered preview, follows scroll   | `domains/editor` `MarkdownRenderer` → `views/preview-view.tsx`         |
 | Tick task boxes in the preview     | `domains/editor` `TaskListService`                                     |
 | Bold / italic / link (Ctrl+B/I/K)  | `codemirror/markdown-commands.ts`                                      |
 | Heading outline                    | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |

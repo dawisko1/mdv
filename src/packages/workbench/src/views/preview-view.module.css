@@ -8,7 +8,8 @@
 .preview {
   max-width: 860px;
   margin: 0 auto;
-  padding: var(--xm-size-5) var(--xm-size-6);
+  /* Clear of the mode selector floating in the corner. */
+  padding: 44px var(--xm-size-6) var(--xm-size-5);
   color: var(--xm-text);
   font-family: var(--xm-font-ui);
   font-size: var(--xm-preview-font-size, 16px);
