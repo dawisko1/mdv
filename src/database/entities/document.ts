@@ -1,5 +1,5 @@
 /**
- * Row of the `documents` table: one XML document owned by one account.
+ * Row of the `documents` table: one Markdown document owned by one account.
  */
 export interface DocumentRow {
   /** Primary key. */
@@ -12,7 +12,7 @@ export interface DocumentRow {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
   /** Moment the row was written, milliseconds since the epoch. */
   readonly created_at: number

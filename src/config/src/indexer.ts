@@ -16,5 +16,5 @@ export interface IndexerConfig {
  * Indexing settings, read from the environment on access (ADR 018).
  */
 export const indexerConfig: IndexerConfig = defineConfig<IndexerConfig>({
-  extensions: () => envList('INDEX_EXTENSIONS', ['.xml']),
+  extensions: () => envList('INDEX_EXTENSIONS', ['.md', '.markdown']),
 })

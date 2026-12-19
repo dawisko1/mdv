@@ -9,7 +9,7 @@ import { useService } from '../container/container-context'
  * Re-runs the linter when the workspace changes underneath a document.
  *
  * A broken reference is a statement about the *workspace*, not about the text
- * in front of you: `<reference to="api"/>` is wrong until `api.xml` exists, and
+ * in front of you: `[[api]]` is wrong until `api.md` exists, and
  * right the moment it does. CodeMirror only re-lints when its own document
  * changes, so every other open tab kept its squiggle until it was typed in.
  *

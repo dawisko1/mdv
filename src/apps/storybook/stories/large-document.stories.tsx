@@ -4,7 +4,7 @@ import { sampleWorkspace } from '@mdv/fakes'
 import { Workbench } from '@mdv/workbench'
 import { StoryHost } from './support/story-host'
 
-const HUGE_PATH = '/w/huge.xml'
+const HUGE_PATH = '/w/huge.md'
 
 /**
  * Builds a document past the threshold at which the editor stops holding it.

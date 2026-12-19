@@ -29,7 +29,7 @@ export interface IndexerProviderOptions {
   readonly extensions?: readonly string[]
 }
 
-const DEFAULT_EXTENSIONS = ['.xml']
+const DEFAULT_EXTENSIONS = ['.md', '.markdown']
 
 /**
  * Registers the indexing domain in the container.

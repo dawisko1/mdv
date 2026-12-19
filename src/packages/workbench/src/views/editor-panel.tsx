@@ -9,6 +9,7 @@ import { useTabDrag } from '@mdv/workbench'
 import { EditorSurface } from './editor-surface'
 import { GraphView } from './graph-view'
 import { OutlineView } from './outline-view'
+import { PreviewView } from './preview-view'
 import { DocumentMetricsView, METRICS_VIEW } from './document-metrics'
 import { ProblemsView, PROBLEMS_VIEW } from './problems-view'
 import { SearchView } from './search-view'
@@ -62,10 +63,19 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
           active && !active.view ? (
             <>
               <IconButton
-                label={active.mode === 'editor' ? 'Show document tree' : 'Show editor'}
+                label={active.mode === 'preview' ? 'Show source' : 'Show preview'}
+                active={active.mode === 'preview'}
+                onClick={() =>
+                  workspace.setTabMode(active.id, active.mode === 'preview' ? 'editor' : 'preview')
+                }
+              >
+                ◉
+              </IconButton>
+              <IconButton
+                label={active.mode === 'outline' ? 'Show source' : 'Show outline'}
                 active={active.mode === 'outline'}
                 onClick={() =>
-                  workspace.setTabMode(active.id, active.mode === 'editor' ? 'outline' : 'editor')
+                  workspace.setTabMode(active.id, active.mode === 'outline' ? 'editor' : 'outline')
                 }
               >
                 ☰
@@ -109,7 +119,10 @@ export function EditorPanel({ panel }: EditorPanelProps): ReactElement {
 }
 
 /** Chooses what the active tab shows. */
-function renderTab(mode: 'editor' | 'outline', tab: PanelLeaf['tabs'][number]): ReactElement {
+function renderTab(
+  mode: PanelLeaf['tabs'][number]['mode'],
+  tab: PanelLeaf['tabs'][number],
+): ReactElement {
   if (tab.view === 'graph') {
     return <GraphView />
   }
@@ -121,6 +134,9 @@ function renderTab(mode: 'editor' | 'outline', tab: PanelLeaf['tabs'][number]): 
   }
   if (tab.view === METRICS_VIEW) {
     return <DocumentMetricsView />
+  }
+  if (mode === 'preview') {
+    return <PreviewView tab={tab} />
   }
   return mode === 'editor' ? <EditorSurface tab={tab} /> : <OutlineView tab={tab} />
 }

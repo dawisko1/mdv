@@ -41,7 +41,7 @@ export function askedToRelint(update: ViewUpdate): boolean {
  * @param partial - True when the editor holds a window of a larger document.
  * @returns A CodeMirror lint source.
  */
-export function xmlLintSource(
+export function markdownLintSource(
   editor: EditorFacade,
   documentId: string,
   languageCheck: boolean,

@@ -60,7 +60,7 @@ export class MemoryDocumentGateway implements DocumentGateway {
     return {
       id: documentIdFromPath(relative),
       path,
-      title: (path.split('/').pop() ?? path).replace(/\.xml$/i, ''),
+      title: (path.split('/').pop() ?? path).replace(/\.(?:md|markdown)$/i, ''),
       content: await this.files.read(path),
     }
   }

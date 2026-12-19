@@ -179,7 +179,7 @@ export function FileExplorer(): ReactElement {
         {items.length === 0 ? (
           <EmptyState
             title="Empty workspace"
-            hint="Add an XML file to this folder to get started."
+            hint="Add a Markdown file to this folder to get started."
           />
         ) : (
           <TreeView
@@ -258,10 +258,10 @@ function promptTitle(prompt: Prompt | null): string {
   return 'Rename'
 }
 
-/** Contents a new document starts with, so it opens as valid XML. */
+/** Contents a new document starts with: a title, taken from its name. */
 function newDocument(name: string): string {
-  const root = name.replace(/\.xml$/i, '').replace(/[^A-Za-z0-9_-]/g, '-') || 'document'
-  return `<${root}>\n</${root}>\n`
+  const title = name.replace(/\.(?:md|markdown)$/i, '').trim() || 'Untitled'
+  return `# ${title}\n`
 }
 
 /** Last segment of a path. */

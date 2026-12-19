@@ -26,7 +26,7 @@ export interface DocumentResponse {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 
@@ -38,7 +38,7 @@ export interface DocumentBody {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 
@@ -65,9 +65,9 @@ interface AuthenticatedRequest {
 /** One document, used as the worked example throughout the generated spec. */
 const EXAMPLE: DocumentResponse = {
   id: 'guide',
-  path: 'guide.xml',
+  path: 'guide.md',
   title: 'Guide',
-  content: '<guide>\n  <reference to="api" />\n</guide>\n',
+  content: '# Guide\n\nSee [[api]].\n',
 }
 
 /**

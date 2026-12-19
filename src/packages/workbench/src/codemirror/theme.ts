@@ -40,7 +40,7 @@ const chrome = EditorView.theme({
     borderLeft: '2px solid var(--xm-role-reading)',
   },
   '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--xm-role-reading)' },
-  '.cm-matching-tag': {
+  '.cm-matching-pair': {
     backgroundColor: 'var(--xm-bg-active)',
     borderBottom: '1px solid var(--xm-accent)',
   },
@@ -67,15 +67,25 @@ const chrome = EditorView.theme({
 })
 
 /**
- * Token colors of the XML grammar.
+ * Token colors of the Markdown grammar, code blocks included.
  */
 const syntax = HighlightStyle.define([
-  { tag: tags.tagName, color: 'var(--xm-accent)' },
-  { tag: tags.angleBracket, color: 'var(--xm-text-muted)' },
-  { tag: tags.attributeName, color: 'var(--xm-success)' },
-  { tag: tags.attributeValue, color: 'var(--xm-warning)' },
+  { tag: tags.heading1, color: 'var(--xm-accent)', fontWeight: '700', fontSize: '1.25em' },
+  { tag: tags.heading2, color: 'var(--xm-accent)', fontWeight: '700', fontSize: '1.15em' },
+  { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], color: 'var(--xm-accent)', fontWeight: '700' },
+  { tag: tags.strong, fontWeight: '700' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: [tags.link, tags.url], color: 'var(--xm-success)' },
+  { tag: tags.monospace, color: 'var(--xm-warning)' },
+  { tag: tags.quote, color: 'var(--xm-text-muted)', fontStyle: 'italic' },
+  { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--xm-text-muted)' },
+  { tag: tags.list, color: 'var(--xm-accent)' },
   { tag: tags.comment, color: 'var(--xm-text-muted)', fontStyle: 'italic' },
-  { tag: tags.processingInstruction, color: 'var(--xm-text-muted)' },
+  { tag: [tags.keyword, tags.tagName], color: 'var(--xm-accent)' },
+  { tag: [tags.string, tags.attributeValue], color: 'var(--xm-warning)' },
+  { tag: [tags.number, tags.bool, tags.atom], color: 'var(--xm-success)' },
+  { tag: [tags.propertyName, tags.attributeName], color: 'var(--xm-success)' },
   { tag: tags.content, color: 'var(--xm-text)' },
 ])
 

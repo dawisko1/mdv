@@ -16,8 +16,8 @@ import { createApplicationContainer, indexWorkspaceGraph } from './container'
 jest.setTimeout(30_000)
 
 const WORKSPACE = {
-  '/w/guide.xml': '<guide><chapter title="Intro"><para>Read on.</para></chapter></guide>',
-  '/w/orders.xml': '<orders><order ref="a"><line sku="x" /></order></orders>',
+  '/w/guide.md': '# Guide\n\n## Intro\n\nRead on. #reading\n\n```python\nprint(1)\n```\n',
+  '/w/orders.md': '# Orders\n\nOrder a, filed under #shop.\n\n```sql\nselect 1\n```\n',
 }
 
 async function application(): Promise<{
@@ -36,56 +36,43 @@ describe('completion over the whole workspace', () => {
 
     const schema = container.resolve(EditorTokens.Schema).schemaFor('guide')
 
-    expect(schema.elements).toEqual(expect.arrayContaining(['guide', 'orders', 'line']))
+    expect(schema.tags).toEqual(expect.arrayContaining(['reading', 'shop']))
+    expect(schema.languages).toEqual(expect.arrayContaining(['python', 'sql']))
   })
 
-  it('knows which elements live inside which', async () => {
-    const { container } = await application()
-
-    const schema = container.resolve(EditorTokens.Schema).schemaFor('guide')
-
-    expect(schema.childrenOf('order')).toEqual(['line'])
-    expect(schema.attributesOf('chapter')).toEqual(['title'])
-    expect(schema.valuesOf('line', 'sku')).toEqual(['x'])
-  })
-
-  it('proposes an element from another document while editing this one', async () => {
+  it('proposes a tag from another document while editing this one', async () => {
     const { container } = await application()
     const editor = container.resolve(EditorTokens.Facade)
 
-    const proposals = editor.complete({
-      documentId: 'guide',
-      source: '<guide><',
-      offset: 8,
-    })
+    const proposals = editor.complete({ documentId: 'guide', source: 'See #sh', offset: 7 })
 
-    expect(proposals.map((item) => item.label)).toEqual(expect.arrayContaining(['order']))
+    expect(proposals.map((item) => item.label)).toEqual(['shop'])
   })
 
   it('learns a document that is edited and saved, without a rescan', async () => {
     const { container } = await application()
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await workspace.boot('/w')
-    const tab = await workspace.openPath('/w/guide.xml')
+    const tab = await workspace.openPath('/w/guide.md')
 
-    workspace.edit(tab!.documentId, '<guide><appendix /></guide>')
+    workspace.edit(tab!.documentId, '# Guide\n\nNow about #appendix.\n')
     await workspace.save(tab!.documentId)
 
     const schema = container.resolve(EditorTokens.Schema).schemaFor('guide')
-    expect(schema.elements).toContain('appendix')
+    expect(schema.tags).toContain('appendix')
   })
 
   it('forgets what a saved document no longer contains', async () => {
     const { container } = await application()
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await workspace.boot('/w')
-    const tab = await workspace.openPath('/w/orders.xml')
+    const tab = await workspace.openPath('/w/orders.md')
 
-    workspace.edit(tab!.documentId, '<orders />')
+    workspace.edit(tab!.documentId, '# Orders\n')
     await workspace.save(tab!.documentId)
 
     const schema = container.resolve(EditorTokens.Schema).schemaFor('orders')
-    expect(schema.childrenOf('order')).toEqual([])
+    expect(schema.tags).not.toContain('shop')
   })
 
   it('collects a profile once PROFILER_ENABLE is on', async () => {
@@ -97,7 +84,7 @@ describe('completion over the whole workspace', () => {
 
       await container.resolve(StorageTokens.Facade).create({
         parentPath: '/w',
-        name: 'fresh.xml',
+        name: 'fresh.md',
         kind: 'file',
       })
       await container.resolve(ObservabilityTokens.Logger).flushProfile()
@@ -122,7 +109,7 @@ describe('completion over the whole workspace', () => {
 
       await container.resolve(StorageTokens.Facade).create({
         parentPath: '/w',
-        name: 'fresh.xml',
+        name: 'fresh.md',
         kind: 'file',
       })
       await container.resolve(ObservabilityTokens.Logger).flushProfile()
@@ -146,7 +133,7 @@ describe('completion over the whole workspace', () => {
       const container = await createApplicationContainer(runtime)
       await container.resolve(StorageTokens.Facade).create({
         parentPath: '/w',
-        name: 'fresh.xml',
+        name: 'fresh.md',
         kind: 'file',
       })
 
@@ -170,7 +157,7 @@ describe('completion over the whole workspace', () => {
 
     await container.resolve(StorageTokens.Facade).create({
       parentPath: '/w',
-      name: 'fresh.xml',
+      name: 'fresh.md',
       kind: 'file',
     })
     await container.resolve(ObservabilityTokens.Logger).flushProfile()
@@ -197,8 +184,8 @@ describe('moving a document other documents point at', () => {
   it('repoints the references, so no link breaks', async () => {
     const runtime = createInMemoryRuntime({
       documents: {
-        '/w/guide.xml': '<guide><chapter id="intro" /></guide>',
-        '/w/index.xml': '<index><reference to="guide#intro" /></index>',
+        '/w/guide.md': '# Guide\n\n## Intro\n',
+        '/w/index.md': '# Index\n\nSee [[guide#intro]].\n',
       },
       workspaceRoot: '/w',
     })
@@ -207,11 +194,11 @@ describe('moving a document other documents point at', () => {
 
     await container
       .resolve(StorageTokens.Facade)
-      .rename({ path: '/w/guide.xml', name: 'manual.xml' }, 'file')
+      .rename({ path: '/w/guide.md', name: 'manual.md' }, 'file')
 
     await until(async () => {
-      const text = await container.resolve(StorageTokens.Driver).read('/w/index.xml')
-      return text.includes('to="manual#intro"') ? text : null
+      const text = await container.resolve(StorageTokens.Driver).read('/w/index.md')
+      return text.includes('[[manual#intro]]') ? text : null
     })
     // The graph is the proof that matters: a reference that still resolves.
     await until(async () =>
@@ -234,9 +221,9 @@ describe('opening a second workspace', () => {
   async function twoWorkspaces(): Promise<Awaited<ReturnType<typeof createApplicationContainer>>> {
     const runtime = createInMemoryRuntime({
       documents: {
-        '/w/guide.xml': '<guide><chapter /></guide>',
-        '/w/orders.xml': '<orders />',
-        '/other/manual.xml': '<manual><appendix /></manual>',
+        '/w/guide.md': '# Guide #guide\n',
+        '/w/orders.md': '# Orders\n',
+        '/other/manual.md': '# Manual\n\nSee the #appendix.\n',
       },
       workspaceRoot: '/w',
     })
@@ -273,7 +260,7 @@ describe('opening a second workspace', () => {
     await openAndSettle(container, '/other')
 
     const indexed = container.resolve(LinkTokens.Facade).documentsIndexed()
-    expect(indexed.map((document) => document.path)).toEqual(['/other/manual.xml'])
+    expect(indexed.map((document) => document.path)).toEqual(['/other/manual.md'])
   })
 
   it('indexes the newly opened workspace', async () => {
@@ -291,9 +278,9 @@ describe('opening a second workspace', () => {
 
     await openAndSettle(container, '/other')
 
-    const elements = container.resolve(EditorTokens.Schema).schemaFor('manual').elements
-    expect(elements).toContain('appendix')
-    expect(elements).not.toContain('guide')
+    const tags = container.resolve(EditorTokens.Schema).schemaFor('manual').tags
+    expect(tags).toContain('appendix')
+    expect(tags).not.toContain('guide')
   })
 
   it('resolves a document of the new workspace by identifier', async () => {
@@ -304,7 +291,7 @@ describe('opening a second workspace', () => {
     // An identifier is relative to the root, so resolving one to a path only
     // works if the repository is looking at the folder that is actually open.
     const found = await container.resolve(EditorTokens.Documents).findById('manual')
-    expect(found?.path).toBe('/other/manual.xml')
+    expect(found?.path).toBe('/other/manual.md')
   })
 })
 
@@ -403,22 +390,22 @@ describe('working on a document too large to hold', () => {
    * the file has been replaced by the window, because every line of filler is
    * identical to every other — a test that cannot fail.
    */
-  const HUGE = `<root>\n${'<line n="0">text</line>\n'.repeat(
-    Math.ceil((LARGE_DOCUMENT_BYTES + 400_000) / 24),
-  )}<tail marker="the-very-end" />\n</root>\n`
+  const HUGE = `# Root\n\n${'```text\n'}${'Some text on a line.\n\n'.repeat(
+    Math.ceil((LARGE_DOCUMENT_BYTES + 400_000) / 22),
+  )}${'```'}\n\nThe very end.\n`
 
   async function opened(): Promise<{
     container: Awaited<ReturnType<typeof createApplicationContainer>>
     documentId: string
   }> {
     const runtime = createInMemoryRuntime({
-      documents: { '/w/huge.xml': HUGE, '/w/small.xml': '<small />' },
+      documents: { '/w/huge.md': HUGE, '/w/small.md': '# Small\n' },
       workspaceRoot: '/w',
     })
     const container = await createApplicationContainer(runtime)
     const workspace = container.resolve(WorkspaceTokens.Facade)
     await workspace.boot('/w')
-    const tab = await workspace.openPath('/w/huge.xml')
+    const tab = await workspace.openPath('/w/huge.md')
     return { container, documentId: tab!.documentId }
   }
 
@@ -436,7 +423,7 @@ describe('working on a document too large to hold', () => {
     const { container } = await opened()
     const workspace = container.resolve(WorkspaceTokens.Facade)
 
-    const tab = await workspace.openPath('/w/small.xml')
+    const tab = await workspace.openPath('/w/small.md')
 
     expect(workspace.state.buffers[tab!.documentId]?.window).toBeUndefined()
   })
@@ -470,17 +457,17 @@ describe('working on a document too large to hold', () => {
     const storage = container.resolve(StorageTokens.Facade)
     const before = workspace.state.buffers[documentId]!
 
-    workspace.edit(documentId, before.content.replace('n="0"', 'n="EDITED"'))
+    workspace.edit(documentId, before.content.replace('Some text', 'Some EDITED'))
     await workspace.save(documentId)
 
     // Writing the buffer would put the window over the whole file; everything
     // outside it has to still be there afterwards.
-    const stored = await storage.read('/w/huge.xml')
-    expect(stored).toContain('n="EDITED"')
-    expect(stored).toContain('marker="the-very-end"')
+    const stored = await storage.read('/w/huge.md')
+    expect(stored).toContain('Some EDITED')
+    expect(stored).toContain('The very end.')
     // Longer by exactly what the edit added: nothing outside the window moved,
     // and nothing outside it was rewritten.
-    expect(stored).toHaveLength(HUGE.length + 'EDITED'.length - '0'.length)
+    expect(stored).toHaveLength(HUGE.length + 'EDITED'.length - 'text'.length)
   })
 
   it('reaches the end of the document without scrolling to it', async () => {
@@ -493,8 +480,8 @@ describe('working on a document too large to hold', () => {
     // of pages away; addressing the position is the only way there (ADR 034).
     const buffer = workspace.state.buffers[documentId]!
     expect(buffer.window!.end).toBe(buffer.window!.totalBytes)
-    expect(buffer.content).toContain('marker="the-very-end"')
-    expect(buffer.content.trimEnd().endsWith('</root>')).toBe(true)
+    expect(buffer.content).toContain('The very end.')
+    expect(buffer.content.trimEnd().endsWith('The very end.')).toBe(true)
   })
 
   it('numbers the first window from line one', async () => {
@@ -521,7 +508,7 @@ describe('working on a document too large to hold', () => {
     // is not a wait the reader agreed to, so the text arrives first and the
     // number follows (ADR 036).
     const editor = container.resolve(EditorTokens.Facade)
-    const counted = await until(() => editor.lineAt('/w/huge.xml', window.start, window.totalBytes))
+    const counted = await until(() => editor.lineAt('/w/huge.md', window.start, window.totalBytes))
 
     // The definition of the answer, computed the slow obvious way over the text
     // the test itself wrote.
@@ -539,7 +526,7 @@ describe('working on a document too large to hold', () => {
     // Counting eight megabytes of line breaks is not instant, and a window that
     // stops answering without saying why reads as a hang (ADR 036).
     await until(async () => (titles.length > 0 ? titles : null))
-    expect(titles).toContain('Counting the lines of huge.xml')
+    expect(titles).toContain('Counting the lines of huge.md')
   })
 
   /*
@@ -564,7 +551,7 @@ describe('working on a document too large to hold', () => {
   it('lands the caret on a byte the window has to move for', async () => {
     const { container, documentId } = await opened()
     const workspace = container.resolve(WorkspaceTokens.Facade)
-    const target = HUGE.indexOf('marker="the-very-end"')
+    const target = HUGE.indexOf('The very end.')
 
     await workspace.revealByte(documentId, target)
 
@@ -572,7 +559,7 @@ describe('working on a document too large to hold', () => {
     expect(buffer.window!.start).toBeLessThanOrEqual(target)
     expect(buffer.window!.end).toBeGreaterThanOrEqual(target)
     // On the finding, not at the start of whatever was loaded.
-    expect(buffer.content.slice(buffer.caret, buffer.caret + 6)).toBe('marker')
+    expect(buffer.content.slice(buffer.caret, buffer.caret + 8)).toBe('The very')
   })
 
   it('comes back to the start again', async () => {
@@ -591,16 +578,16 @@ describe('working on a document too large to hold', () => {
     const editor = container.resolve(EditorTokens.Facade)
     const held = workspace.state.buffers[documentId]!.content
 
-    // The reported defect: a valid document whose last line is `</root>` was
-    // shown "missing closing tag </root>", because the head of it was being
-    // checked as though it were all of it.
+    // A valid document whose code block closes far past the window would be
+    // shown "never closed" if the head of it were checked as though it were
+    // all of it.
     const asWhole = editor.diagnose(documentId, held).map((finding) => finding.code)
     const asFragment = editor
       .diagnose(documentId, held, { partial: true })
       .map((finding) => finding.code)
 
-    expect(asWhole).toContain('missing-close')
-    expect(asFragment).not.toContain('missing-close')
+    expect(asWhole).toContain('unclosed-fence')
+    expect(asFragment).not.toContain('unclosed-fence')
   })
 
   it('does not move the window out from under an unsaved edit', async () => {

@@ -227,7 +227,7 @@ export class HttpStorageDriver implements StorageDriver {
   /** Maps an absolute path onto a document identifier. */
   private identifierOf(path: string): string {
     return this.relativeOf(path)
-      .replace(/\.xml$/i, '')
+      .replace(/\.(?:md|markdown)$/i, '')
       .replace(/\//g, SEPARATOR_ESCAPE)
   }
 }

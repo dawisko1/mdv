@@ -14,7 +14,7 @@ export interface OutlineViewProps {
 }
 
 /**
- * Structural view of a document: the tree of its elements.
+ * Structural view of a document: the tree of its headings.
  *
  * Activating a node moves the caret there and switches the tab back to the
  * editor, which makes the outline a navigation aid rather than a second mode.
@@ -33,7 +33,7 @@ export function OutlineView({ tab }: OutlineViewProps): ReactElement {
   const offsets = useMemo(() => collectOffsets(outline), [outline])
 
   if (items.length === 0) {
-    return <EmptyState title="Nothing to outline" hint="The document holds no elements yet." />
+    return <EmptyState title="Nothing to outline" hint="The document holds no headings yet." />
   }
 
   return (

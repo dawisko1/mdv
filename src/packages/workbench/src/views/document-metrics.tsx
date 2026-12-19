@@ -32,9 +32,9 @@ function readingsOf(metrics: DocumentMetrics): readonly Reading[] {
     { label: 'Words', value: metrics.words },
     { label: 'Characters', value: metrics.characters },
     { label: 'Characters of text', value: metrics.textCharacters },
-    { label: 'Elements', value: metrics.tags },
-    { label: 'Distinct elements', value: metrics.elementNames },
-    { label: 'Attributes', value: metrics.attributes },
+    { label: 'Headings', value: metrics.headings },
+    { label: 'Links', value: metrics.links },
+    { label: 'Code blocks', value: metrics.codeBlocks },
     { label: 'LLM tokens', value: metrics.estimatedTokens, approximate: true },
   ]
 }

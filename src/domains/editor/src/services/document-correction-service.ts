@@ -34,13 +34,13 @@ export type Correcting = (documentId: DocumentId, source: string) => FixOutcome
  * - **It goes backwards.** Every correction changes the length of the file, so
  *   an offset ahead of one is worthless afterwards. Working from the end means
  *   every offset still to be used was measured before anything moved.
- * - **It cuts where the XML allows.** A correction is found by parsing, and a
- *   piece cut mid-tag parses as something the document does not say. A line
- *   boundary is not enough — a tag may span lines — so the cut lands after a
- *   complete construct or on whitespace in character data (ADR 040).
+ * - **It cuts where the Markdown allows.** A correction is found by parsing, and a
+ *   piece cut mid-paragraph parses as something the document does not say. A
+ *   line boundary is not enough — a paragraph or a code block spans lines — so
+ *   the cut lands on a blank line outside code (ADR 040).
  *
  * Each piece is corrected as a *fragment*, so nothing is reported as an
- * unclosed element merely for being closed outside the piece.
+ * unclosed code block merely for being closed outside the piece.
  */
 export class DocumentCorrectionService {
   /**

@@ -2,7 +2,7 @@
  * Component kit.
  *
  * Unstyled behavior comes from Radix primitives, every pixel comes from a CSS
- * module in this package. Components here know nothing about XML: they take
+ * module in this package. Components here know nothing about Markdown: they take
  * plain props so that Storybook can render them in isolation.
  *
  * @packageDocumentation

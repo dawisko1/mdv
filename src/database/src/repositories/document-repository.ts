@@ -11,7 +11,7 @@ export interface DocumentRecord {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 

@@ -9,6 +9,6 @@ import { defaultFormatOptions, type FormatOptions } from '@mdv/editor'
 export const formatConfig: FormatOptions = {
   ...defaultFormatOptions,
   indent: '  ',
-  maxLineWidth: 100,
-  preserveWhitespaceIn: ['pre', 'code', 'literal', 'example'],
+  bullet: '-',
+  maxBlankLines: 1,
 }

@@ -22,6 +22,11 @@ export function useWorkbenchCommands(): void {
     const unregister = workspace.registerCommands(commands)
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      // A key the editor already acted on — Ctrl+B for bold — is its, not the
+      // workbench's: running both would embolden the text and hide the tree.
+      if (event.defaultPrevented) {
+        return
+      }
       const command = commands.find((candidate) => matches(candidate, event))
       if (command) {
         event.preventDefault()

@@ -36,7 +36,7 @@ export interface DocumentDto {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 
@@ -48,7 +48,7 @@ export interface DocumentInput {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 

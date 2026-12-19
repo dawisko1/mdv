@@ -5,7 +5,8 @@ import {
   completionKeymap,
 } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { autoCloseTags, xml } from '@codemirror/lang-xml'
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
+import { languages } from '@codemirror/language-data'
 import { bracketMatching, foldKeymap, indentOnInput, indentUnit } from '@codemirror/language'
 import { lintKeymap, linter, lintGutter } from '@codemirror/lint'
 import { searchKeymap } from '@codemirror/search'
@@ -21,16 +22,16 @@ import {
 } from '@codemirror/view'
 import type { EditorFacade } from '@mdv/editor/abstractions'
 import type { Preferences } from '@mdv/workspace/abstractions'
-import { xmlCompletionSource } from './completion-source'
+import { markdownCompletionSource } from './completion-source'
 import { documentLineNumbers } from './document-lines'
 import { documentNavigation, documentSearchKey } from './document-navigation'
-import { xmlFolding } from './folding'
-import { askedToRelint, xmlLintSource } from './lint-source'
-import { matchingTagHighlighter } from './matching-tag'
-import { selfClosingTags } from './self-closing'
+import { markdownFolding } from './folding'
+import { askedToRelint, markdownLintSource } from './lint-source'
+import { matchingPairHighlighter } from './matching-pair'
+import { listContinuation } from './list-continuation'
+import { markdownCommands } from './markdown-commands'
 import { keepLineEndings, textOf, textOffsetOf } from './line-endings'
 import { editorTheme } from './theme'
-import { linkedTagRename } from './linked-tag-rename'
 
 const LINT_DELAY_MS = 400
 
@@ -38,7 +39,7 @@ const LINT_DELAY_MS = 400
  * Everything the extension set needs from the application.
  */
 export interface EditorExtensionOptions {
-  /** Facade providing completion, diagnostics, and tag matching. */
+  /** Facade providing completion, diagnostics, and fence matching. */
   readonly editor: EditorFacade
   /** Document being edited. */
   readonly documentId: string
@@ -78,11 +79,11 @@ export interface EditorExtensionOptions {
 }
 
 /**
- * Assembles the CodeMirror extension set of an XML editor.
+ * Assembles the CodeMirror extension set of a Markdown editor.
  *
- * Auto-closing tags, auto-closing quotes, auto-indentation, highlighting, and
- * search come from CodeMirror; completion, diagnostics, and tag pairing are
- * delegated to the editor domain.
+ * Auto-closing brackets, highlighting (code blocks in their own language), and
+ * search come from CodeMirror; completion, diagnostics, folding, fence pairing
+ * and list continuation are delegated to the editor domain.
  *
  * @param options - Collaborators and settings of the editor.
  * @returns The extensions to hand to an editor state.
@@ -103,17 +104,18 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
-    xml(),
-    // Ahead of the language's own input handling: a slash that closes an
-    // element has to be read as that before `autoCloseTags` reads it as the
-    // start of a closing tag. Returning false hands it straight back.
-    selfClosingTags(editor),
-    autoCloseTags,
-    linkedTagRename(editor),
-    xmlFolding(editor),
-    matchingTagHighlighter(editor),
-    autocompletion({ override: [xmlCompletionSource(editor, documentId)], activateOnTyping: true }),
-    linter(xmlLintSource(editor, documentId, preferences.languageCheck, options.partial), {
+    // The language's own keymap is left out: what Enter does in a list is the
+    // domain's decision, made in `listContinuation` below.
+    markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: false }),
+    listContinuation(editor),
+    markdownCommands(),
+    markdownFolding(editor),
+    matchingPairHighlighter(editor),
+    autocompletion({
+      override: [markdownCompletionSource(editor, documentId)],
+      activateOnTyping: true,
+    }),
+    linter(markdownLintSource(editor, documentId, preferences.languageCheck, options.partial), {
       delay: LINT_DELAY_MS,
       // Without this the linter only ever reconsiders a document that changed,
       // and a reference stops being broken when a *different* document gains

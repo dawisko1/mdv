@@ -79,8 +79,18 @@ export function workbenchCommands(
       run: withActiveTab((documentId) => workspace.fixAll(documentId)),
     },
     {
+      id: 'editor.togglePreview',
+      title: 'Toggle preview',
+      category: 'Editor',
+      keybinding: 'Ctrl-E',
+      run: withActiveTab((_documentId, tabId) => {
+        const tab = workspace.activeTab()
+        workspace.setTabMode(tabId, tab?.mode === 'preview' ? 'editor' : 'preview')
+      }),
+    },
+    {
       id: 'editor.toggleOutline',
-      title: 'Toggle document tree',
+      title: 'Toggle outline',
       category: 'Editor',
       keybinding: 'Ctrl-Shift-O',
       run: withActiveTab((_documentId, tabId) => {

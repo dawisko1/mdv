@@ -33,7 +33,7 @@ export interface Document {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 
@@ -45,7 +45,7 @@ export interface DocumentDraft {
   readonly path: string
   /** Display title. */
   readonly title: string
-  /** XML source. */
+  /** Markdown source. */
   readonly content: string
 }
 

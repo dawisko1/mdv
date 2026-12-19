@@ -115,7 +115,7 @@ export class DocumentService {
   private path(path: string, identifier: string): string {
     const cleaned = path.trim().replace(/\\/g, '/').replace(/^\/+/, '')
     if (!cleaned) {
-      return `${identifier}.xml`
+      return `${identifier}.md`
     }
     if (cleaned.length > MAX_PATH_LENGTH) {
       throw new InvalidDocumentError('That path is too long')

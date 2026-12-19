@@ -7,7 +7,7 @@ import type { IndexContributor, IndexEntry, IndexedResource, IndexerFacade } fro
  * The index is generic and will one day hold more than markup, so every kind
  * it is taught carries the name of whoever taught it.
  */
-const VOCABULARY_NAMESPACE = 'xml'
+const VOCABULARY_NAMESPACE = 'markdown'
 
 /** How many terms a completion list is ever willing to show. */
 const TERM_LIMIT = 200
@@ -15,7 +15,7 @@ const TERM_LIMIT = 200
 /**
  * Teaches the index the markup vocabulary of every document it scans.
  *
- * The editor knows what XML vocabulary is; the index knows how to count and
+ * The editor knows what Markdown vocabulary is; the index knows how to count and
  * query it. Neither imports the other — this adapter, owned by the
  * configuration layer, is the only thing that knows both exist.
  */

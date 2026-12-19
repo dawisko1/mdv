@@ -1,7 +1,7 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
 import type { EditorFacade, CompletionItem } from '@mdv/editor/abstractions'
 
-const VALID_FOR = /^[-A-Za-z0-9_:.#]*$/
+const VALID_FOR = /^[^\s\])|]*$/u
 
 /**
  * Adapts the domain completion service to CodeMirror.
@@ -13,7 +13,7 @@ const VALID_FOR = /^[-A-Za-z0-9_:.#]*$/
  * @param documentId - Document being edited.
  * @returns A CodeMirror completion source.
  */
-export function xmlCompletionSource(
+export function markdownCompletionSource(
   editor: EditorFacade,
   documentId: string,
 ): (context: CompletionContext) => CompletionResult | null {
