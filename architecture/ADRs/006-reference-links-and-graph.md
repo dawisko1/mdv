@@ -1,6 +1,6 @@
 # ADR 006 [Accepted] - References as `<reference to="doc#anchor" />`
 
-Status: Accepted
+Status: Accepted — superseded in mdv by ADR 041 (Markdown links)
 Since: 2026-08-14
 
 ---

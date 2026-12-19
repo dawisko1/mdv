@@ -1,6 +1,7 @@
 # MDV
 
-An Obsidian-like editor for XML documents: a fluid editing surface, a document
+An Obsidian-like editor for Markdown notes: a fluid editing surface, a rendered
+preview, a document
 tree, and a graph built from the links between documents.
 
 The editing product is deliberately independent of the shell that hosts it.
@@ -46,17 +47,20 @@ The workbench is then on <http://localhost:8080> and the API on
 
 | Requirement                        | Where it lives                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------- |
-| Auto-close tags, quotes, indent    | `packages/workbench/src/codemirror/extensions.ts`                      |
-| Syntax highlighting                | `@codemirror/lang-xml` + `codemirror/theme.ts` (design tokens)         |
-| Closing-tag highlighting           | `domains/editor` `TagMatcher` → `codemirror/matching-tag.ts`           |
+| Auto-close brackets, quotes        | `packages/workbench/src/codemirror/extensions.ts`                      |
+| Syntax highlighting                | `@codemirror/lang-markdown` (code blocks in their language) + theme    |
+| Code-fence pair highlighting       | `domains/editor` `PairMatcher` → `codemirror/matching-pair.ts`         |
 | Workspace-wide completion          | `domains/indexer` corpus + `domains/editor` `CompletionService`        |
 | English check with squigglies      | `domains/editor` `LanguageChecker` rules → `codemirror/lint-source.ts` |
-| Auto-format button                 | `domains/editor` `XmlFormatter` (refuses broken markup)                |
+| Auto-format button                 | `domains/editor` `MarkdownFormatter` (refuses an unclosed code block)  |
 | Fix-all button                     | `domains/editor` `QuickFixService` — never guesses at a reference      |
 | Folding                            | `domains/editor` `FoldingService` → `codemirror/folding.ts`            |
-| Self-close a tag by typing `/`     | `domains/editor` `SelfClosingService` → `codemirror/self-closing.ts`   |
-| Document tree / viewer mode        | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
-| Document graph                     | `domains/link-viewer` — `<reference to="doc#anchor" />`                |
+| Lists continue on Enter            | `domains/editor` `ListContinuationService` → `list-continuation.ts`    |
+| Rendered preview (Ctrl+E)          | `domains/editor` `MarkdownRenderer` → `views/preview-view.tsx`         |
+| Tick task boxes in the preview     | `domains/editor` `TaskListService`                                     |
+| Bold / italic / link (Ctrl+B/I/K)  | `codemirror/markdown-commands.ts`                                      |
+| Heading outline                    | `domains/editor` `OutlineService` → `views/outline-view.tsx`           |
+| Document graph                     | `domains/link-viewer` — `[[doc#heading]]` and `[text](doc.md#heading)` |
 | Graph stays current                | events: a file added, moved or saved re-indexes it (ADR 027)           |
 | Broken link is a grey node         | click it to create the document it names (ADR 028)                     |
 | Draggable, weight-sized graph      | `workbench/src/views/force-graph.tsx` — no graph library               |
@@ -190,19 +194,23 @@ picture visually.
 
 ## Writing links
 
-```xml
-<guide id="guide">
-  <section id="intro">
-    <title>Introduction</title>
-  </section>
-</guide>
+```markdown
+# Guide
+
+## Introduction
 ```
 
-```xml
-<notes>
-  <reference to="guide#intro" />
-</notes>
+```markdown
+# Notes
+
+See [[guide#Introduction]], or [the guide](guide.md#introduction).
 ```
 
-Typing inside `to="…"` completes document identifiers and anchors; a target
-that does not exist is underlined, and the graph draws it as a dashed red edge.
+A wiki link names a document by its workspace path without the extension; an
+inline link names it relative to the document it is written in. Anchors are
+heading slugs, as GitHub derives them. Typing after `[[` or `](` completes
+documents and headings; a target that does not exist is underlined, and the
+graph draws it as a dashed red edge. Moving a document rewrites every link to
+it (ADR 037). See [ADR 041](architecture/ADRs/041-markdown-is-the-document-language.md)
+for how this fork differs from XMLED; the original single-window viewer lives
+in `legacy/`.
