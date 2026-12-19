@@ -2,19 +2,29 @@ import type { DocumentDescriptor, DocumentId } from '@mdv/editor'
 import type { TextRange } from '@mdv/common'
 
 /**
- * One `<reference to="doc#anchor" />` element found in a document.
+ * How a reference was written: `[[target]]`, `[label](target.md)`, or a
+ * `[label]: target.md` definition.
+ */
+export type ReferenceStyle = 'wiki' | 'inline' | 'definition'
+
+/**
+ * One link from a document to another document of the workspace.
  */
 export interface DocumentReference {
   /** Document the reference was written in. */
   readonly from: DocumentId
   /** Document the reference points at. */
   readonly to: DocumentId
-  /** Anchor inside the target, absent when the whole document is meant. */
+  /** Heading slug inside the target, absent when the whole document is meant. */
   readonly anchor?: string
-  /** Range of the reference element in the source document. */
+  /** Range of the whole link in the source document. */
   readonly range: TextRange
-  /** Raw value of the `to` attribute. */
+  /** Range of the target as written, which a rename rewrites. */
+  readonly targetRange: TextRange
+  /** Target as written, anchor excluded. */
   readonly raw: string
+  /** How the link was written. */
+  readonly style: ReferenceStyle
 }
 
 /**
@@ -25,7 +35,7 @@ export interface DocumentLinks {
   readonly descriptor: DocumentDescriptor
   /** References written in the document. */
   readonly references: readonly DocumentReference[]
-  /** `id` attribute values declared in the document. */
+  /** Heading slugs declared in the document. */
   readonly anchors: readonly string[]
 }
 

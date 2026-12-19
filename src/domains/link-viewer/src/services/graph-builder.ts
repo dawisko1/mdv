@@ -62,7 +62,7 @@ export class GraphBuilder implements GraphAssembler {
     return [...absent].map((id) => ({
       id,
       title: id,
-      path: root ? `${root}/${id}.xml` : `${id}.xml`,
+      path: root ? `${root}/${id}.md` : `${id}.md`,
       degree: degreeOf(id),
       missing: true,
     }))

@@ -1,4 +1,4 @@
-import type { DocumentId, XmlDocumentTree } from '@mdv/editor'
+import type { DocumentId, MarkdownTree } from '@mdv/editor'
 import type { DocumentGraph, DocumentLinks, DocumentReference, GraphLayout } from '../model'
 
 /**
@@ -12,15 +12,15 @@ export interface ReferenceReader {
    * @param tree - Parsed document.
    * @returns The references found in the document.
    */
-  references(documentId: DocumentId, tree: XmlDocumentTree): readonly DocumentReference[]
+  references(documentId: DocumentId, tree: MarkdownTree): readonly DocumentReference[]
 
   /**
    * Extracts the anchors of one document.
    *
    * @param tree - Parsed document.
-   * @returns The `id` attribute values declared in the document.
+   * @returns The heading slugs declared in the document.
    */
-  anchors(tree: XmlDocumentTree): readonly string[]
+  anchors(tree: MarkdownTree): readonly string[]
 }
 
 /**

@@ -55,7 +55,7 @@ export class LinkDiagnosticProvider implements DiagnosticProvider {
     if (anchor && !this.links.anchorsOf(target).includes(anchor)) {
       return [
         {
-          message: `Document “${target}” declares no anchor “${anchor}”`,
+          message: `Document “${target}” has no heading “#${anchor}”`,
           range,
           severity: 'warning',
           source: 'link',

@@ -1,6 +1,7 @@
 import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@mdv/common'
-import type { DocumentId } from '@mdv/editor'
-import type { LinkRepository } from '../contracts'
+import { inlineLinkBetween, type DocumentId, type DocumentParser } from '@mdv/editor'
+import type { LinkRepository, ReferenceReader } from '../contracts'
+import type { DocumentReference } from '../model'
 
 /**
  * What renaming a document did to the links pointing at it.
@@ -24,8 +25,8 @@ export interface RefactorOutcome {
 /**
  * Keeps references pointing at a document that has moved.
  *
- * A reference is written `<reference to="guide#intro" />`, and `guide` is the
- * document's identifier — which is derived from its path. So moving or renaming
+ * A reference is written `[[guide#intro]]` or `[intro](guide.md#intro)`, and
+ * both name the document by its path. So moving or renaming
  * a file silently invalidates every link into it: nothing errors, nothing is
  * lost, and the next time anyone looks the graph has a hole where the document
  * used to be.
@@ -45,11 +46,15 @@ export class ReferenceRefactorService {
    * @param files - Where the referring documents are read and written.
    * @param root - Workspace every identifier is relative to.
    * @param links - Index answering which documents point at which.
+   * @param parser - Reads a referring document to find its links.
+   * @param reader - Turns the links of a document into references.
    */
   public constructor(
     private readonly files: FileSystemPort,
     private readonly root: WorkspaceRootPort,
     private readonly links: LinkRepository,
+    private readonly parser: DocumentParser,
+    private readonly reader: ReferenceReader,
   ) {}
 
   /**
@@ -94,26 +99,30 @@ export class ReferenceRefactorService {
   /**
    * Rewrites one document's references to a new identifier.
    *
-   * The replacement is made on the attribute value rather than on the text at
-   * large: an identifier is a perfectly ordinary word, and rewriting every
-   * occurrence of it would edit prose that merely mentions the document.
+   * Only the target of each link is replaced, at the range the parser found it:
+   * an identifier is a perfectly ordinary word, and rewriting every occurrence
+   * of it would edit prose that merely mentions the document. The anchor and
+   * the label stay as they were — the anchor is a position inside the document
+   * and moves with it.
    */
   private async repoint(path: string, from: DocumentId, to: DocumentId): Promise<number> {
     const source = await this.files.read(path)
-    let rewritten = 0
-    const updated = source.replace(TARGET_ATTRIBUTE, (whole, quote: string, value: string) => {
-      const [target = '', anchor] = value.split('#')
-      if (target !== from) {
-        return whole
-      }
-      rewritten += 1
-      // The anchor is a position inside the document and moves with it.
-      return `to=${quote}${anchor === undefined ? to : `${to}#${anchor}`}${quote}`
-    })
-    if (rewritten > 0) {
+    const referrer = this.identify(path)
+    const moved = this.reader
+      .references(referrer, this.parser.parse(source))
+      .filter((reference) => reference.to === from)
+      .sort((left, right) => right.targetRange.start - left.targetRange.start)
+    let updated = source
+    for (const reference of moved) {
+      updated =
+        updated.slice(0, reference.targetRange.start) +
+        targetFor(reference, referrer, to) +
+        updated.slice(reference.targetRange.end)
+    }
+    if (moved.length > 0) {
       await this.files.write(path, updated)
     }
-    return rewritten
+    return moved.length
   }
 
   /** The identifier a path carries, which is what a reference names. */
@@ -140,10 +149,19 @@ function withSlashes(path: string): string {
 }
 
 /**
- * A `to` attribute and the quote style it was written with.
+ * Writes the new target of a reference, in the style it was written in.
  *
- * Matched rather than parsed because the rewrite has to put the document back
- * exactly as it was apart from the one value — reformatting a file as a side
- * effect of renaming another one is not a refactor anybody asked for.
+ * A wiki link names the document by its workspace path; an inline link names
+ * it relative to the document it sits in, so it is recomputed from there.
+ *
+ * @param reference - Reference being repointed.
+ * @param referrer - Document the reference is written in.
+ * @param to - Document it now points at.
+ * @returns The text to write in place of the old target.
  */
-const TARGET_ATTRIBUTE = /to=(["'])([^"']*)\1/gu
+function targetFor(reference: DocumentReference, referrer: DocumentId, to: DocumentId): string {
+  if (reference.style !== 'wiki') {
+    return inlineLinkBetween(referrer, to)
+  }
+  return /\.(?:md|markdown)$/iu.test(reference.raw) ? `${to}.md` : to
+}

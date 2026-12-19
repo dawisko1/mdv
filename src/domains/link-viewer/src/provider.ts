@@ -15,7 +15,7 @@ import { LinkTokens } from './tokens'
 /** Name shown for a document, derived from its file name. */
 function titleOf(path: string): string {
   const name = path.replace(/\\/g, '/').split('/').pop() ?? path
-  return name.replace(/\.xml$/i, '')
+  return name.replace(/\.(?:md|markdown)$/i, '')
 }
 
 /**
@@ -50,6 +50,8 @@ export class LinkViewerServiceProvider implements ServiceProvider {
           c.resolve(CoreTokens.FileSystem),
           asRootPort(this.options.workspaceRoot ?? ''),
           c.resolve(LinkTokens.Repository),
+          c.resolve(EditorTokens.Parser),
+          c.resolve(LinkTokens.Reader),
         ),
     )
     container.singleton(LinkTokens.Reader, () => new ReferenceExtractor())
@@ -127,7 +129,7 @@ export class LinkViewerServiceProvider implements ServiceProvider {
     events.subscribe(Events.NodeRemoved, ({ path }) => {
       graph.forgetPath(path)
     })
-    // A save is where a newly written `<reference>` becomes real, and the
+    // A save is where a newly written link becomes real, and the
     // announcement already carries the text that reached storage.
     events.subscribe(Events.DocumentSaved, ({ documentId, path, content }) => {
       graph.update({ id: documentId, path, title: titleOf(path) }, content)

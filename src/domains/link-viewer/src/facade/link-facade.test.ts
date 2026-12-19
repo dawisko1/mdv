@@ -7,8 +7,8 @@ import { LinkViewerServiceProvider } from '../provider'
 import { LinkTokens } from '../tokens'
 
 const files: Record<string, string> = {
-  '/w/guide.xml': '<guide id="root"><section id="intro">Intro</section></guide>',
-  '/w/notes.xml': '<notes><reference to="guide#intro" /><reference to="missing" /></notes>',
+  '/w/guide.md': '# Guide\n\n## Intro\n\nText.\n',
+  '/w/notes.md': '# Notes\n\nSee [[guide#Intro]] and [the missing one](missing.md).\n',
 }
 
 function memoryFiles(): FileSystemPort {
@@ -44,7 +44,7 @@ async function bootedContainer(): Promise<ServiceContainer> {
 }
 
 describe('LinkFacade', () => {
-  it('builds a graph from reference elements', async () => {
+  it('builds a graph from wiki and inline links', async () => {
     const graph = (await bootedContainer()).resolve(LinkTokens.Facade).graph()
 
     expect(graph.edges).toEqual([
@@ -70,7 +70,7 @@ describe('LinkFacade', () => {
   it('says where a missing document would go, so it can be created in one click', async () => {
     const graph = (await bootedContainer()).resolve(LinkTokens.Facade).graph()
 
-    expect(graph.nodes.find((node) => node.missing)?.path).toBe('/w/missing.xml')
+    expect(graph.nodes.find((node) => node.missing)?.path).toBe('/w/missing.md')
   })
 
   it('weighs a node by how connected it is', async () => {
@@ -92,7 +92,7 @@ describe('LinkFacade', () => {
 
   it('feeds reference completion in the editor', async () => {
     const container = await bootedContainer()
-    const source = '<notes><reference to="'
+    const source = 'See [['
 
     const labels = container
       .resolve(EditorTokens.Facade)
@@ -107,7 +107,7 @@ describe('LinkFacade', () => {
 
     const found = container
       .resolve(EditorTokens.Facade)
-      .diagnose('notes', files['/w/notes.xml'] ?? '')
+      .diagnose('notes', files['/w/notes.md'] ?? '')
       .filter((item) => item.source === 'link')
 
     expect(found.map((item) => item.code)).toEqual(['unknown-document'])
@@ -128,7 +128,7 @@ describe('LinkFacade', () => {
     const container = await bootedContainer()
     const facade = container.resolve(LinkTokens.Facade)
 
-    facade.update({ id: 'notes', path: '/w/notes.xml', title: 'notes' }, '<notes />')
+    facade.update({ id: 'notes', path: '/w/notes.md', title: 'notes' }, '# Notes\n')
 
     expect(facade.backlinksOf('guide')).toEqual([])
   })
@@ -138,15 +138,15 @@ describe('keeping the graph current', () => {
   it('indexes a document that appears without passing through the editor', async () => {
     const container = await bootedContainer()
     const facade = container.resolve(LinkTokens.Facade)
-    files['/w/fresh.xml'] = '<fresh><reference to="guide" /></fresh>'
+    files['/w/fresh.md'] = 'Back to [[guide]].'
 
     container.resolve(EventTokens.Bus).publish(Events.NodeCreated, {
-      node: { path: '/w/fresh.xml', name: 'fresh.xml', kind: 'file' },
+      node: { path: '/w/fresh.md', name: 'fresh.md', kind: 'file' },
     })
     await settle()
 
     expect(facade.backlinksOf('guide').map((reference) => reference.from)).toContain('fresh')
-    delete files['/w/fresh.xml']
+    delete files['/w/fresh.md']
   })
 
   it('picks up a reference the moment the document holding it is saved', async () => {
@@ -155,8 +155,8 @@ describe('keeping the graph current', () => {
 
     container.resolve(EventTokens.Bus).publish(Events.DocumentSaved, {
       documentId: 'guide',
-      path: '/w/guide.xml',
-      content: '<guide id="root"><reference to="notes" /></guide>',
+      path: '/w/guide.md',
+      content: '# Guide\n\nSee [notes](notes.md).\n',
     })
 
     expect(facade.referencesOf('guide').map((reference) => reference.to)).toEqual(['notes'])
@@ -166,7 +166,7 @@ describe('keeping the graph current', () => {
     const container = await bootedContainer()
     const facade = container.resolve(LinkTokens.Facade)
 
-    container.resolve(EventTokens.Bus).publish(Events.NodeRemoved, { path: '/w/notes.xml' })
+    container.resolve(EventTokens.Bus).publish(Events.NodeRemoved, { path: '/w/notes.md' })
 
     expect(facade.documentsIndexed().map((entry) => entry.id)).toEqual(['guide'])
   })
@@ -174,17 +174,17 @@ describe('keeping the graph current', () => {
   it('follows a document that was renamed', async () => {
     const container = await bootedContainer()
     const facade = container.resolve(LinkTokens.Facade)
-    files['/w/renamed.xml'] = files['/w/notes.xml'] ?? ''
+    files['/w/renamed.md'] = files['/w/notes.md'] ?? ''
 
     container.resolve(EventTokens.Bus).publish(Events.NodeMoved, {
-      node: { path: '/w/renamed.xml', name: 'renamed.xml', kind: 'file' },
-      previousPath: '/w/notes.xml',
+      node: { path: '/w/renamed.md', name: 'renamed.md', kind: 'file' },
+      previousPath: '/w/notes.md',
     })
     await settle()
 
     const indexed = facade.documentsIndexed().map((entry) => entry.id)
     expect(indexed).toContain('renamed')
     expect(indexed).not.toContain('notes')
-    delete files['/w/renamed.xml']
+    delete files['/w/renamed.md']
   })
 })

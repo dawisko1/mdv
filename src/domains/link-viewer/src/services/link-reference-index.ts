@@ -5,7 +5,7 @@ import type { LinkFacade } from '../facade/link-facade'
  * Adapts the link index to the port the editor completes against.
  *
  * Binding this implementation over the editor's null default is what turns
- * `<reference to="…">` into an autocompleting field, without either domain
+ * `[[…` and `](…` into autocompleting fields, without either domain
  * importing the other's services.
  */
 export class LinkReferenceIndex implements ReferenceIndexPort {
