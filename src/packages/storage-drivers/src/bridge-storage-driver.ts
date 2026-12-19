@@ -4,7 +4,7 @@ import {
   type StorageCapabilities,
   type StorageDriver,
   type StorageNode,
-} from '@xmled/storage/abstractions'
+} from '@mdv/storage/abstractions'
 
 /**
  * The storage half of a host bridge.
@@ -47,10 +47,10 @@ export interface StorageBridge {
  * whether an operation is allowed.
  */
 export class BridgeStorageDriver implements StorageDriver {
-  /** {@inheritDoc @xmled/storage#StorageDriver.name} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.name} */
   public readonly name = 'bridge'
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.capabilities} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.capabilities} */
   public readonly capabilities: StorageCapabilities = fullCapabilities
 
   /**
@@ -60,57 +60,57 @@ export class BridgeStorageDriver implements StorageDriver {
    */
   public constructor(private readonly bridge: StorageBridge) {}
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.list} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.list} */
   public list(path: string): Promise<readonly StorageNode[]> {
     return this.bridge.list(path)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.read} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.read} */
   public read(path: string): Promise<string> {
     return this.bridge.read(path)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.write} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.write} */
   public write(path: string, contents: string): Promise<void> {
     return this.bridge.write(path, contents)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.createFolder} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.createFolder} */
   public createFolder(path: string): Promise<void> {
     return this.bridge.createFolder(path)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.remove} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.remove} */
   public remove(path: string, kind: NodeKind, recursive: boolean): Promise<void> {
     return this.bridge.remove(path, kind, recursive)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.move} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.move} */
   public move(from: string, to: string): Promise<void> {
     return this.bridge.move(from, to)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.exists} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.exists} */
   public exists(path: string): Promise<boolean> {
     return this.bridge.exists(path)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.measure} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.measure} */
   public measure(path: string): Promise<number> {
     return this.bridge.measure(path)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.readRange} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.readRange} */
   public readRange(path: string, start: number, end: number): Promise<string> {
     return this.bridge.readRange(path, start, end)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.replaceRange} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.replaceRange} */
   public replaceRange(path: string, start: number, end: number, text: string): Promise<void> {
     return this.bridge.replaceRange(path, start, end, text)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.browse} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.browse} */
   public browse(): Promise<string | null> {
     return this.bridge.browse()
   }

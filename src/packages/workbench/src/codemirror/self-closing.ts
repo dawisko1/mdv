@@ -1,6 +1,6 @@
 import type { ChangeSpec, Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import type { EditorFacade } from '@xmled/editor/abstractions'
+import type { EditorFacade } from '@mdv/editor/abstractions'
 
 /**
  * Turns `<item>|</item>` into `<item/>` when the author types a slash.

@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { Yielding } from './model'
 import type { TaskCentre } from './task-centre'
 

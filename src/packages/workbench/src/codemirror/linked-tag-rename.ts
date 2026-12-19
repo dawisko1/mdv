@@ -4,8 +4,8 @@ import {
   type Extension,
   type TransactionSpec,
 } from '@codemirror/state'
-import type { TextRange } from '@xmled/common'
-import type { EditorFacade } from '@xmled/editor/abstractions'
+import type { TextRange } from '@mdv/common'
+import type { EditorFacade } from '@mdv/editor/abstractions'
 
 /** A name is only mirrored while it still looks like one. */
 const NAME = /^[-A-Za-z0-9_:.]+$/

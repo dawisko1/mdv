@@ -8,4 +8,4 @@
  */
 export * from './types'
 export * from './http-client'
-export * from './xmled-client'
+export * from './mdv-client'

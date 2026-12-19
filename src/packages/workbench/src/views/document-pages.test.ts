@@ -1,5 +1,5 @@
-import { WINDOW_BYTES, windowAround } from '@xmled/editor/abstractions'
-import type { DocumentSlice } from '@xmled/workspace/abstractions'
+import { WINDOW_BYTES, windowAround } from '@mdv/editor/abstractions'
+import type { DocumentSlice } from '@mdv/workspace/abstractions'
 import { fractionOf, pagesOf, sizeOf } from './document-pages'
 
 /** The file the report came from: two gigabytes, not a whole number of windows. */

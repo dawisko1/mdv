@@ -1,4 +1,4 @@
-import type { ClockPort, FileSystemPort, LoggerPort, WorkspaceRootPort } from '@xmled/common'
+import type { ClockPort, FileSystemPort, LoggerPort, WorkspaceRootPort } from '@mdv/common'
 import { token } from './token'
 
 /**

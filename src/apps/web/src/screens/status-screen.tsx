@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
-import { ApiError } from '@xmled/sdk'
-import { AppScreen, Button, Callout } from '@xmled/ui'
+import { ApiError } from '@mdv/sdk'
+import { AppScreen, Button, Callout } from '@mdv/ui'
 
 /**
  * Props of {@link BootingScreen}.

@@ -13,7 +13,7 @@ sequenceDiagram
 
   Main->>Main: openStorage(userData) → migrate SQLite
   Main->>Main: registerIpcHandlers(files, storage)
-  Pre->>Pre: contextBridge.expose("xmled", bridge)
+  Pre->>Pre: contextBridge.expose("mdv", bridge)
   Boot->>Pre: workspace.root()
   Boot->>IoC: createApplicationContainer({fileSystem, preferences, sessions})
   IoC->>IoC: EditorServiceProvider.register

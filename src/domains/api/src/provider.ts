@@ -1,4 +1,4 @@
-import type { MutableContainer, ServiceProvider } from '@xmled/ioc'
+import type { MutableContainer, ServiceProvider } from '@mdv/ioc'
 import { AuthFacade } from './facade/auth-facade'
 import { DocumentFacade } from './facade/document-facade'
 import { AuthService } from './services/auth-service'

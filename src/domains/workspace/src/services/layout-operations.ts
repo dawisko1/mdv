@@ -1,4 +1,4 @@
-import { uid } from '@xmled/common'
+import { uid } from '@mdv/common'
 import { isLeaf, type PanelLeaf, type PanelNode, type TabState } from '../model'
 
 /**

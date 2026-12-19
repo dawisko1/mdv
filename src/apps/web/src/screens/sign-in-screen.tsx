@@ -1,14 +1,14 @@
 import { useState, type FormEvent, type ReactElement } from 'react'
-import { ApiError, type SessionDto, type XmledClient } from '@xmled/sdk'
-import type { Logger } from '@xmled/observability/abstractions'
-import { AppScreen, Button, Callout, Field } from '@xmled/ui'
+import { ApiError, type SessionDto, type MdvClient } from '@mdv/sdk'
+import type { Logger } from '@mdv/observability/abstractions'
+import { AppScreen, Button, Callout, Field } from '@mdv/ui'
 
 /**
  * Props of {@link SignInScreen}.
  */
 export interface SignInScreenProps {
   /** Client the credentials are sent to. */
-  readonly client: XmledClient
+  readonly client: MdvClient
   /** Instrument this screen reports through. */
   readonly logger: Logger
   /** Called once the account is signed in. */

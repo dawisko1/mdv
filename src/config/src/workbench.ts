@@ -1,5 +1,5 @@
-import { notificationEdges, type NotificationEdge } from '@xmled/notifications'
-import { DEFAULT_EDGE_THRESHOLD } from '@xmled/workspace'
+import { notificationEdges, type NotificationEdge } from '@mdv/notifications'
+import { DEFAULT_EDGE_THRESHOLD } from '@mdv/workspace'
 import { defineConfig } from './define-config'
 import { env, envNumber } from './env'
 

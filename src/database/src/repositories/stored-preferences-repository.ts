@@ -1,4 +1,4 @@
-import { defaultPreferences, type Preferences, type PreferencesRepository } from '@xmled/workspace'
+import { defaultPreferences, type Preferences, type PreferencesRepository } from '@mdv/workspace'
 import type { PreferenceRow } from '../../entities/preference'
 import type { Collection, PersistenceDriver } from '../drivers/driver'
 
@@ -8,7 +8,7 @@ const SCOPE = 'local'
  * User settings, one record per key.
  *
  * A record-per-key layout keeps stored settings valid when the shape of
- * {@link @xmled/workspace#Preferences} changes between versions, and the
+ * {@link @mdv/workspace#Preferences} changes between versions, and the
  * repository works through the driver, so the desktop's SQLite and a future
  * server-side store are the same code.
  */
@@ -28,7 +28,7 @@ export class StoredPreferencesRepository implements PreferencesRepository {
     this.preferences = driver.collection<PreferenceRow & Record<string, unknown>>('preferences')
   }
 
-  /** {@inheritDoc @xmled/workspace#PreferencesRepository.load} */
+  /** {@inheritDoc @mdv/workspace#PreferencesRepository.load} */
   public async load(): Promise<Preferences> {
     const rows = await this.preferences.find({ where: { scope: SCOPE } })
     const stored: Record<string, unknown> = {}
@@ -38,7 +38,7 @@ export class StoredPreferencesRepository implements PreferencesRepository {
     return { ...defaultPreferences, ...(stored as Partial<Preferences>) }
   }
 
-  /** {@inheritDoc @xmled/workspace#PreferencesRepository.save} */
+  /** {@inheritDoc @mdv/workspace#PreferencesRepository.save} */
   public async save(preferences: Preferences): Promise<void> {
     const now = this.clock.now()
     for (const [key, value] of Object.entries(preferences)) {

@@ -7,7 +7,7 @@ Since: 2026-08-16
 
 ## Proposal
 
-`@xmled/theme` publishes colours by **role** — what the colour is doing to the
+`@mdv/theme` publishes colours by **role** — what the colour is doing to the
 person looking at it — never by hue and never by hex. A palette states five
 foundations and every other role is derived from them. Applying a theme is an
 edge's job.

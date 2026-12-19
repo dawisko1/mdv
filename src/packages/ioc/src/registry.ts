@@ -1,4 +1,4 @@
-import type { Disposer } from '@xmled/common'
+import type { Disposer } from '@mdv/common'
 
 /**
  * Collection of contributions gathered from several providers, used where the

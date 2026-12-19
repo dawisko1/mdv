@@ -7,7 +7,7 @@
  * else can reuse, and because two hosts running on the same platform should
  * not each write their own (ADR 024).
  *
- * Everything exported here is browser safe. `@xmled/storage-drivers/node`
+ * Everything exported here is browser safe. `@mdv/storage-drivers/node`
  * holds the ones that need Node.
  *
  * @packageDocumentation

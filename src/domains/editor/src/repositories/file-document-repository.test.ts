@@ -1,4 +1,4 @@
-import { fixedRoot, type FileEntry, type FileSystemPort } from '@xmled/common'
+import { fixedRoot, type FileEntry, type FileSystemPort } from '@mdv/common'
 import { isWindowed, LARGE_DOCUMENT_BYTES } from '../model'
 import type { RangedStorage } from '../contracts'
 import type { LongWork } from '../contracts'

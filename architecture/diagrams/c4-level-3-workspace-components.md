@@ -5,7 +5,7 @@ them.
 
 ```mermaid
 flowchart TB
-  subgraph edge["@xmled/workbench — the gesture lives here"]
+  subgraph edge["@mdv/workbench — the gesture lives here"]
     tree["FileExplorer<br/><i>rows marked draggable</i>"]
     drag["useDocumentDrag<br/><i>writes the path on the transfer</i>"]
     drop["useDocumentDrop<br/><i>the only file that knows a drag API</i>"]
@@ -13,7 +13,7 @@ flowchart TB
     panel["EditorPanel<br/><i>the drop zone</i>"]
   end
 
-  subgraph domain["@xmled/workspace"]
+  subgraph domain["@mdv/workspace"]
     facade["WorkspaceFacade<br/><i>mount · capability · core operations</i>"]
 
     subgraph modules["modules — mounted at boot (ADR 015)"]

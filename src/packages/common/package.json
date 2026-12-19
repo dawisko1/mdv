@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/common",
+  "name": "@mdv/common",
   "version": "0.1.0",
   "private": true,
   "description": "Framework-free helpers shared by every app, package and domain",

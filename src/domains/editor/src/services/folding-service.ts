@@ -1,4 +1,4 @@
-import { type TextRange } from '@xmled/common'
+import { type TextRange } from '@mdv/common'
 import type { XmlDocumentTree, XmlElement } from '../model'
 
 /**

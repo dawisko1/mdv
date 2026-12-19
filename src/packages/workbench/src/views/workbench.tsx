@@ -4,8 +4,8 @@ import {
   clampFileTreeWidth,
   MAX_FILE_TREE_WIDTH,
   MIN_FILE_TREE_WIDTH,
-} from '@xmled/workspace/abstractions'
-import { EmptyState, ResizeHandle } from '@xmled/ui'
+} from '@mdv/workspace/abstractions'
+import { EmptyState, ResizeHandle } from '@mdv/ui'
 import { useService } from '../container/container-context'
 import { useTheme } from '../hooks/use-theme'
 import { useWorkbenchCommands } from '../hooks/use-workbench-commands'

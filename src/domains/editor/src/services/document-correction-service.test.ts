@@ -1,4 +1,4 @@
-import { MemoryStorageDriver } from '@xmled/storage-drivers'
+import { MemoryStorageDriver } from '@mdv/storage-drivers'
 import type { RangedStorage, WorkProgress } from '../contracts'
 import { DocumentCorrectionService, SWEEP_CHUNK_BYTES } from './document-correction-service'
 import type { FixOutcome } from './quick-fix-service'

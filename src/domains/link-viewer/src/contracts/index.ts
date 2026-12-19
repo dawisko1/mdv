@@ -1,4 +1,4 @@
-import type { DocumentId, XmlDocumentTree } from '@xmled/editor'
+import type { DocumentId, XmlDocumentTree } from '@mdv/editor'
 import type { DocumentGraph, DocumentLinks, DocumentReference, GraphLayout } from '../model'
 
 /**

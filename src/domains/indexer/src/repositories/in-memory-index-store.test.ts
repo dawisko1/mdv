@@ -1,4 +1,4 @@
-import { InMemoryIndexStore } from '@xmled/indexer'
+import { InMemoryIndexStore } from '@mdv/indexer'
 
 describe('the index store', () => {
   it('counts a term once per occurrence', () => {

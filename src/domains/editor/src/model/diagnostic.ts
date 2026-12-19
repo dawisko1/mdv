@@ -1,4 +1,4 @@
-import type { TextRange } from '@xmled/common'
+import type { TextRange } from '@mdv/common'
 
 /**
  * Importance of a diagnostic, driving how the view decorates it.

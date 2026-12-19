@@ -1,7 +1,7 @@
 import type { Diagnostic as CodeMirrorDiagnostic } from '@codemirror/lint'
 import { StateEffect, type Transaction } from '@codemirror/state'
 import type { EditorView, ViewUpdate } from '@codemirror/view'
-import type { Diagnostic, EditorFacade } from '@xmled/editor/abstractions'
+import type { Diagnostic, EditorFacade } from '@mdv/editor/abstractions'
 import { textOf } from './line-endings'
 
 /**

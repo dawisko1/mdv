@@ -1,6 +1,6 @@
 import { defaultPreferences } from '../model'
-import { initialWorkspaceState } from '@xmled/workspace'
-import { WorkspaceStore } from '@xmled/workspace'
+import { initialWorkspaceState } from '@mdv/workspace'
+import { WorkspaceStore } from '@mdv/workspace'
 
 function storeWithListener(): { store: WorkspaceStore; changes: () => number } {
   const store = new WorkspaceStore(initialWorkspaceState('/w', defaultPreferences))

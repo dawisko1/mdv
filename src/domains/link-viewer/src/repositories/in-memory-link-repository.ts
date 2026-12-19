@@ -1,4 +1,4 @@
-import type { DocumentId } from '@xmled/editor'
+import type { DocumentId } from '@mdv/editor'
 import type { LinkRepository } from '../contracts'
 import type { DocumentLinks } from '../model'
 

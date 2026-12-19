@@ -1,4 +1,4 @@
-import { CoreTokens, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import { CoreTokens, type MutableContainer, type ServiceProvider } from '@mdv/ioc'
 import { placementModule, syncModule, type WorkspaceModule } from './modules'
 import { defaultPreferences, type Preferences } from './model'
 import { WorkspaceTokens } from './tokens'

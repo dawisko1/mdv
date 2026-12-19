@@ -1,7 +1,7 @@
 import { forceLinting } from '@codemirror/lint'
 import type { EditorView } from '@codemirror/view'
 import { useEffect, type RefObject } from 'react'
-import { Events, EventTokens } from '@xmled/events/abstractions'
+import { Events, EventTokens } from '@mdv/events/abstractions'
 import { relintNow } from '../codemirror/lint-source'
 import { useService } from '../container/container-context'
 

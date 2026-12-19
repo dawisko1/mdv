@@ -1,4 +1,4 @@
-import type { Observable } from '@xmled/common'
+import type { Observable } from '@mdv/common'
 import type {
   FileHit,
   IndexQuery,

@@ -1,6 +1,6 @@
 import { RangeSetBuilder, type Extension } from '@codemirror/state'
 import { Decoration, ViewPlugin, type DecorationSet, type EditorView } from '@codemirror/view'
-import type { EditorFacade } from '@xmled/editor/abstractions'
+import type { EditorFacade } from '@mdv/editor/abstractions'
 
 const mark = Decoration.mark({ class: 'cm-matching-tag' })
 

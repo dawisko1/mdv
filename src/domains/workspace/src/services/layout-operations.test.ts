@@ -9,7 +9,7 @@ import {
   splitPanel,
   tabsOf,
   updateTab,
-} from '@xmled/workspace'
+} from '@mdv/workspace'
 import type { PanelNode, TabState } from '../model/panel'
 
 const tab = (id: string): TabState => ({

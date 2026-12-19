@@ -1,10 +1,10 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, session, shell } from 'electron'
-import { appConfig } from '@xmled/app-config'
-import { loadEnvironment } from '@xmled/app-config/environment'
+import { appConfig } from '@mdv/app-config'
+import { loadEnvironment } from '@mdv/app-config/environment'
 import { openStorage, type DesktopStorage } from './database'
-import { NodeStorageDriver } from '@xmled/storage-drivers/node'
+import { NodeStorageDriver } from '@mdv/storage-drivers/node'
 import { registerIpcHandlers } from './ipc'
 import { applyContentSecurityPolicy } from './security'
 import { seedWorkspace } from './workspace-seed'
@@ -79,14 +79,14 @@ function forwardRendererConsole(target: BrowserWindow): void {
  * @returns Absolute path of the workspace.
  */
 async function resolveWorkspaceRoot(): Promise<string> {
-  const fallback = join(app.getPath('documents'), 'xmled-workspace')
+  const fallback = join(app.getPath('documents'), 'mdv-workspace')
   await mkdir(fallback, { recursive: true })
   await seedWorkspace(fallback)
   return fallback
 }
 
 // Without this the user data directory is derived from the scoped package
-// name, which nests it under a "@xmled" folder in development only.
+// name, which nests it under a "@mdv" folder in development only.
 app.setName(appConfig.name)
 
 void app.whenReady().then(async () => {

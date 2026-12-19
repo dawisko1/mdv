@@ -1,7 +1,7 @@
 // noinspection SpellCheckingInspection
 
-import { MisspellingDictionary } from '@xmled/editor'
-import { LanguageChecker } from '@xmled/editor'
+import { MisspellingDictionary } from '@mdv/editor'
+import { LanguageChecker } from '@mdv/editor'
 import { ArticleRule, CapitalisationRule, RepeatedWordRule, SpellingRule } from './language-rules'
 import { XmlParser } from './xml-parser'
 

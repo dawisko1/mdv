@@ -6,25 +6,25 @@
 # Every secret comes from .env (copy .env.example). The `:?` markers make the
 # stack refuse to start rather than run with a default password.
 
-name: xmled
+name: mdv
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-xmled}
-      POSTGRES_USER: ${DB_USER:-xmled}
+      POSTGRES_DB: ${DB_NAME:-mdv}
+      POSTGRES_USER: ${DB_USER:-mdv}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-xmled} -d ${DB_NAME:-xmled}']
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-mdv} -d ${DB_NAME:-mdv}']
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 10s
-    networks: [xmled]
+    networks: [mdv]
 
   api:
     build:
@@ -42,8 +42,8 @@ services:
       DB_CLIENT: postgres
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-xmled}
-      DB_USER: ${DB_USER:-xmled}
+      DB_NAME: ${DB_NAME:-mdv}
+      DB_USER: ${DB_USER:-mdv}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?set AUTH_JWT_SECRET in .env}
       AUTH_JWT_TTL: ${AUTH_JWT_TTL:-3600}
@@ -54,7 +54,7 @@ services:
         condition: service_healthy
     ports:
       - '${API_PORT:-4000}:4000'
-    networks: [xmled]
+    networks: [mdv]
 
   web:
     build:
@@ -68,11 +68,11 @@ services:
         condition: service_healthy
     ports:
       - '${WEB_PORT:-8080}:80'
-    networks: [xmled]
+    networks: [mdv]
 
 volumes:
   postgres-data:
 
 networks:
-  xmled:
+  mdv:
     driver: bridge

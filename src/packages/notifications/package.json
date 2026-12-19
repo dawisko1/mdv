@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/notifications",
+  "name": "@mdv/notifications",
   "version": "0.1.0",
   "private": true,
   "description": "Notification intents: what to tell the user, never how to show it",
@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/common": "*",
-    "@xmled/ioc": "*"
+    "@mdv/common": "*",
+    "@mdv/ioc": "*"
   }
 }

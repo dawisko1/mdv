@@ -7,7 +7,7 @@
  * silence. A named global is something a bundler *can* fill, so it is what the
  * browser builds fill (ADR 035).
  */
-export const BROWSER_ENVIRONMENT = '__XMLED_ENV__'
+export const BROWSER_ENVIRONMENT = '__MDV_ENV__'
 
 /**
  * Reads the environment at the moment of the call.

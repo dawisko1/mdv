@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { EditorTokens, type DocumentMatch, type DocumentSlice } from '@xmled/editor/abstractions'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
-import { IconButton } from '@xmled/ui'
+import { EditorTokens, type DocumentMatch, type DocumentSlice } from '@mdv/editor/abstractions'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
+import { IconButton } from '@mdv/ui'
 import { useService } from '../container/container-context'
 import styles from './document-find.module.css'
 

@@ -1,4 +1,4 @@
-import { CoreTokens, ServiceContainer, installProviders, token } from '@xmled/ioc'
+import { CoreTokens, ServiceContainer, installProviders, token } from '@mdv/ioc'
 import {
   FixedClock,
   MemoryDocumentGateway,
@@ -6,13 +6,13 @@ import {
   MemoryPreferencesRepository,
   MemorySessionRepository,
   sampleWorkspace,
-} from '@xmled/testing'
+} from '@mdv/testing'
 import { WorkspaceServiceProvider } from '../../provider'
 import { WorkspaceCapabilities, WorkspaceTokens } from '../../tokens'
-import { tabsOf } from '@xmled/workspace'
-import { CapabilityNotMountedError } from '@xmled/workspace'
-import type { WorkspaceFacade } from '@xmled/workspace'
-import type { DocumentSyncCapability, DocumentSynced } from '@xmled/workspace'
+import { tabsOf } from '@mdv/workspace'
+import { CapabilityNotMountedError } from '@mdv/workspace'
+import type { WorkspaceFacade } from '@mdv/workspace'
+import type { DocumentSyncCapability, DocumentSynced } from '@mdv/workspace'
 
 interface Harness {
   readonly workspace: WorkspaceFacade

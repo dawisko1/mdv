@@ -1,5 +1,5 @@
-import { EventBus, eventType } from '@xmled/events'
-import { FixedTimeSource, Logger, MemoryLogDriver } from '@xmled/observability'
+import { EventBus, eventType } from '@mdv/events'
+import { FixedTimeSource, Logger, MemoryLogDriver } from '@mdv/observability'
 
 const Started = eventType<{ readonly id: string }>('test.thing.started')
 const Finished = eventType<{ readonly id: string }>('test.thing.finished')

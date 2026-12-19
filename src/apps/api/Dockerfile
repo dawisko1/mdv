@@ -44,7 +44,7 @@ FROM deps AS builder
 WORKDIR /repo
 COPY tsconfig.base.json tsconfig.json ./
 COPY src ./src
-RUN npm run build --workspace=@xmled/api
+RUN npm run build --workspace=@mdv/api
 
 # ---------------------------------------------------------------------------
 # Runtime

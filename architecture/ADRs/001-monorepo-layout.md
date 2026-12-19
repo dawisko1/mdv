@@ -49,7 +49,7 @@ everything once.
   the published contracts of other domains.
 - `src/packages/*` hold reusable code with no business meaning.
 - `src/apps/*` hold hosts: they wire a container and mount a view.
-- `tsconfig.base.json` maps every `@xmled/*` name to its source, and that map is
+- `tsconfig.base.json` maps every `@mdv/*` name to its source, and that map is
   reused by Jest and by the bundlers, so module resolution is described once.
 
 ## Impact

@@ -1,4 +1,4 @@
-import { parseSeverity, type Severity } from '@xmled/observability'
+import { parseSeverity, type Severity } from '@mdv/observability'
 import { defineConfig } from './define-config'
 import { env } from './env'
 

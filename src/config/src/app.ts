@@ -19,8 +19,8 @@ export interface AppConfig {
  * Application settings, read from the environment on access.
  */
 export const appConfig: AppConfig = defineConfig<AppConfig>({
-  name: () => 'XMLED',
+  name: () => 'MDV',
   environment: () => env('APP_ENV', 'local') as AppConfig['environment'],
   debug: () => env('NODE_ENV', 'development') !== 'production',
-  dataDirectory: () => 'xmled',
+  dataDirectory: () => 'mdv',
 })

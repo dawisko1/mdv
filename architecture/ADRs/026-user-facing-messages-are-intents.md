@@ -7,7 +7,7 @@ Since: 2026-08-16
 
 ## Proposal
 
-`@xmled/notifications` is the one place the product says what the user should
+`@mdv/notifications` is the one place the product says what the user should
 be told. It publishes intents — a title, a detail, a tone, a code — and holds
 no opinion about how any of it is shown. Each edge subscribes and renders in
 the way its platform makes sense of; the desktop and the browser share one
@@ -75,8 +75,8 @@ NotificationCentre.warn('Could not move that', reason, 'STORAGE')
         └─▶ … a phone, a status line, a screen reader — whatever an edge adds
 ```
 
-`ToastStack` lives in `@xmled/ui` and is purely presentational: items, an edge
-and a dismiss callback. `NotificationHost` lives in `@xmled/workbench`, which
+`ToastStack` lives in `@mdv/ui` and is purely presentational: items, an edge
+and a dismiss callback. `NotificationHost` lives in `@mdv/workbench`, which
 is where a component that knows about the container belongs.
 
 `NOTIFY_EDGE` sets the deployment default and `Preferences.notificationEdge`
@@ -101,9 +101,9 @@ and this ADR is where the pattern is set:
 - An edge renders them by whatever mechanism suits it: a settings window on the
   desktop, a page in a browser, a native settings screen on a phone.
 - The renderer for the desktop and the browser is a shared **organism**, which
-  is a component that knows the container. `@xmled/ui` is deliberately atoms and
+  is a component that knows the container. `@mdv/ui` is deliberately atoms and
   molecules; `NotificationHost` is the first organism and currently sits in
-  `@xmled/workbench`. When there are enough of them to justify it, they move
+  `@mdv/workbench`. When there are enough of them to justify it, they move
   together into their own package, and this is the seam that lets them.
 - `notificationEdge` and `edgeThreshold` are the first two settings that will
   be described that way rather than edited through a command.

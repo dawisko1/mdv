@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/agent",
+  "name": "@mdv/agent",
   "version": "0.1.0",
   "private": true,
   "description": "Agent domain: conversations that reach the product through its capabilities",
@@ -14,9 +14,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/common": "*",
-    "@xmled/events": "*",
-    "@xmled/ioc": "*",
-    "@xmled/observability": "*"
+    "@mdv/common": "*",
+    "@mdv/events": "*",
+    "@mdv/ioc": "*",
+    "@mdv/observability": "*"
   }
 }

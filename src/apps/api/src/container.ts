@@ -1,15 +1,15 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { ApiServiceProvider, ApiTokens } from '@xmled/api-domain'
+import { ApiServiceProvider, ApiTokens } from '@mdv/api-domain'
 import type {
   AccountRepository,
   DocumentRepository,
   PasswordHasher,
   TokenClaims,
   TokenIssuer,
-} from '@xmled/api-domain'
-import { authConfig } from '@xmled/app-config'
-import { ServiceContainer, installProviders } from '@xmled/ioc'
+} from '@mdv/api-domain'
+import { authConfig } from '@mdv/app-config'
+import { ServiceContainer, installProviders } from '@mdv/ioc'
 
 const derive = promisify(scrypt)
 
@@ -65,14 +65,14 @@ export class ScryptHasher implements PasswordHasher {
    */
   public constructor(private readonly pepper: string) {}
 
-  /** {@inheritDoc @xmled/api-domain#PasswordHasher.hash} */
+  /** {@inheritDoc @mdv/api-domain#PasswordHasher.hash} */
   public async hash(password: string): Promise<string> {
     const salt = randomBytes(16).toString('hex')
     const derived = (await derive(`${password}${this.pepper}`, salt, 64)) as Buffer
     return `${salt}:${derived.toString('hex')}`
   }
 
-  /** {@inheritDoc @xmled/api-domain#PasswordHasher.verify} */
+  /** {@inheritDoc @mdv/api-domain#PasswordHasher.verify} */
   public async verify(password: string, hash: string): Promise<boolean> {
     const [salt, stored] = hash.split(':')
     if (!salt || !stored) {
@@ -103,17 +103,17 @@ export class HmacTokenIssuer implements TokenIssuer {
     private readonly accessTtl: number,
   ) {}
 
-  /** {@inheritDoc @xmled/api-domain#TokenIssuer.issueAccess} */
+  /** {@inheritDoc @mdv/api-domain#TokenIssuer.issueAccess} */
   public issueAccess(claims: TokenClaims): string {
     return this.sign(claims, this.accessTtl)
   }
 
-  /** {@inheritDoc @xmled/api-domain#TokenIssuer.issueRefresh} */
+  /** {@inheritDoc @mdv/api-domain#TokenIssuer.issueRefresh} */
   public issueRefresh(claims: TokenClaims): string {
     return this.sign(claims, this.accessTtl * 24)
   }
 
-  /** {@inheritDoc @xmled/api-domain#TokenIssuer.verify} */
+  /** {@inheritDoc @mdv/api-domain#TokenIssuer.verify} */
   public verify(token: string): TokenClaims | null {
     const [payload, signature] = token.split('.')
     if (!payload || !signature || this.signature(payload) !== signature) {

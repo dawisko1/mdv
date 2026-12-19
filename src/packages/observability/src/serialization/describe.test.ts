@@ -1,5 +1,5 @@
-import { ConsoleLogDriver, describe as reduce, render } from '@xmled/observability'
-import type { LogRecord } from '@xmled/observability'
+import { ConsoleLogDriver, describe as reduce, render } from '@mdv/observability'
+import type { LogRecord } from '@mdv/observability'
 
 describe('describing a value for a log', () => {
   it('keeps plain data as it is', () => {

@@ -1,9 +1,9 @@
-import { EditorTokens } from '@xmled/editor'
-import { Events, EventTokens, type EventBus } from '@xmled/events'
-import { IndexerTokens, type IndexerFacade } from '@xmled/indexer'
-import { StorageTokens } from '@xmled/storage'
-import type { Container, MutableContainer, ServiceContainer, ServiceProvider } from '@xmled/ioc'
-import { WorkspaceTokens } from '@xmled/workspace'
+import { EditorTokens } from '@mdv/editor'
+import { Events, EventTokens, type EventBus } from '@mdv/events'
+import { IndexerTokens, type IndexerFacade } from '@mdv/indexer'
+import { StorageTokens } from '@mdv/storage'
+import type { Container, MutableContainer, ServiceContainer, ServiceProvider } from '@mdv/ioc'
+import { WorkspaceTokens } from '@mdv/workspace'
 import type { OpenWorkspaceRoot } from '../adapters/open-workspace-root'
 import { EditorVocabularyContributor, IndexedVocabularySource } from '../adapters/vocabulary-index'
 import { indexWorkspaceGraph } from '../indexing'
@@ -28,7 +28,7 @@ async function refreshFromStorage(
  * reads the index back, and saving a document refreshes what it contributed.
  */
 export class WorkspaceIndexServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'workspace-index'
 
   /**
@@ -39,7 +39,7 @@ export class WorkspaceIndexServiceProvider implements ServiceProvider {
    */
   public constructor(private readonly root: OpenWorkspaceRoot) {}
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     container.singleton(
       EditorTokens.VocabularyIndex,
@@ -47,7 +47,7 @@ export class WorkspaceIndexServiceProvider implements ServiceProvider {
     )
   }
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.boot} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.boot} */
   public boot(container: Container): void {
     container
       .resolve(IndexerTokens.Contributors)

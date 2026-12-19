@@ -1,5 +1,5 @@
-import type { FileEntry, FileSystemPort } from '@xmled/common'
-import type { StorageFacade } from '@xmled/storage/abstractions'
+import type { FileEntry, FileSystemPort } from '@mdv/common'
+import type { StorageFacade } from '@mdv/storage/abstractions'
 
 /**
  * Serves the narrow file port from the storage domain.
@@ -19,32 +19,32 @@ export class DriverFileSystem implements FileSystemPort {
    */
   public constructor(private readonly storage: StorageFacade) {}
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.read} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.read} */
   public read(path: string): Promise<string> {
     return this.storage.read(path)
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.write} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.write} */
   public write(path: string, contents: string): Promise<void> {
     return this.storage.write(path, contents)
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.measure} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.measure} */
   public measure(path: string): Promise<number> {
     return this.storage.measure(path)
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.readRange} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.readRange} */
   public readRange(path: string, start: number, end: number): Promise<string> {
     return this.storage.readRange(path, start, end)
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.exists} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.exists} */
   public exists(path: string): Promise<boolean> {
     return this.storage.exists(path)
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.list} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.list} */
   public async list(path: string): Promise<readonly FileEntry[]> {
     const children = await this.storage.children(path)
     return children.map((node) => ({

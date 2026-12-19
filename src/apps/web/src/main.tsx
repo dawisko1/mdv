@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@xmled/ui/styles.css'
+import '@mdv/ui/styles.css'
 import { App } from './app'
 
 const host = document.getElementById('root')

@@ -1,5 +1,5 @@
-import { SelfClosingService, XmlParser, XmlScanner } from '@xmled/editor'
-import type { SelfCloseEdit } from '@xmled/editor'
+import { SelfClosingService, XmlParser, XmlScanner } from '@mdv/editor'
+import type { SelfCloseEdit } from '@mdv/editor'
 
 const parser = new XmlParser(new XmlScanner())
 const service = new SelfClosingService()

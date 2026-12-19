@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { AgentDriver, ConversationRepository } from './contracts'
 import type { AgentFacade } from './facade/agent-facade'
 

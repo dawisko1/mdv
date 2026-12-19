@@ -7,7 +7,7 @@ image actually contains.
 flowchart TB
   browser["Browser<br/><i>one origin: http://localhost:8080</i>"]
 
-  subgraph host["Docker host — network: xmled"]
+  subgraph host["Docker host — network: mdv"]
     subgraph webc["web · nginx:1.27-alpine"]
       static["static bundle<br/><i>dist/builds/web/0.1.0</i>"]
       proxy["/api/ → api:4000<br/><i>prefix stripped</i>"]

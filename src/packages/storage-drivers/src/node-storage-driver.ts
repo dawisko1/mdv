@@ -18,7 +18,7 @@ import {
   type StorageCapabilities,
   type StorageDriver,
   type StorageNode,
-} from '@xmled/storage/abstractions'
+} from '@mdv/storage/abstractions'
 
 /**
  * Settings of a disk-backed storage.
@@ -50,10 +50,10 @@ export interface NodeStorageDriverOptions {
  * driver nobody else can reuse (ADR 024).
  */
 export class NodeStorageDriver implements StorageDriver {
-  /** {@inheritDoc @xmled/storage#StorageDriver.name} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.name} */
   public readonly name = 'node'
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.capabilities} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.capabilities} */
   public readonly capabilities: StorageCapabilities
 
   /**
@@ -65,7 +65,7 @@ export class NodeStorageDriver implements StorageDriver {
     this.capabilities = { ...fullCapabilities, browse: options.browse !== undefined }
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.list} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.list} */
   public async list(path: string): Promise<readonly StorageNode[]> {
     const directory = this.guard(path)
     const entries = await readdir(directory, { withFileTypes: true })
@@ -74,7 +74,7 @@ export class NodeStorageDriver implements StorageDriver {
     )
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.read} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.read} */
   public async read(path: string): Promise<string> {
     const target = this.guard(path)
     // Reading a directory fails as `EISDIR` from inside the platform, several
@@ -86,7 +86,7 @@ export class NodeStorageDriver implements StorageDriver {
     return readFile(target, 'utf8')
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.write} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.write} */
   public async write(path: string, contents: string): Promise<void> {
     const target = this.guard(path)
     // A new document in a new folder is one gesture for the user; it should
@@ -95,12 +95,12 @@ export class NodeStorageDriver implements StorageDriver {
     await writeFile(target, contents, 'utf8')
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.createFolder} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.createFolder} */
   public async createFolder(path: string): Promise<void> {
     await mkdir(this.guard(path), { recursive: true })
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.remove} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.remove} */
   public async remove(path: string, kind: NodeKind, recursive: boolean): Promise<void> {
     const target = this.guard(path)
     if (kind === 'file') {
@@ -110,14 +110,14 @@ export class NodeStorageDriver implements StorageDriver {
     await rm(target, { recursive, force: false })
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.move} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.move} */
   public async move(from: string, to: string): Promise<void> {
     const target = this.guard(to)
     await mkdir(dirname(target), { recursive: true })
     await rename(this.guard(from), target)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.exists} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.exists} */
   public async exists(path: string): Promise<boolean> {
     try {
       await stat(this.guard(path))
@@ -127,17 +127,17 @@ export class NodeStorageDriver implements StorageDriver {
     }
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.browse} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.browse} */
   public browse(): Promise<string | null> {
     return this.options.browse?.() ?? Promise.resolve(null)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.measure} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.measure} */
   public async measure(path: string): Promise<number> {
     return (await stat(this.guard(path))).size
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.readRange} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.readRange} */
   public async readRange(path: string, start: number, end: number): Promise<string> {
     const handle = await open(this.guard(path), 'r')
     try {
@@ -150,7 +150,7 @@ export class NodeStorageDriver implements StorageDriver {
     }
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.replaceRange} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.replaceRange} */
   public async replaceRange(path: string, start: number, end: number, text: string): Promise<void> {
     const target = this.guard(path)
     const replacement = Buffer.from(text, 'utf8')

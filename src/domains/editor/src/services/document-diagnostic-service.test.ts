@@ -1,4 +1,4 @@
-import { MemoryStorageDriver } from '@xmled/storage-drivers'
+import { MemoryStorageDriver } from '@mdv/storage-drivers'
 import type { RangedStorage, WorkProgress } from '../contracts'
 import { diagnostic, type Diagnostic } from '../model'
 import { PASS_CHUNK_BYTES, DocumentPassService } from './document-pass-service'

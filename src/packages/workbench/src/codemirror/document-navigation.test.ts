@@ -1,9 +1,9 @@
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { createApplicationContainer } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import { EditorTokens } from '@xmled/editor'
-import { defaultPreferences } from '@xmled/workspace'
+import { createApplicationContainer } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import { EditorTokens } from '@mdv/editor'
+import { defaultPreferences } from '@mdv/workspace'
 import { buildEditorExtensions } from './extensions'
 
 const WINDOW = '<root>\n  <item />\n  <item />\n</root>\n'

@@ -1,6 +1,6 @@
 // noinspection TypeScriptRedundantGenericType
 
-import { collapseWhitespace, err, indentOf, ok, type Result } from '@xmled/common'
+import { collapseWhitespace, err, indentOf, ok, type Result } from '@mdv/common'
 import type { DocumentFormatter, DocumentParser } from '../contracts'
 import { defaultFormatOptions, type FormatOptions, type XmlElement, type XmlNode } from '../model'
 

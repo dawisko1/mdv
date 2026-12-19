@@ -27,7 +27,7 @@ export interface ServerDatabaseConfig {
 export const serverDatabaseConfig: ServerDatabaseConfig = defineConfig<ServerDatabaseConfig>({
   host: () => env('DB_HOST', '127.0.0.1'),
   port: () => envNumber('DB_PORT', 5432),
-  database: () => env('DB_NAME', 'xmled'),
-  user: () => env('DB_USER', 'xmled'),
+  database: () => env('DB_NAME', 'mdv'),
+  user: () => env('DB_USER', 'mdv'),
   password: () => env('DB_PASSWORD'),
 })

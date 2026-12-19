@@ -5,7 +5,7 @@ import {
   InvalidDocumentError,
   RegistrationError,
   UnauthenticatedError,
-} from '@xmled/api-domain'
+} from '@mdv/api-domain'
 
 /**
  * What the client is told about a failure.

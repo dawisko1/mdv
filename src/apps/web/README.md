@@ -7,7 +7,7 @@ between this app and the desktop one is `src/adapters/http-adapters.ts`, where
 the same ports are implemented over the API instead of over IPC.
 
 ```bash
-npm run dev --workspace=@xmled/web
+npm run dev --workspace=@mdv/web
 ```
 
 Requires the API to be running; see `src/apps/api`.

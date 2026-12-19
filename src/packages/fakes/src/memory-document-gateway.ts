@@ -1,10 +1,10 @@
-import { documentIdFromPath, ok, type Result } from '@xmled/common'
+import { documentIdFromPath, ok, type Result } from '@mdv/common'
 import type {
   CorrectionOutcome,
   DocumentGateway,
   OpenedDocument,
   RevealedDocument,
-} from '@xmled/workspace/abstractions'
+} from '@mdv/workspace/abstractions'
 import type { MemoryFileSystem } from './memory-file-system'
 
 /**
@@ -51,7 +51,7 @@ export class MemoryDocumentGateway implements DocumentGateway {
     return { document, at: 0 }
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.open} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.open} */
   public async open(path: string): Promise<OpenedDocument | null> {
     if (!(await this.files.exists(path))) {
       return null
@@ -65,13 +65,13 @@ export class MemoryDocumentGateway implements DocumentGateway {
     }
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.save} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.save} */
   public async save(document: OpenedDocument): Promise<void> {
     await this.files.write(document.path, document.content)
     this.saved.push(document.path)
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.format} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.format} */
   public format(source: string): Result<string, Error> {
     return ok(source.trim())
   }
@@ -89,12 +89,12 @@ export class MemoryDocumentGateway implements DocumentGateway {
    */
   // A fake holds every document whole, so correcting the file and correcting
   // the held text are the same act.
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAllInFile} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.fixAllInFile} */
   public async fixAllInFile(document: OpenedDocument): Promise<CorrectionOutcome> {
     return this.fixAll(document.id, document.content)
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.fixAll} */
   public fixAll(_documentId: string, source: string): CorrectionOutcome {
     return { content: source, applied: 0, unfixable: 0 }
   }

@@ -48,7 +48,7 @@ that goes stale.
 
 ```bash
 npm run docs                       # TypeDoc → the docs app
-npm run generate --workspace=@xmled/api-docs   # TSOA → OpenAPI
+npm run generate --workspace=@mdv/api-docs   # TSOA → OpenAPI
 ```
 
 Both outputs are generated and therefore git-ignored; the sources of truth are

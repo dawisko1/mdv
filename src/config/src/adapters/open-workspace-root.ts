@@ -1,4 +1,4 @@
-import type { WorkspaceRootPort } from '@xmled/common'
+import type { WorkspaceRootPort } from '@mdv/common'
 
 /**
  * The workspace that is open right now.
@@ -17,7 +17,7 @@ export class OpenWorkspaceRoot implements WorkspaceRootPort {
    */
   public constructor(private root: string) {}
 
-  /** {@inheritDoc @xmled/common#WorkspaceRootPort.current} */
+  /** {@inheritDoc @mdv/common#WorkspaceRootPort.current} */
   public current(): string {
     return this.root
   }

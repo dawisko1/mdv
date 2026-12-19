@@ -7,7 +7,7 @@ Since: 2026-08-15
 
 ## Proposal
 
-Add `@xmled/observability`: one semantic instrument — `log`, `unsafe`,
+Add `@mdv/observability`: one semantic instrument — `log`, `unsafe`,
 `measure` — resolved from the container, writing structured records to a
 `LogDriver` that maps them onto whatever the platform offers. `LOG_SEVERITY`
 sets the threshold.

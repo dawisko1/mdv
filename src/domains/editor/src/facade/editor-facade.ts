@@ -1,6 +1,6 @@
 // noinspection TypeScriptRedundantGenericType
 
-import type { Observable, Result, TextRange } from '@xmled/common'
+import type { Observable, Result, TextRange } from '@mdv/common'
 import type {
   CompletionProvider,
   DocumentFormatter,

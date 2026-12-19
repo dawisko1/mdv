@@ -1,5 +1,5 @@
-import { isErr, isOk } from '@xmled/common'
-import { XmlFormatter } from '@xmled/editor'
+import { isErr, isOk } from '@mdv/common'
+import { XmlFormatter } from '@mdv/editor'
 import { XmlParser } from './xml-parser'
 
 const formatter = new XmlFormatter(new XmlParser())

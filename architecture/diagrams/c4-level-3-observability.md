@@ -19,7 +19,7 @@ flowchart TB
     apilog["Logger scope=api"]
   end
 
-  subgraph obs["@xmled/observability"]
+  subgraph obs["@mdv/observability"]
     facade["Logger<br/><i>log · unsafe · measure</i>"]
     driver[["LogDriver"]]
     console["ConsoleLogDriver"]

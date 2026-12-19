@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { FileExplorer } from '@xmled/workbench'
+import { FileExplorer } from '@mdv/workbench'
 import { StoryHost } from './support/story-host'
 
 /**

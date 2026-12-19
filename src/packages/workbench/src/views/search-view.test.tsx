@@ -1,11 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createApplicationContainer } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import type { Container } from '@xmled/ioc'
-import { StorageTokens } from '@xmled/storage'
-import { WorkspaceTokens } from '@xmled/workspace'
-import { ContainerProvider } from '@xmled/workbench'
+import { createApplicationContainer } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import type { Container } from '@mdv/ioc'
+import { StorageTokens } from '@mdv/storage'
+import { WorkspaceTokens } from '@mdv/workspace'
+import { ContainerProvider } from '@mdv/workbench'
 import { SearchView } from './search-view'
 
 const WORKSPACE = {

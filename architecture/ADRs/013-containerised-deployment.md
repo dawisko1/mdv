@@ -39,7 +39,7 @@ cloud host, not only on a developer machine.
   in ADR 009, and it would have split desktop and server persistence in two.
 - **Running the API from `tsc` output** — rejected: workspace packages are
   consumed as TypeScript source (ADR 001) and `tsc` does not rewrite import
-  specifiers, so the emitted JavaScript cannot resolve `@xmled/*` at runtime.
+  specifiers, so the emitted JavaScript cannot resolve `@mdv/*` at runtime.
 - **Shipping `node_modules` in the runtime image** — rejected: a bundle is
   smaller, starts faster and cannot drift from what was built.
 - **Kubernetes manifests now** — rejected as premature. Compose describes the

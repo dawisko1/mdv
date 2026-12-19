@@ -1,4 +1,4 @@
-import { ServiceContainer } from '@xmled/ioc'
+import { ServiceContainer } from '@mdv/ioc'
 import type { AgentPolicy } from '../model'
 import { SkillCatalogue } from './skill-catalogue'
 

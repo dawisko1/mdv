@@ -1,4 +1,4 @@
-import { Emitter, type Disposer, type Observable } from '@xmled/common'
+import { Emitter, type Disposer, type Observable } from '@mdv/common'
 import type { Capability, ContainerEvent } from './capability'
 import { describeToken, type Token } from './token'
 

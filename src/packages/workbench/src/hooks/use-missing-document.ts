@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
-import { Events, EventTokens } from '@xmled/events/abstractions'
-import { StorageTokens, baseName, parentOf } from '@xmled/storage/abstractions'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
+import { Events, EventTokens } from '@mdv/events/abstractions'
+import { StorageTokens, baseName, parentOf } from '@mdv/storage/abstractions'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
 import { useService } from '../container/container-context'
 
 /**

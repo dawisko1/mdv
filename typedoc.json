@@ -1,6 +1,6 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "name": "XMLED API Reference",
+  "name": "MDV API Reference",
   "entryPointStrategy": "expand",
   "entryPoints": [
     "src/packages/common/src/index.ts",

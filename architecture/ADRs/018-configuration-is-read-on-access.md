@@ -9,7 +9,7 @@ Since: 2026-08-15
 
 Configuration objects resolve each field when it is read, not when their module
 is imported. A Node entry point loads `.env` files through
-`@xmled/app-config/environment`, which cascades from the working directory
+`@mdv/app-config/environment`, which cascades from the working directory
 upwards and never overwrites a variable the real environment already set.
 
 ## Purpose
@@ -65,7 +65,7 @@ export const apiConfig: ApiConfig = defineConfig<ApiConfig>({
 reading `.env.local` then `.env` in each directory, applying nearest-first and
 skipping any name already present in `process.env`.
 
-It lives at the subpath `@xmled/app-config/environment` rather than in the
+It lives at the subpath `@mdv/app-config/environment` rather than in the
 package barrel, because it imports `node:fs`: a browser bundle that pulled it
 in would break exactly as ADR 014 describes.
 

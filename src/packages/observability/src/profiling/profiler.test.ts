@@ -6,7 +6,7 @@ import {
   FixedTimeSource,
   traceDocument,
   type ProfileSpan,
-} from '@xmled/observability'
+} from '@mdv/observability'
 
 function loggerWith(
   enabled: boolean,

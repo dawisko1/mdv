@@ -1,12 +1,12 @@
-import type { ClockPort, LoggerPort } from '@xmled/common'
-import { FixedTimeSource, MemoryLogDriver } from '@xmled/observability'
-import { MemoryStorageDriver } from '@xmled/storage-drivers'
-import type { StorageDriver } from '@xmled/storage/abstractions'
+import type { ClockPort, LoggerPort } from '@mdv/common'
+import { FixedTimeSource, MemoryLogDriver } from '@mdv/observability'
+import { MemoryStorageDriver } from '@mdv/storage-drivers'
+import type { StorageDriver } from '@mdv/storage/abstractions'
 import type {
   PreferencesRepository,
   Preferences,
   SessionRepository,
-} from '@xmled/workspace/abstractions'
+} from '@mdv/workspace/abstractions'
 import { FixedClock } from './fixed-clock'
 import { MemoryLogger } from './memory-logger'
 import { MemoryPreferencesRepository } from './memory-preferences-repository'

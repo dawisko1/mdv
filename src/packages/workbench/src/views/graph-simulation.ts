@@ -1,5 +1,5 @@
-import type { DocumentId } from '@xmled/editor/abstractions'
-import type { GraphLayout, NodePosition } from '@xmled/link-viewer/abstractions'
+import type { DocumentId } from '@mdv/editor/abstractions'
+import type { GraphLayout, NodePosition } from '@mdv/link-viewer/abstractions'
 
 /** The part of a graph the simulation reads. */
 export interface Simulated {

@@ -1,4 +1,4 @@
-import type { FileSystemPort } from '@xmled/common'
+import type { FileSystemPort } from '@mdv/common'
 import type { FileNode } from '../model'
 
 const HIDDEN = /^(\.|node_modules$|dist$|out$)/

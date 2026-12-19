@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
-import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import type { Container } from '@xmled/ioc'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
-import { ContainerProvider } from '@xmled/workbench'
+import { createApplicationContainer, indexWorkspaceGraph } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import type { Container } from '@mdv/ioc'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
+import { ContainerProvider } from '@mdv/workbench'
 
 /**
  * Props of {@link StoryHost}.
@@ -24,7 +24,7 @@ export interface StoryHostProps {
 /**
  * Boots the real application container over in-memory boundaries.
  *
- * Storybook runs in a browser, so it binds `@xmled/fakes` where the desktop
+ * Storybook runs in a browser, so it binds `@mdv/fakes` where the desktop
  * binds SQLite and IPC. Everything above those bindings — the container, the
  * providers, the domains, the workbench — is the code that ships, which is
  * what makes a story worth looking at.

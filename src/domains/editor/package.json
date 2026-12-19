@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/editor",
+  "name": "@mdv/editor",
   "version": "0.1.0",
   "private": true,
   "description": "XML editing domain: scanning, parsing, formatting, completion and language checking",
@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/common": "*",
-    "@xmled/ioc": "*"
+    "@mdv/common": "*",
+    "@mdv/ioc": "*"
   }
 }

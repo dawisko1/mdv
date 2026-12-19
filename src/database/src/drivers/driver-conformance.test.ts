@@ -1,4 +1,4 @@
-import { NodeSqliteConnection } from '@xmled/testing'
+import { NodeSqliteConnection } from '@mdv/testing'
 import { MemoryDriver } from './memory-driver'
 import { SqlDriver } from './sql-driver'
 import type { PersistenceDriver } from './driver'

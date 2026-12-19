@@ -5,8 +5,8 @@ import {
   Registry,
   type MutableContainer,
   type ServiceProvider,
-} from '@xmled/ioc'
-import type { WorkspaceRootPort } from '@xmled/common'
+} from '@mdv/ioc'
+import type { WorkspaceRootPort } from '@mdv/common'
 import type { IndexContributor } from './contracts'
 import { IndexerFacade } from './facade/indexer-facade'
 import { FileResourceSource } from './repositories/file-resource-source'

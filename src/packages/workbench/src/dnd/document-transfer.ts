@@ -6,7 +6,7 @@
  * recognise its own payload while the pointer is still moving, when browsers
  * expose the types of a transfer but not its contents.
  */
-export const DOCUMENT_MEDIA_TYPE = 'application/x-xmled-document'
+export const DOCUMENT_MEDIA_TYPE = 'application/x-mdv-document'
 
 /**
  * Media type identifying an open tab dragged inside the workbench.
@@ -15,7 +15,7 @@ export const DOCUMENT_MEDIA_TYPE = 'application/x-xmled-document'
  * things on drop: a document arrives, a tab relocates. A drop zone can tell
  * them apart from the media type alone, before the payload is readable.
  */
-export const TAB_MEDIA_TYPE = 'application/x-xmled-tab'
+export const TAB_MEDIA_TYPE = 'application/x-mdv-tab'
 
 /**
  * The part of `DataTransfer` this module uses.

@@ -1,4 +1,4 @@
-import type { DocumentDescriptor, DocumentId, ReferenceIndexPort } from '@xmled/editor'
+import type { DocumentDescriptor, DocumentId, ReferenceIndexPort } from '@mdv/editor'
 import type { LinkFacade } from '../facade/link-facade'
 
 /**
@@ -16,12 +16,12 @@ export class LinkReferenceIndex implements ReferenceIndexPort {
    */
   public constructor(private readonly links: LinkFacade) {}
 
-  /** {@inheritDoc @xmled/editor#ReferenceIndexPort.documents} */
+  /** {@inheritDoc @mdv/editor#ReferenceIndexPort.documents} */
   public documents(): readonly DocumentDescriptor[] {
     return this.links.documentsIndexed()
   }
 
-  /** {@inheritDoc @xmled/editor#ReferenceIndexPort.anchors} */
+  /** {@inheritDoc @mdv/editor#ReferenceIndexPort.anchors} */
   public anchors(documentId: DocumentId): readonly string[] {
     return this.links.anchorsOf(documentId)
   }

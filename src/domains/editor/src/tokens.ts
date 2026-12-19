@@ -1,4 +1,4 @@
-import { type Registry, token } from '@xmled/ioc'
+import { type Registry, token } from '@mdv/ioc'
 import type {
   CompletionProvider,
   DiagnosticProvider,

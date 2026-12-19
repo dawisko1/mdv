@@ -1,4 +1,4 @@
-import type { Disposer } from '@xmled/common'
+import type { Disposer } from '@mdv/common'
 import type { Command } from '../model'
 
 /**

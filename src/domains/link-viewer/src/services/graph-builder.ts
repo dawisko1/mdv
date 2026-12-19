@@ -1,4 +1,4 @@
-import type { DocumentId } from '@xmled/editor'
+import type { DocumentId } from '@mdv/editor'
 import type { GraphAssembler } from '../contracts'
 import type { DocumentGraph, DocumentLinks, GraphEdge, GraphNode } from '../model'
 

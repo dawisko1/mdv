@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { DocumentMetrics } from '@xmled/editor/abstractions'
+import type { DocumentMetrics } from '@mdv/editor/abstractions'
 import { useDocumentInFocus } from '../hooks/use-document-in-focus'
 import { useDocumentMetrics } from '../hooks/use-document-metrics'
 import { useWorkspaceState } from '../hooks/use-workspace-state'

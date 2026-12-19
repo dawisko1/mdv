@@ -1,5 +1,5 @@
-import { Events, EventTokens } from '@xmled/events'
-import type { Container, MutableContainer, ServiceProvider } from '@xmled/ioc'
+import { Events, EventTokens } from '@mdv/events'
+import type { Container, MutableContainer, ServiceProvider } from '@mdv/ioc'
 
 /**
  * Republishes what the container says about itself onto the event bus.
@@ -14,15 +14,15 @@ import type { Container, MutableContainer, ServiceProvider } from '@xmled/ioc'
  * already declared what it offers.
  */
 export class ContainerLifecycleServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'container-lifecycle'
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     void container
   }
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.boot} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.boot} */
   public boot(container: Container): void {
     const events = container.resolve(EventTokens.Bus)
 

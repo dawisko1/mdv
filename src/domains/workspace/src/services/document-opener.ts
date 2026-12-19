@@ -1,4 +1,4 @@
-import { uid } from '@xmled/common'
+import { uid } from '@mdv/common'
 import type { DocumentGateway, OpenedDocument } from '../contracts'
 import type { TabState } from '../model'
 import { addTab, tabsOf } from './layout-operations'

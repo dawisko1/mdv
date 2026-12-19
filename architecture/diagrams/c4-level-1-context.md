@@ -1,13 +1,13 @@
 # C4 Level 1 — System Context
 
-Who uses XMLED and what it touches.
+Who uses MDV and what it touches.
 
 ```mermaid
 flowchart TB
   author["Author<br/><i>writes and links XML documents</i>"]
   reviewer["Reviewer<br/><i>reads and comments, phase 2</i>"]
 
-  subgraph product["XMLED"]
+  subgraph product["MDV"]
     system["XML editor and document graph<br/><i>desktop, web and mobile</i>"]
   end
 

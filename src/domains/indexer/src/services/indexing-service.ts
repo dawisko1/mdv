@@ -1,5 +1,5 @@
-import { Emitter, type Observable } from '@xmled/common'
-import type { Registry } from '@xmled/ioc'
+import { Emitter, type Observable } from '@mdv/common'
+import type { Registry } from '@mdv/ioc'
 import type { IndexContributor, IndexStore, ResourceSource } from '../contracts'
 import type {
   IndexQuery,

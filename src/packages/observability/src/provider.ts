@@ -1,4 +1,4 @@
-import type { MutableContainer, ServiceProvider } from '@xmled/ioc'
+import type { MutableContainer, ServiceProvider } from '@mdv/ioc'
 import type { LogDriver, LoggingSettings, ProfileSink, TimeSource, TraceFactory } from './contracts'
 import { Logger } from './facade/logger'
 import { ConsoleLogDriver } from './drivers/console-log-driver'

@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/workbench",
+  "name": "@mdv/workbench",
   "version": "0.1.0",
   "private": true,
   "description": "Host-independent React workbench: editor, tree view, graph, tabs, panels and palette",
@@ -22,12 +22,12 @@
     "@codemirror/state": "^6.4.1",
     "@codemirror/view": "^6.34.1",
     "@lezer/highlight": "^1.2.1",
-    "@xmled/common": "*",
-    "@xmled/editor": "*",
-    "@xmled/ioc": "*",
-    "@xmled/link-viewer": "*",
-    "@xmled/ui": "*",
-    "@xmled/workspace": "*"
+    "@mdv/common": "*",
+    "@mdv/editor": "*",
+    "@mdv/ioc": "*",
+    "@mdv/link-viewer": "*",
+    "@mdv/ui": "*",
+    "@mdv/workspace": "*"
   },
   "peerDependencies": {
     "react": "^18.3.1",

@@ -1,11 +1,11 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createApplicationContainer } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import type { Container } from '@xmled/ioc'
-import { WorkspaceCapabilities, WorkspaceTokens, tabsOf, panelsOf } from '@xmled/workspace'
-import { ContainerProvider } from '@xmled/workbench'
-import { Workbench } from '@xmled/workbench'
-import { DOCUMENT_MEDIA_TYPE, TAB_MEDIA_TYPE } from '@xmled/workbench'
+import { createApplicationContainer } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import type { Container } from '@mdv/ioc'
+import { WorkspaceCapabilities, WorkspaceTokens, tabsOf, panelsOf } from '@mdv/workspace'
+import { ContainerProvider } from '@mdv/workbench'
+import { Workbench } from '@mdv/workbench'
+import { DOCUMENT_MEDIA_TYPE, TAB_MEDIA_TYPE } from '@mdv/workbench'
 
 /**
  * A `DataTransfer` good enough for the handlers under test.

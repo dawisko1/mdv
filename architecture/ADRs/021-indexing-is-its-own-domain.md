@@ -8,7 +8,7 @@ Since: 2026-08-15
 ## Proposal
 
 Completion draws on an index of the whole workspace, and that index is a domain
-of its own — `@xmled/indexer` — that knows nothing about XML, documents, or the
+of its own — `@mdv/indexer` — that knows nothing about XML, documents, or the
 workspace. It scans a corpus of _resources_, lets registered _contributors_
 extract _entries_ from them, and answers _queries_. The editor teaches it what
 XML vocabulary is; the configuration layer introduces the two.
@@ -43,7 +43,7 @@ prefix queries" belongs to a domain that parses markup.
 - **An XML-aware index** — rejected: it would have to be replaced the first time
   anything other than markup is indexed. The contributor seam costs one
   interface and removes that ceiling.
-- **The editor depending on `@xmled/indexer` directly** — rejected: it is a
+- **The editor depending on `@mdv/indexer` directly** — rejected: it is a
   cross-domain import. Each side declares what it needs and the configuration
   layer adapts (ADR 003).
 - **Scanning during `boot`** — rejected: opening a large workspace would block

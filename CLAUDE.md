@@ -1,6 +1,6 @@
 # Project instructions
 
-XMLED — an Obsidian-like XML editor. Read `README.md` first, then the ADRs in
+MDV — an Obsidian-like XML editor. Read `README.md` first, then the ADRs in
 `architecture/ADRs`.
 
 ## Non-negotiables

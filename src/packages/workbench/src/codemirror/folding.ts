@@ -1,6 +1,6 @@
 import { codeFolding, foldGutter, foldService } from '@codemirror/language'
 import type { Extension } from '@codemirror/state'
-import type { EditorFacade } from '@xmled/editor/abstractions'
+import type { EditorFacade } from '@mdv/editor/abstractions'
 
 /**
  * Folding driven by the editor domain's own tree.

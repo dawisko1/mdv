@@ -1,6 +1,6 @@
-import { Registry } from '@xmled/ioc'
-import type { IndexContributor, IndexedResource, ResourceSource } from '@xmled/indexer'
-import { InMemoryIndexStore, IndexingService } from '@xmled/indexer'
+import { Registry } from '@mdv/ioc'
+import type { IndexContributor, IndexedResource, ResourceSource } from '@mdv/indexer'
+import { InMemoryIndexStore, IndexingService } from '@mdv/indexer'
 
 /** Corpus held in a plain map, keyed by locator. */
 class MapSource implements ResourceSource {

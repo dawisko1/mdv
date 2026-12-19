@@ -1,5 +1,5 @@
-import type { ProfileSpan } from '@xmled/observability'
-import { MemoryStorageDriver, TraceFileSink } from '@xmled/storage-drivers'
+import type { ProfileSpan } from '@mdv/observability'
+import { MemoryStorageDriver, TraceFileSink } from '@mdv/storage-drivers'
 
 const span = (operation: string, durationMs: number): ProfileSpan => ({
   operation,

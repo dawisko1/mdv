@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/api",
+  "name": "@mdv/api",
   "version": "0.1.0",
   "private": true,
   "description": "HTTP API of the online product",
@@ -18,12 +18,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/api-domain": "*",
-    "@xmled/app-config": "*",
-    "@xmled/common": "*",
-    "@xmled/database": "*",
-    "@xmled/ioc": "*",
-    "@xmled/observability": "*",
+    "@mdv/api-domain": "*",
+    "@mdv/app-config": "*",
+    "@mdv/common": "*",
+    "@mdv/database": "*",
+    "@mdv/ioc": "*",
+    "@mdv/observability": "*",
     "cors": "^2.8.5",
     "express": "^4.21.1",
     "pg": "^8.13.1",

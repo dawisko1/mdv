@@ -41,7 +41,7 @@ one reaches for the full entry point instead (ADR 023).
     (like `editor.reference-index`) comes after the binding it replaces.
 
 11. **Test it** next to the code, building a real container with in-memory
-    bindings from `@xmled/testing`.
+    bindings from `@mdv/testing`.
 
 12. **Record the decision** if the domain introduces one: a new ADR, numbered,
     kebab-case, following `000-adr-template.md`.

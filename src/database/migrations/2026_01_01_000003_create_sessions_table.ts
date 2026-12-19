@@ -1,4 +1,4 @@
-import type { Migration, SchemaOperations } from '@xmled/database'
+import type { Migration, SchemaOperations } from '@mdv/database'
 
 /**
  * Creates the table holding the return point of each workspace.

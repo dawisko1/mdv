@@ -3,18 +3,18 @@ import {
   createApplicationContainer,
   indexWorkspaceGraph,
   observabilityConfig,
-} from '@xmled/app-config'
-import type { Container } from '@xmled/ioc'
+} from '@mdv/app-config'
+import type { Container } from '@mdv/ioc'
 import {
   ConsoleLogDriver,
   Logger,
   PlatformTimeSource,
   RandomTraceFactory,
-} from '@xmled/observability'
-import { ApiError, HttpClient, XmledClient, type SessionDto } from '@xmled/sdk'
-import { ContainerProvider, Workbench } from '@xmled/workbench'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
-import { HttpStorageDriver } from '@xmled/storage-drivers'
+} from '@mdv/observability'
+import { ApiError, HttpClient, MdvClient, type SessionDto } from '@mdv/sdk'
+import { ContainerProvider, Workbench } from '@mdv/workbench'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
+import { HttpStorageDriver } from '@mdv/storage-drivers'
 import { LocalPreferencesRepository, LocalSessionRepository } from './adapters/http-adapters'
 import { SessionStore } from './session/session-store'
 import { SignInScreen } from './screens/sign-in-screen'
@@ -53,7 +53,7 @@ export function App(): ReactElement {
 
   const client = useMemo(
     () =>
-      new XmledClient(
+      new MdvClient(
         new HttpClient({
           baseUrl: import.meta.env.VITE_API_URL ?? '/api',
           accessToken: () => sessions.read()?.accessToken ?? null,

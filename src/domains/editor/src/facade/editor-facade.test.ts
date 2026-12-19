@@ -1,5 +1,5 @@
-import { CoreTokens, ServiceContainer, installProviders, type Registry } from '@xmled/ioc'
-import type { FileSystemPort } from '@xmled/common'
+import { CoreTokens, ServiceContainer, installProviders, type Registry } from '@mdv/ioc'
+import type { FileSystemPort } from '@mdv/common'
 import { EditorTokens } from '../tokens'
 import { EditorServiceProvider } from '../provider'
 import type { DiagnosticProvider } from '../contracts'

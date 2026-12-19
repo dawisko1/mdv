@@ -1,4 +1,4 @@
-import { Emitter, type Observable } from '@xmled/common'
+import { Emitter, type Observable } from '@mdv/common'
 import type { LongWork, RangedStorage, WorkProgress } from '../contracts'
 import { CHECKPOINT_BYTES, DocumentLines, countLineBreaks } from '../model'
 import type { DocumentPassService } from './document-pass-service'

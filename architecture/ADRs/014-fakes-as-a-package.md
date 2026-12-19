@@ -8,7 +8,7 @@ Since: 2026-08-15
 ## Proposal
 
 Publish the in-memory implementations of every port as a first-class package,
-`@xmled/fakes`, keep only Node-bound doubles in `tests/`, and forbid an
+`@mdv/fakes`, keep only Node-bound doubles in `tests/`, and forbid an
 application from importing `tests/`.
 
 ## Purpose
@@ -74,7 +74,7 @@ while an app never reaches the Node-only doubles.
   package asserts that no file under `src/packages/fakes` imports a Node
   built-in, so the failure that started this cannot return silently.
 - Fixing the Storybook host uncovered a second defect: two dozen files imported
-  their own package barrel (`@xmled/workbench` from inside the workbench),
+  their own package barrel (`@mdv/workbench` from inside the workbench),
   creating module cycles that Rollup warns can break execution order. Those are
   now relative imports.
 - Anything genuinely needing Node stays in `tests/` and is unavailable to apps

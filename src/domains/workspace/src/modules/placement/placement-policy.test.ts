@@ -1,4 +1,4 @@
-import { resolvePlacement } from '@xmled/workspace'
+import { resolvePlacement } from '@mdv/workspace'
 import type { Bounds } from '../../model'
 
 const panel: Bounds = { x: 0, y: 0, width: 400, height: 300 }

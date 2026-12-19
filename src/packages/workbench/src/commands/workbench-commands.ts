@@ -1,6 +1,6 @@
-import type { Command, WorkspaceFacade } from '@xmled/workspace/abstractions'
-import type { LinkFacade } from '@xmled/link-viewer/abstractions'
-import type { ThemeService } from '@xmled/theme/abstractions'
+import type { Command, WorkspaceFacade } from '@mdv/workspace/abstractions'
+import type { LinkFacade } from '@mdv/link-viewer/abstractions'
+import type { ThemeService } from '@mdv/theme/abstractions'
 
 /** What the platform currently asks for, when it asks for anything. */
 function prefersDark(): boolean {

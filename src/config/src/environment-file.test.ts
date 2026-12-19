@@ -7,7 +7,7 @@ import { apiConfig } from './api'
 
 /** Builds a throwaway directory tree with the given files in it. */
 function workspaceWith(files: Readonly<Record<string, string>>): string {
-  const root = mkdtempSync(join(tmpdir(), 'xmled-env-'))
+  const root = mkdtempSync(join(tmpdir(), 'mdv-env-'))
   for (const [relative, contents] of Object.entries(files)) {
     const path = join(root, relative)
     mkdirSync(join(path, '..'), { recursive: true })

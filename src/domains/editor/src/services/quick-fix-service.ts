@@ -1,4 +1,4 @@
-import { overlaps, type TextRange } from '@xmled/common'
+import { overlaps, type TextRange } from '@mdv/common'
 import type { DiagnosticInput } from '../contracts'
 import type { Diagnostic } from '../model'
 import type { DiagnosticService } from './diagnostic-service'

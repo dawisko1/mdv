@@ -1,16 +1,16 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
-import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
-import { LinkViewerServiceProvider, LinkTokens } from '@xmled/link-viewer'
-import { EventServiceProvider } from '@xmled/events'
-import { NotificationServiceProvider } from '@xmled/notifications'
-import { TaskServiceProvider } from '@xmled/tasks'
-import { ThemeServiceProvider } from '@xmled/theme'
-import { ObservabilityServiceProvider } from '@xmled/observability'
-import { StorageServiceProvider, StorageTokens } from '@xmled/storage'
-import { MemoryStorageDriver } from '@xmled/storage-drivers'
-import { WorkspaceServiceProvider, WorkspaceTokens } from '@xmled/workspace'
+import { CoreTokens, ServiceContainer, installProviders } from '@mdv/ioc'
+import { EditorServiceProvider, EditorTokens } from '@mdv/editor'
+import { LinkViewerServiceProvider, LinkTokens } from '@mdv/link-viewer'
+import { EventServiceProvider } from '@mdv/events'
+import { NotificationServiceProvider } from '@mdv/notifications'
+import { TaskServiceProvider } from '@mdv/tasks'
+import { ThemeServiceProvider } from '@mdv/theme'
+import { ObservabilityServiceProvider } from '@mdv/observability'
+import { StorageServiceProvider, StorageTokens } from '@mdv/storage'
+import { MemoryStorageDriver } from '@mdv/storage-drivers'
+import { WorkspaceServiceProvider, WorkspaceTokens } from '@mdv/workspace'
 import {
   FixedClock,
   MemoryFileSystem,
@@ -18,8 +18,8 @@ import {
   MemorySessionRepository,
   MemoryDocumentGateway,
   sampleWorkspace,
-} from '@xmled/testing'
-import { ContainerProvider } from '@xmled/workbench'
+} from '@mdv/testing'
+import { ContainerProvider } from '@mdv/workbench'
 import { Workbench } from './workbench'
 
 async function bootedContainer(

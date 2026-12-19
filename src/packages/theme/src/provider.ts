@@ -1,4 +1,4 @@
-import type { MutableContainer, ServiceProvider } from '@xmled/ioc'
+import type { MutableContainer, ServiceProvider } from '@mdv/ioc'
 import type { Theme } from './theme'
 import { ThemeService } from './theme-service'
 import { ThemeTokens } from './tokens'
@@ -15,7 +15,7 @@ export interface ThemeProviderOptions {
  * Registers theming in the container.
  */
 export class ThemeServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'theme'
 
   /**
@@ -25,7 +25,7 @@ export class ThemeServiceProvider implements ServiceProvider {
    */
   public constructor(private readonly options: ThemeProviderOptions = {}) {}
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     container.singleton(ThemeTokens.Themes, () => new ThemeService(this.options.themes))
   }

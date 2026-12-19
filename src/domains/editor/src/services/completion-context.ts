@@ -1,4 +1,4 @@
-import { range, type TextRange } from '@xmled/common'
+import { range, type TextRange } from '@mdv/common'
 import type { CompletionContext } from '../model'
 
 const NAME_CHARACTER = /[-A-Za-z0-9_:.]/

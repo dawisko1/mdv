@@ -1,4 +1,4 @@
-import { debounce, type Debounced } from '@xmled/common'
+import { debounce, type Debounced } from '@mdv/common'
 import type { ProfileSink } from '../contracts'
 import type { ProfileSpan, ProfilingSettings } from '../model'
 

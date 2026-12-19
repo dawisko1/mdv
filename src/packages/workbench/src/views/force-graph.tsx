@@ -7,8 +7,8 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react'
-import type { DocumentId } from '@xmled/editor/abstractions'
-import type { NodePosition } from '@xmled/link-viewer/abstractions'
+import type { DocumentId } from '@mdv/editor/abstractions'
+import type { NodePosition } from '@mdv/link-viewer/abstractions'
 import type { GraphRendererProps } from './graph-renderer'
 import { settle, type Simulated } from './graph-simulation'
 import styles from './force-graph.module.css'

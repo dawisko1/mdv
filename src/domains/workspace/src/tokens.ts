@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { PlacementCapability } from './modules'
 import type { DocumentSyncCapability } from './modules'
 import type { DocumentGateway, PreferencesRepository, SessionRepository } from './contracts'

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { Workbench } from '@xmled/workbench'
+import { Workbench } from '@mdv/workbench'
 import { StoryHost } from './support/story-host'
 
 /**

@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { createApplicationContainer } from '@xmled/app-config'
-import { LinkTokens } from '@xmled/link-viewer'
-import { WorkspaceTokens } from '@xmled/workspace'
-import { EditorTokens } from '@xmled/editor'
+import { createApplicationContainer } from '@mdv/app-config'
+import { LinkTokens } from '@mdv/link-viewer'
+import { WorkspaceTokens } from '@mdv/workspace'
+import { EditorTokens } from '@mdv/editor'
 import { createInMemoryRuntime } from './in-memory-runtime'
 import { MemoryLogger } from './memory-logger'
 

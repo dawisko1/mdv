@@ -1,6 +1,6 @@
 // noinspection TypeScriptRedundantGenericType
 
-import type { Result } from '@xmled/common'
+import type { Result } from '@mdv/common'
 import type {
   CompletionItem,
   CompletionRequest,

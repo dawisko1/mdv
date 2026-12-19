@@ -1,4 +1,4 @@
-import { Emitter, type Observable } from '@xmled/common'
+import { Emitter, type Observable } from '@mdv/common'
 import type { LongWork, WorkProgress } from '../contracts'
 import {
   byteLengthOf,

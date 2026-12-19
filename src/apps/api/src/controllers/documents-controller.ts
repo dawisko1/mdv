@@ -13,7 +13,7 @@ import {
   SuccessResponse,
   Tags,
 } from 'tsoa'
-import { ApiTokens, type Account } from '@xmled/api-domain'
+import { ApiTokens, type Account } from '@mdv/api-domain'
 import { container } from '../container'
 
 /**

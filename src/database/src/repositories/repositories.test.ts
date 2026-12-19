@@ -1,4 +1,4 @@
-import { NodeSqliteConnection } from '@xmled/testing'
+import { NodeSqliteConnection } from '@mdv/testing'
 import { migrations } from '../../migrations'
 import { MemoryDriver } from '../drivers/memory-driver'
 import { SqlDriver } from '../drivers/sql-driver'

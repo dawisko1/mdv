@@ -1,6 +1,6 @@
-import { EventTokens } from '@xmled/events/abstractions'
-import { ObservabilityTokens } from '@xmled/observability/abstractions'
-import { asText, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import { EventTokens } from '@mdv/events/abstractions'
+import { ObservabilityTokens } from '@mdv/observability/abstractions'
+import { asText, type MutableContainer, type ServiceProvider } from '@mdv/ioc'
 import { StorageFacade } from './facade/storage-facade'
 import { NodeService } from './services/node-service'
 import { StorageService } from './services/storage-service'
@@ -15,10 +15,10 @@ import { StorageTokens } from './tokens'
  * above it is identical.
  */
 export class StorageServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'storage'
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     container.singleton(
       StorageTokens.Facade,

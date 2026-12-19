@@ -7,7 +7,7 @@ import {
   type StorageCapabilities,
   type StorageDriver,
   type StorageNode,
-} from '@xmled/storage/abstractions'
+} from '@mdv/storage/abstractions'
 
 /**
  * A storage held in a plain object, keyed by path.
@@ -18,10 +18,10 @@ import {
  * represent and which the create-a-folder feature obviously needs.
  */
 export class MemoryStorageDriver implements StorageDriver {
-  /** {@inheritDoc @xmled/storage#StorageDriver.name} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.name} */
   public readonly name = 'memory'
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.capabilities} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.capabilities} */
   public readonly capabilities: StorageCapabilities = { ...fullCapabilities, browse: false }
 
   private readonly files = new Map<string, string>()
@@ -39,7 +39,7 @@ export class MemoryStorageDriver implements StorageDriver {
     }
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.list} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.list} */
   public list(path: string): Promise<readonly StorageNode[]> {
     const prefix = `${normalisePath(path)}/`
     const children = new Map<string, NodeKind>()
@@ -61,7 +61,7 @@ export class MemoryStorageDriver implements StorageDriver {
     )
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.read} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.read} */
   public read(path: string): Promise<string> {
     const contents = this.files.get(normalisePath(path))
     return contents === undefined
@@ -69,19 +69,19 @@ export class MemoryStorageDriver implements StorageDriver {
       : Promise.resolve(contents)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.write} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.write} */
   public write(path: string, contents: string): Promise<void> {
     this.files.set(normalisePath(path), contents)
     return Promise.resolve()
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.createFolder} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.createFolder} */
   public createFolder(path: string): Promise<void> {
     this.folders.add(normalisePath(path))
     return Promise.resolve()
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.remove} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.remove} */
   public remove(path: string, _kind: NodeKind, recursive: boolean): Promise<void> {
     const target = normalisePath(path)
     this.files.delete(target)
@@ -101,7 +101,7 @@ export class MemoryStorageDriver implements StorageDriver {
     return Promise.resolve()
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.move} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.move} */
   public move(from: string, to: string): Promise<void> {
     const source = normalisePath(from)
     const target = normalisePath(to)
@@ -120,18 +120,18 @@ export class MemoryStorageDriver implements StorageDriver {
     return Promise.resolve()
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.measure} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.measure} */
   public async measure(path: string): Promise<number> {
     return byteLength(await this.read(path))
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.readRange} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.readRange} */
   public async readRange(path: string, start: number, end: number): Promise<string> {
     const held = await this.read(path)
     return held.slice(characterAt(held, start), characterAt(held, end))
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.replaceRange} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.replaceRange} */
   public async replaceRange(path: string, start: number, end: number, text: string): Promise<void> {
     const held = await this.read(path)
     const head = held.slice(0, characterAt(held, start))
@@ -139,7 +139,7 @@ export class MemoryStorageDriver implements StorageDriver {
     await this.write(path, `${head}${text}${tail}`)
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.exists} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.exists} */
   public exists(path: string): Promise<boolean> {
     const target = normalisePath(path)
     return Promise.resolve(

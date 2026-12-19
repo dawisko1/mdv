@@ -1,4 +1,4 @@
-import type { Capability, Container } from '@xmled/ioc'
+import type { Capability, Container } from '@mdv/ioc'
 import type { AgentPolicy, Skill, SkillCall, SkillResult } from '../model'
 import { permits } from '../model'
 

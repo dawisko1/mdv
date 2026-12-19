@@ -1,4 +1,4 @@
-import { WorkspaceTokens, type PanelNode, type TabState } from '@xmled/workspace/abstractions'
+import { WorkspaceTokens, type PanelNode, type TabState } from '@mdv/workspace/abstractions'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from '../hooks/use-workspace-state'
 

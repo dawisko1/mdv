@@ -1,5 +1,5 @@
 import { Body, Controller, Post, Route, SuccessResponse, Tags } from 'tsoa'
-import { ApiTokens, type AuthenticatedSession } from '@xmled/api-domain'
+import { ApiTokens, type AuthenticatedSession } from '@mdv/api-domain'
 import { container } from '../container'
 
 /**

@@ -6,7 +6,7 @@ and none of them knows the other two; the configuration layer introduces them
 
 ```mermaid
 flowchart TB
-  subgraph indexer["@xmled/indexer — the indexing domain"]
+  subgraph indexer["@mdv/indexer — the indexing domain"]
     facade["IndexerFacade<br/><i>scan · refresh · forget · terms · status</i>"]
     service["IndexingService<br/><i>whole-corpus scan, per-resource refresh</i>"]
     store["InMemoryIndexStore<br/><i>counts per kind and scope</i>"]
@@ -14,13 +14,13 @@ flowchart TB
     registry["Registry&lt;IndexContributor&gt;"]
   end
 
-  subgraph bridge["@xmled/app-config — the only layer that knows all three"]
+  subgraph bridge["@mdv/app-config — the only layer that knows all three"]
     contributor["EditorVocabularyContributor"]
     vocabulary["IndexedVocabularySource"]
     provider["WorkspaceIndexServiceProvider"]
   end
 
-  subgraph editor["@xmled/editor — the editing domain"]
+  subgraph editor["@mdv/editor — the editing domain"]
     extractor["XmlVocabularyExtractor<br/><i>what counts as vocabulary in XML</i>"]
     schema["WorkspaceSchemaProvider<br/><i>corpus ∪ this session</i>"]
     local["IndexedSchemaProvider<br/><i>documents opened and saved here</i>"]

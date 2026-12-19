@@ -1,4 +1,4 @@
-import type { ClockPort } from '@xmled/common'
+import type { ClockPort } from '@mdv/common'
 
 /**
  * Clock returning a value the caller controls.
@@ -11,7 +11,7 @@ export class FixedClock implements ClockPort {
    */
   public constructor(public current = 1_700_000_000_000) {}
 
-  /** {@inheritDoc @xmled/common#ClockPort.now} */
+  /** {@inheritDoc @mdv/common#ClockPort.now} */
   public now(): number {
     return this.current
   }

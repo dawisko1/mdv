@@ -50,7 +50,7 @@ palette, spacing, radii and fonts.
 
 ## Impact
 
-- Every host must import `@xmled/ui/styles.css` once.
+- Every host must import `@mdv/ui/styles.css` once.
 - CSS modules need bundler support; Jest maps them through
   `identity-obj-proxy`, so tests assert behaviour rather than class names.
 - Radix pulls a handful of small packages into the renderer bundle.

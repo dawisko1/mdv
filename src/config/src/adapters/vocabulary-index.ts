@@ -1,5 +1,5 @@
-import type { EditorFacade, VocabularyIndexPort, VocabularyKind } from '@xmled/editor'
-import type { IndexContributor, IndexEntry, IndexedResource, IndexerFacade } from '@xmled/indexer'
+import type { EditorFacade, VocabularyIndexPort, VocabularyKind } from '@mdv/editor'
+import type { IndexContributor, IndexEntry, IndexedResource, IndexerFacade } from '@mdv/indexer'
 
 /**
  * Namespace the editor's observations occupy in the shared index.
@@ -20,7 +20,7 @@ const TERM_LIMIT = 200
  * configuration layer, is the only thing that knows both exist.
  */
 export class EditorVocabularyContributor implements IndexContributor {
-  /** {@inheritDoc @xmled/indexer#IndexContributor.id} */
+  /** {@inheritDoc @mdv/indexer#IndexContributor.id} */
   public readonly id = 'editor.vocabulary'
 
   /**
@@ -30,7 +30,7 @@ export class EditorVocabularyContributor implements IndexContributor {
    */
   public constructor(private readonly editor: EditorFacade) {}
 
-  /** {@inheritDoc @xmled/indexer#IndexContributor.extract} */
+  /** {@inheritDoc @mdv/indexer#IndexContributor.extract} */
   public extract(_resource: IndexedResource, content: string): readonly IndexEntry[] {
     return this.editor.vocabularyOf(content).map((observation) => ({
       kind: kindOf(observation.kind),
@@ -55,7 +55,7 @@ export class IndexedVocabularySource implements VocabularyIndexPort {
    */
   public constructor(private readonly indexer: IndexerFacade) {}
 
-  /** {@inheritDoc @xmled/editor#VocabularyIndexPort.terms} */
+  /** {@inheritDoc @mdv/editor#VocabularyIndexPort.terms} */
   public terms(kind: VocabularyKind, context?: string): readonly string[] {
     return this.indexer.suggest({
       kind: kindOf(kind),

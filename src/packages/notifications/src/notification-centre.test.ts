@@ -3,8 +3,8 @@ import {
   DEFAULT_TIMEOUT_MS,
   lifetimeOf,
   notificationEdges,
-} from '@xmled/notifications'
-import type { Notification } from '@xmled/notifications'
+} from '@mdv/notifications'
+import type { Notification } from '@mdv/notifications'
 
 const clock = { now: () => 1_700_000_000_000 }
 

@@ -8,11 +8,11 @@ import prettier from 'eslint-config-prettier'
  * Domains whose implementation only `src/config` may name (ADR 023).
  */
 const DOMAIN_ENTRIES = [
-  '@xmled/editor',
-  '@xmled/workspace',
-  '@xmled/link-viewer',
-  '@xmled/indexer',
-  '@xmled/storage',
+  '@mdv/editor',
+  '@mdv/workspace',
+  '@mdv/link-viewer',
+  '@mdv/indexer',
+  '@mdv/storage',
 ]
 
 /**
@@ -23,10 +23,10 @@ const DOMAIN_ENTRIES = [
  * silence rather than like a failure.
  */
 const CONTAINER_PACKAGES = [
-  '@xmled/observability',
-  '@xmled/notifications',
-  '@xmled/events',
-  '@xmled/theme',
+  '@mdv/observability',
+  '@mdv/notifications',
+  '@mdv/events',
+  '@mdv/theme',
 ]
 
 /** Node built-ins, which no browser bundle may reach (ADR 014). */

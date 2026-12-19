@@ -1,4 +1,4 @@
-import type { FileEntry, FileSystemPort } from '@xmled/common'
+import type { FileEntry, FileSystemPort } from '@mdv/common'
 
 /**
  * File system held in a plain object, keyed by absolute path.
@@ -18,7 +18,7 @@ export class MemoryFileSystem implements FileSystemPort {
     this.files = { ...files }
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.read} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.read} */
   public async read(path: string): Promise<string> {
     const contents = this.files[path]
     if (contents === undefined) {
@@ -27,17 +27,17 @@ export class MemoryFileSystem implements FileSystemPort {
     return contents
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.write} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.write} */
   public async write(path: string, contents: string): Promise<void> {
     this.files[path] = contents
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.exists} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.exists} */
   public async exists(path: string): Promise<boolean> {
     return path in this.files || this.paths().some((file) => file.startsWith(`${path}/`))
   }
 
-  /** {@inheritDoc @xmled/common#FileSystemPort.list} */
+  /** {@inheritDoc @mdv/common#FileSystemPort.list} */
   public async list(path: string): Promise<readonly FileEntry[]> {
     const prefix = path.endsWith('/') ? path : `${path}/`
     const names = new Map<string, boolean>()

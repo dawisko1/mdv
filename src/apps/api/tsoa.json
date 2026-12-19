@@ -6,7 +6,7 @@
     "outputDirectory": "../api_docs/generated",
     "specVersion": 3,
     "basePath": "/api",
-    "name": "XMLED API",
+    "name": "MDV API",
     "description": "Accounts and documents of the online product",
     "securityDefinitions": {
       "bearer": {

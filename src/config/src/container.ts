@@ -1,29 +1,29 @@
-import type { ClockPort, FileSystemPort, LoggerPort } from '@xmled/common'
+import type { ClockPort, FileSystemPort, LoggerPort } from '@mdv/common'
 import {
   ObservabilityServiceProvider,
   ObservabilityTokens,
   type LogDriver,
   type ProfileSink,
   type TimeSource,
-} from '@xmled/observability'
-import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } from '@xmled/ioc'
-import { AgentServiceProvider } from '@xmled/agent'
-import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
-import { IndexerServiceProvider } from '@xmled/indexer'
-import { LinkViewerServiceProvider } from '@xmled/link-viewer'
-import { EventServiceProvider } from '@xmled/events'
-import { ThemeServiceProvider } from '@xmled/theme'
-import { NotificationServiceProvider } from '@xmled/notifications'
-import { TaskServiceProvider, TaskTokens } from '@xmled/tasks'
-import { StorageServiceProvider, StorageTokens, type StorageDriver } from '@xmled/storage'
-import { TraceFileSink } from '@xmled/storage-drivers'
+} from '@mdv/observability'
+import { CoreTokens, ServiceContainer, installProviders, type ServiceProvider } from '@mdv/ioc'
+import { AgentServiceProvider } from '@mdv/agent'
+import { EditorServiceProvider, EditorTokens } from '@mdv/editor'
+import { IndexerServiceProvider } from '@mdv/indexer'
+import { LinkViewerServiceProvider } from '@mdv/link-viewer'
+import { EventServiceProvider } from '@mdv/events'
+import { ThemeServiceProvider } from '@mdv/theme'
+import { NotificationServiceProvider } from '@mdv/notifications'
+import { TaskServiceProvider, TaskTokens } from '@mdv/tasks'
+import { StorageServiceProvider, StorageTokens, type StorageDriver } from '@mdv/storage'
+import { TraceFileSink } from '@mdv/storage-drivers'
 import {
   defaultPreferences,
   WorkspaceServiceProvider,
   WorkspaceTokens,
   type PreferencesRepository,
   type SessionRepository,
-} from '@xmled/workspace'
+} from '@mdv/workspace'
 import { formatConfig } from './editor'
 import { indexerConfig } from './indexer'
 import { workbenchConfig } from './workbench'
@@ -176,7 +176,7 @@ function buildProviders(runtime: RuntimeBindings, root: OpenWorkspaceRoot): Serv
   const providers: ServiceProvider[] = [
     new ObservabilityServiceProvider({
       severity: observabilityConfig.severity,
-      scope: runtime.scope ?? 'xmled',
+      scope: runtime.scope ?? 'mdv',
       profiling: profilingSettings(),
       ...(runtime.logDriver ? { driver: runtime.logDriver } : {}),
       ...(runtime.time ? { time: runtime.time } : {}),

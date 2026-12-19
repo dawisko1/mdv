@@ -1,4 +1,4 @@
-import { containsOffset } from '@xmled/common'
+import { containsOffset } from '@mdv/common'
 import type { TagMatching } from '../contracts'
 import type { TagMatch, XmlDocumentTree, XmlElement } from '../model'
 

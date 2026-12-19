@@ -6,7 +6,7 @@ import {
   type StorageCapabilities,
   type StorageDriver,
   type StorageNode,
-} from '@xmled/storage/abstractions'
+} from '@mdv/storage/abstractions'
 
 /**
  * The document operations the driver needs from an API client.
@@ -62,10 +62,10 @@ const SEPARATOR_ESCAPE = '~'
  * folders exist only as the shape of those paths.
  */
 export class HttpStorageDriver implements StorageDriver {
-  /** {@inheritDoc @xmled/storage#StorageDriver.name} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.name} */
   public readonly name = 'http'
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.capabilities} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.capabilities} */
   public readonly capabilities: StorageCapabilities
 
   private readonly root: string
@@ -94,7 +94,7 @@ export class HttpStorageDriver implements StorageDriver {
     }
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.list} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.list} */
   public async list(path: string): Promise<readonly StorageNode[]> {
     const prefix = `${normalisePath(path)}/`
     const children = new Map<string, NodeKind>()
@@ -115,13 +115,13 @@ export class HttpStorageDriver implements StorageDriver {
     return [...children.entries()].map(([name, kind]) => nodeAt(joinPath(path, name), kind))
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.read} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.read} */
   public async read(path: string): Promise<string> {
     const document = await this.api.document(this.identifierOf(path))
     return document.content
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.write} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.write} */
   public async write(path: string, contents: string): Promise<void> {
     await this.store(path, contents)
   }
@@ -135,7 +135,7 @@ export class HttpStorageDriver implements StorageDriver {
     await this.store(joinPath(path, FOLDER_MARKER), '')
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.remove} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.remove} */
   public async remove(path: string): Promise<void> {
     for (const document of await this.beneath(path)) {
       await this.api.deleteDocument?.(document.id)
@@ -143,7 +143,7 @@ export class HttpStorageDriver implements StorageDriver {
     this.cache = null
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.move} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.move} */
   public async move(from: string, to: string): Promise<void> {
     const moving = await this.beneath(from)
     for (const document of moving) {
@@ -154,7 +154,7 @@ export class HttpStorageDriver implements StorageDriver {
     this.cache = null
   }
 
-  /** {@inheritDoc @xmled/storage#StorageDriver.exists} */
+  /** {@inheritDoc @mdv/storage#StorageDriver.exists} */
   public async exists(path: string): Promise<boolean> {
     const target = normalisePath(path)
     return (await this.documents()).some((document) => {

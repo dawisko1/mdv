@@ -1,5 +1,5 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
-import type { EditorFacade, CompletionItem } from '@xmled/editor/abstractions'
+import type { EditorFacade, CompletionItem } from '@mdv/editor/abstractions'
 
 const VALID_FOR = /^[-A-Za-z0-9_:.#]*$/
 

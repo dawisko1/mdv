@@ -1,4 +1,4 @@
-import { containsOffset } from '@xmled/common'
+import { containsOffset } from '@mdv/common'
 import type {
   CompletionProvider,
   DocumentParser,

@@ -1,9 +1,9 @@
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { createApplicationContainer } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import { EditorTokens, type EditorFacade } from '@xmled/editor'
-import { defaultPreferences } from '@xmled/workspace'
+import { createApplicationContainer } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import { EditorTokens, type EditorFacade } from '@mdv/editor'
+import { defaultPreferences } from '@mdv/workspace'
 import { buildEditorExtensions } from './extensions'
 
 /** Boots the editor domain, which owns every rule the extensions delegate to. */

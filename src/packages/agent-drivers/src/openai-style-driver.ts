@@ -1,4 +1,4 @@
-import type { AgentDriver, AgentReply, AgentRequest, Skill } from '@xmled/agent/abstractions'
+import type { AgentDriver, AgentReply, AgentRequest, Skill } from '@mdv/agent/abstractions'
 
 /**
  * What the driver needs from a fetch implementation.
@@ -45,7 +45,7 @@ interface ChatCompletion {
  * and it is a different provider, with nothing above it changing (ADR 024).
  */
 export class OpenAiStyleDriver implements AgentDriver {
-  /** {@inheritDoc @xmled/agent#AgentDriver.name} */
+  /** {@inheritDoc @mdv/agent#AgentDriver.name} */
   public readonly name: string
 
   private readonly call: Fetch
@@ -60,7 +60,7 @@ export class OpenAiStyleDriver implements AgentDriver {
     this.call = options.fetch ?? ((url, init) => globalThis.fetch(url, init))
   }
 
-  /** {@inheritDoc @xmled/agent#AgentDriver.available} */
+  /** {@inheritDoc @mdv/agent#AgentDriver.available} */
   public async available(): Promise<boolean> {
     try {
       const response = await this.call(`${this.options.baseUrl}/models`, {
@@ -75,7 +75,7 @@ export class OpenAiStyleDriver implements AgentDriver {
     }
   }
 
-  /** {@inheritDoc @xmled/agent#AgentDriver.respond} */
+  /** {@inheritDoc @mdv/agent#AgentDriver.respond} */
   public async respond(request: AgentRequest): Promise<AgentReply> {
     const response = await this.call(`${this.options.baseUrl}/chat/completions`, {
       method: 'POST',

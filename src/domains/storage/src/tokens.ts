@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { StorageDriver, StorageRootRepository } from './contracts'
 import type { StorageFacade } from './facade/storage-facade'
 

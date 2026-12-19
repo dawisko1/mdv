@@ -1,4 +1,4 @@
-import { CoreTokens, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import { CoreTokens, type MutableContainer, type ServiceProvider } from '@mdv/ioc'
 import type { Yielding } from './model'
 import { TaskCentre, timeoutYielding } from './task-centre'
 import { TaskTokens } from './tokens'
@@ -15,7 +15,7 @@ export interface TaskProviderOptions {
  * Registers background tasks in the container.
  */
 export class TaskServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'tasks'
 
   /**
@@ -25,7 +25,7 @@ export class TaskServiceProvider implements ServiceProvider {
    */
   public constructor(private readonly options: TaskProviderOptions = {}) {}
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     container.value<Yielding>(TaskTokens.Yielding, this.options.yielding ?? timeoutYielding)
     container.singleton(

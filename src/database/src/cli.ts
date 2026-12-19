@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { migrations } from '../migrations'
 import { seeders } from '../seeds'
-import { loadEnvironment } from '@xmled/app-config/environment'
+import { loadEnvironment } from '@mdv/app-config/environment'
 import { standardDriverRegistry } from './drivers/factories'
 import { openDriver, type PersistenceDriver } from './drivers/driver'
 import { Migrator } from './migrations/migrator'
@@ -20,8 +20,8 @@ async function main(): Promise<void> {
   const driver = await openDriver(standardDriverRegistry(), process.env.DB_CLIENT ?? 'sqlite', {
     host: process.env.DB_HOST ?? '127.0.0.1',
     port: Number(process.env.DB_PORT ?? 5432),
-    database: process.env.DB_NAME ?? 'xmled',
-    user: process.env.DB_USER ?? 'xmled',
+    database: process.env.DB_NAME ?? 'mdv',
+    user: process.env.DB_USER ?? 'mdv',
     password: process.env.DB_PASSWORD ?? '',
     file: resolve(process.env.DB_FILE ?? 'src/database/database.sqlite'),
   })

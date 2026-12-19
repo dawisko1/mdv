@@ -4,19 +4,19 @@
     {
       "name": "api-docs",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--workspace=@xmled/api-docs", "--", "--port", "5199"],
+      "runtimeArgs": ["run", "dev", "--workspace=@mdv/api-docs", "--", "--port", "5199"],
       "port": 5199
     },
     {
       "name": "docs",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--workspace=@xmled/docs", "--", "--port", "5185"],
+      "runtimeArgs": ["run", "dev", "--workspace=@mdv/docs", "--", "--port", "5185"],
       "port": 5185
     },
     {
       "name": "storybook",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--workspace=@xmled/storybook", "--", "-p", "6017"],
+      "runtimeArgs": ["run", "dev", "--workspace=@mdv/storybook", "--", "-p", "6017"],
       "port": 6017
     }
   ]

@@ -17,7 +17,7 @@ export interface LoadedEnvironment {
  *
  * Node-only, and deliberately kept out of the package barrel: a browser bundle
  * that imported it would drag `node:fs` in, which is the failure ADR 014
- * records. Import it as `@xmled/app-config/environment` from an entry point.
+ * records. Import it as `@mdv/app-config/environment` from an entry point.
  *
  * Two rules, both of which match what people expect of a cascade:
  *

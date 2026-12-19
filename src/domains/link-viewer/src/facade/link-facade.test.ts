@@ -1,8 +1,8 @@
-import type { FileSystemPort } from '@xmled/common'
-import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
-import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
-import { EventServiceProvider, EventTokens, Events } from '@xmled/events'
-import { ObservabilityServiceProvider } from '@xmled/observability'
+import type { FileSystemPort } from '@mdv/common'
+import { CoreTokens, ServiceContainer, installProviders } from '@mdv/ioc'
+import { EditorServiceProvider, EditorTokens } from '@mdv/editor'
+import { EventServiceProvider, EventTokens, Events } from '@mdv/events'
+import { ObservabilityServiceProvider } from '@mdv/observability'
 import { LinkViewerServiceProvider } from '../provider'
 import { LinkTokens } from '../tokens'
 

@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties, type ReactElement } from 'react'
-import { NotificationTokens } from '@xmled/notifications/abstractions'
-import { StorageTokens, parentOf, type NodeKind } from '@xmled/storage/abstractions'
-import { WorkspaceTokens, type FileNode } from '@xmled/workspace/abstractions'
+import { NotificationTokens } from '@mdv/notifications/abstractions'
+import { StorageTokens, parentOf, type NodeKind } from '@mdv/storage/abstractions'
+import { WorkspaceTokens, type FileNode } from '@mdv/workspace/abstractions'
 import {
   ContextMenu,
   EmptyState,
@@ -11,7 +11,7 @@ import {
   Toolbar,
   TreeView,
   type TreeItem,
-} from '@xmled/ui'
+} from '@mdv/ui'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from '../hooks/use-workspace-state'
 import { useDocumentDrag } from '../dnd'

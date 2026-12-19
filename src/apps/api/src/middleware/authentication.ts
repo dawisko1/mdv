@@ -1,5 +1,5 @@
 import type { Request } from 'express'
-import { ApiTokens, UnauthenticatedError, type Account } from '@xmled/api-domain'
+import { ApiTokens, UnauthenticatedError, type Account } from '@mdv/api-domain'
 import { container } from '../container'
 
 /**

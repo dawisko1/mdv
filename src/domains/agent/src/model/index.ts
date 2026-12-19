@@ -29,7 +29,7 @@ export interface Message {
 /**
  * Something the agent may ask the product to do.
  *
- * The same intent a {@link @xmled/ioc#Capability} describes, restated in the
+ * The same intent a {@link @mdv/ioc#Capability} describes, restated in the
  * vocabulary a model is given. Kept separate from the capability itself so the
  * agent can withhold, rename or re-describe one without the domain that owns
  * it knowing — an agent's view of the product is a policy decision, not a fact

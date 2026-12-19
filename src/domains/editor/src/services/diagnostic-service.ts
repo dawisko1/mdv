@@ -1,4 +1,4 @@
-import type { Registry } from '@xmled/ioc'
+import type { Registry } from '@mdv/ioc'
 import type { DiagnosticInput, DiagnosticProvider, LanguageCheck } from '../contracts'
 import type { Diagnostic } from '../model'
 

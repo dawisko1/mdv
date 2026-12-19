@@ -7,7 +7,7 @@ Since: 2026-08-14
 
 ## Proposal
 
-Introduce a first-party IoC container (`@xmled/ioc`) in which every abstraction
+Introduce a first-party IoC container (`@mdv/ioc`) in which every abstraction
 is named by a typed `Token`, and make `src/config/container.ts` the single
 source of truth mapping tokens to implementations.
 

@@ -1,5 +1,5 @@
-import { MemoryFileSystem } from '@xmled/fakes'
-import { fixedRoot } from '@xmled/common'
+import { MemoryFileSystem } from '@mdv/fakes'
+import { fixedRoot } from '@mdv/common'
 import { InMemoryLinkRepository } from '../repositories/in-memory-link-repository'
 import { ReferenceRefactorService } from './reference-refactor-service'
 

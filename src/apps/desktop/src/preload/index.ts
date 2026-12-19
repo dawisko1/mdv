@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { NodeKind, StorageNode } from '@xmled/storage/abstractions'
-import type { Preferences, SessionSnapshot } from '@xmled/workspace/abstractions'
+import type { NodeKind, StorageNode } from '@mdv/storage/abstractions'
+import type { Preferences, SessionSnapshot } from '@mdv/workspace/abstractions'
 import { Channels, type DesktopBridge } from '../shared/bridge'
 
 /**
@@ -45,4 +45,4 @@ const bridge: DesktopBridge = {
   },
 }
 
-contextBridge.exposeInMainWorld('xmled', bridge)
+contextBridge.exposeInMainWorld('mdv', bridge)

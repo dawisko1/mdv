@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 const WELCOME = `<?xml version="1.0" encoding="UTF-8"?>
 <guide id="welcome">
-  <title>Welcome to XMLED</title>
+  <title>Welcome to MDV</title>
   <section id="editing">
     <title>Editing</title>
     <body>

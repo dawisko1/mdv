@@ -1,4 +1,4 @@
-import type { TextRange } from '@xmled/common'
+import type { TextRange } from '@mdv/common'
 
 /**
  * Category of a completion proposal, used for icons and ordering.

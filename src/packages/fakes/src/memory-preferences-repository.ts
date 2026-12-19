@@ -2,7 +2,7 @@ import {
   defaultPreferences,
   type Preferences,
   type PreferencesRepository,
-} from '@xmled/workspace/abstractions'
+} from '@mdv/workspace/abstractions'
 
 /**
  * Settings repository backed by a field.
@@ -20,12 +20,12 @@ export class MemoryPreferencesRepository implements PreferencesRepository {
     this.stored = initial
   }
 
-  /** {@inheritDoc @xmled/workspace#PreferencesRepository.load} */
+  /** {@inheritDoc @mdv/workspace#PreferencesRepository.load} */
   public async load(): Promise<Preferences> {
     return this.stored
   }
 
-  /** {@inheritDoc @xmled/workspace#PreferencesRepository.save} */
+  /** {@inheritDoc @mdv/workspace#PreferencesRepository.save} */
   public async save(preferences: Preferences): Promise<void> {
     this.stored = preferences
   }

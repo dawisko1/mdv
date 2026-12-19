@@ -19,8 +19,8 @@ import {
   keymap,
   rectangularSelection,
 } from '@codemirror/view'
-import type { EditorFacade } from '@xmled/editor/abstractions'
-import type { Preferences } from '@xmled/workspace/abstractions'
+import type { EditorFacade } from '@mdv/editor/abstractions'
+import type { Preferences } from '@mdv/workspace/abstractions'
 import { xmlCompletionSource } from './completion-source'
 import { documentLineNumbers } from './document-lines'
 import { documentNavigation, documentSearchKey } from './document-navigation'

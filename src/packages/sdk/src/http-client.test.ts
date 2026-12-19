@@ -1,5 +1,5 @@
 import { ApiError, HttpClient } from './http-client'
-import { XmledClient } from './xmled-client'
+import { MdvClient } from './mdv-client'
 
 interface Answer {
   readonly status: number
@@ -15,7 +15,7 @@ interface Exchange {
 
 /** Builds a client whose transport answers from the given responder. */
 function clientWith(responder: (url: string, init?: RequestInit) => Answer | Promise<never>): {
-  client: XmledClient
+  client: MdvClient
   calls: Exchange[]
   exchanges: { status: number; traceId?: string }[]
 } {
@@ -45,10 +45,10 @@ function clientWith(responder: (url: string, init?: RequestInit) => Answer | Pro
         ...(exchange.traceId ? { traceId: exchange.traceId } : {}),
       }),
   })
-  return { client: new XmledClient(http), calls, exchanges }
+  return { client: new MdvClient(http), calls, exchanges }
 }
 
-describe('XmledClient', () => {
+describe('MdvClient', () => {
   it('sends the access token and decodes the answer', async () => {
     const { client, calls } = clientWith(() => ({ status: 200, body: [{ id: 'guide' }] }))
 

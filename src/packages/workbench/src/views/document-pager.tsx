@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
-import { WorkspaceTokens, type DocumentSlice } from '@xmled/workspace/abstractions'
-import { IconButton } from '@xmled/ui'
+import { WorkspaceTokens, type DocumentSlice } from '@mdv/workspace/abstractions'
+import { IconButton } from '@mdv/ui'
 import { useService } from '../container/container-context'
 import { fractionOf, pagesOf, sizeOf } from './document-pages'
 import styles from './document-pager.module.css'

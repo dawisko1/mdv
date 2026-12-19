@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { ReferenceRefactorService } from './services/reference-refactor-service'
 import type { GraphAssembler, GraphLayoutPort, LinkRepository, ReferenceReader } from './contracts'
 import type { LinkFacade } from './facade/link-facade'

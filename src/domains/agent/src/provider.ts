@@ -1,4 +1,4 @@
-import type { Container, MutableContainer, ServiceProvider } from '@xmled/ioc'
+import type { Container, MutableContainer, ServiceProvider } from '@mdv/ioc'
 import type { AgentDriver } from './contracts'
 import { AgentFacade } from './facade/agent-facade'
 import { ConversationService } from './services/conversation-service'
@@ -19,10 +19,10 @@ import { AgentTokens } from './tokens'
  * one takes them away, with nothing edited here (ADR 033).
  */
 export class AgentServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'agent'
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     container.singleton(AgentTokens.Facade, (c) => {
       const skills = new SkillCatalogue(c)

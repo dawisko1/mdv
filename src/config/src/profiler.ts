@@ -1,4 +1,4 @@
-import type { ProfilingSettings } from '@xmled/observability'
+import type { ProfilingSettings } from '@mdv/observability'
 import { defineConfig } from './define-config'
 import { env, envBoolean, envNumber } from './env'
 

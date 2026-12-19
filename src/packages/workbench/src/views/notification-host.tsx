@@ -1,6 +1,6 @@
 import { useEffect, type ReactElement } from 'react'
-import { NotificationTokens } from '@xmled/notifications/abstractions'
-import { ToastStack } from '@xmled/ui'
+import { NotificationTokens } from '@mdv/notifications/abstractions'
+import { ToastStack } from '@mdv/ui'
 import { useService } from '../container/container-context'
 import { useNotifications } from '../hooks/use-notifications'
 import { useWorkspaceState } from '../hooks/use-workspace-state'

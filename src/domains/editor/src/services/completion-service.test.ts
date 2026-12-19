@@ -1,6 +1,6 @@
 import type { CompletionItem } from '../model'
 import type { ReferenceIndexPort, SchemaProvider } from '../contracts'
-import { CompletionService } from '@xmled/editor'
+import { CompletionService } from '@mdv/editor'
 import { IndexedSchemaProvider } from './indexed-schema-provider'
 import { NullReferenceIndex } from './null-reference-index'
 import { XmlParser } from './xml-parser'

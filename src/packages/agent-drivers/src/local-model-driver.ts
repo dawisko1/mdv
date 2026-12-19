@@ -1,4 +1,4 @@
-import type { AgentDriver, AgentReply, AgentRequest } from '@xmled/agent/abstractions'
+import type { AgentDriver, AgentReply, AgentRequest } from '@mdv/agent/abstractions'
 
 /**
  * A model running inside the process, with no server in front of it.
@@ -38,7 +38,7 @@ export interface LocalModelOptions {
  * reports no skill calls and the conversation stays a conversation.
  */
 export class LocalModelDriver implements AgentDriver {
-  /** {@inheritDoc @xmled/agent#AgentDriver.name} */
+  /** {@inheritDoc @mdv/agent#AgentDriver.name} */
   public readonly name: string
 
   /**
@@ -54,7 +54,7 @@ export class LocalModelDriver implements AgentDriver {
     this.name = options.name ?? 'local-model'
   }
 
-  /** {@inheritDoc @xmled/agent#AgentDriver.available} */
+  /** {@inheritDoc @mdv/agent#AgentDriver.available} */
   public async available(): Promise<boolean> {
     try {
       return await this.model.ready()
@@ -64,7 +64,7 @@ export class LocalModelDriver implements AgentDriver {
     }
   }
 
-  /** {@inheritDoc @xmled/agent#AgentDriver.respond} */
+  /** {@inheritDoc @mdv/agent#AgentDriver.respond} */
   public async respond(request: AgentRequest): Promise<AgentReply> {
     return { text: await this.model.complete(render(request)), calls: [] }
   }

@@ -37,7 +37,7 @@ ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 COPY tsconfig.base.json tsconfig.json ./
 COPY src ./src
-RUN npm run build --workspace=@xmled/web
+RUN npm run build --workspace=@mdv/web
 
 FROM nginx:1.27-alpine AS runner
 COPY src/apps/web/nginx.conf /etc/nginx/conf.d/default.conf

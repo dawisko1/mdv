@@ -5,7 +5,7 @@ other. Arrows point from the dependant to the dependency.
 
 Two kinds of arrow reach a domain, and the difference is the whole point:
 
-- **`--abstractions-->`** — the dependant sees `@xmled/<domain>/abstractions`:
+- **`--abstractions-->`** — the dependant sees `@mdv/<domain>/abstractions`:
   value objects, interfaces, tokens, and the facade as a _type_. It asks the
   container for an implementation and cannot name one. ESLint enforces this
   (ADR 023).

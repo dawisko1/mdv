@@ -16,9 +16,9 @@ Doubles that **need Node**, and therefore cannot be imported by an app:
 
 The in-memory implementations of the ports — file system, preferences,
 sessions, clock, logger, document gateway — plus the sample workspace live in
-`src/packages/fakes` (`@xmled/fakes`).
+`src/packages/fakes` (`@mdv/fakes`).
 
 They were moved out after a `node:sqlite` import in this folder broke the
 Storybook build: an app that imports test support inherits everything it grows
-later. Apps import `@xmled/fakes`; this entry point re-exports it, so a test
+later. Apps import `@mdv/fakes`; this entry point re-exports it, so a test
 still needs a single import.

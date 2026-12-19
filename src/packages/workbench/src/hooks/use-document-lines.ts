@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { EditorTokens, type DocumentSlice } from '@xmled/editor/abstractions'
+import { EditorTokens, type DocumentSlice } from '@mdv/editor/abstractions'
 import { useService } from '../container/container-context'
 
 /**

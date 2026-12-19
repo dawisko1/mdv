@@ -5,18 +5,18 @@ the driver knows which platform it is running on (ADR 024).
 
 ```mermaid
 flowchart TB
-  subgraph workbench["@xmled/workbench — the gesture"]
+  subgraph workbench["@mdv/workbench — the gesture"]
     explorer["FileExplorer<br/><i>context menu · prompt · drag</i>"]
     nodednd["useNodeDragAndDrop<br/><i>turns a drop into a MoveNodeIntent</i>"]
   end
 
-  subgraph storage["@xmled/storage — the domain"]
+  subgraph storage["@mdv/storage — the domain"]
     facade["StorageFacade<br/><i>openFolder · create · rename · move · remove</i>"]
     service["StorageService<br/><i>measures, announces, guards failures</i>"]
     rules["NodeService<br/><i>legal name? clobbering? into itself?</i>"]
   end
 
-  subgraph drivers["@xmled/storage-drivers — the platforms"]
+  subgraph drivers["@mdv/storage-drivers — the platforms"]
     node["NodeStorageDriver<br/><i>node:fs · /node subpath only</i>"]
     bridge["BridgeStorageDriver<br/><i>IPC to the main process</i>"]
     http["HttpStorageDriver<br/><i>documents of the account</i>"]

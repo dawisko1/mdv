@@ -1,7 +1,7 @@
-import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
-import { MemoryFileSystem } from '@xmled/fakes'
-import { EditorServiceProvider, EditorTokens } from '@xmled/editor'
-import type { EditorFacade } from '@xmled/editor'
+import { CoreTokens, ServiceContainer, installProviders } from '@mdv/ioc'
+import { MemoryFileSystem } from '@mdv/fakes'
+import { EditorServiceProvider, EditorTokens } from '@mdv/editor'
+import type { EditorFacade } from '@mdv/editor'
 
 async function editor(): Promise<EditorFacade> {
   const container = new ServiceContainer()

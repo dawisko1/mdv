@@ -4,7 +4,7 @@
  * Value objects, interfaces, and tokens — including the capability tokens a
  * consumer resolves through the facade. The facade and every capability appear
  * as **types**: the container hands you one, you never build one. See
- * `@xmled/editor/abstractions` for the reasoning.
+ * `@mdv/editor/abstractions` for the reasoning.
  *
  * The layout operations are absent on purpose. `isLeaf` and `isDirty` are
  * questions about a value object and live in the model; `splitPanel` and

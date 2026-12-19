@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactElement } from 'react'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
-import { PaletteDialog } from '@xmled/ui'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
+import { PaletteDialog } from '@mdv/ui'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from '../hooks/use-workspace-state'
 

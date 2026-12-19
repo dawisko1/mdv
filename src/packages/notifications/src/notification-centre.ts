@@ -1,4 +1,4 @@
-import { Emitter, uid, type ClockPort, type Observable } from '@xmled/common'
+import { Emitter, uid, type ClockPort, type Observable } from '@mdv/common'
 import {
   lifetimeOf,
   type Notification,

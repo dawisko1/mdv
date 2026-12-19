@@ -46,7 +46,7 @@ export function AppScreen({
             <span className={styles.mark} aria-hidden="true">
               {'</>'}
             </span>
-            XMLED
+            MDV
           </span>
           <h1 className={styles.title}>{title}</h1>
           {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}

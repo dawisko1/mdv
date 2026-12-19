@@ -12,13 +12,13 @@ import {
   MemoryDriver,
   Migrator,
   migrations,
-} from '@xmled/database'
+} from '@mdv/database'
 import {
   Logger,
   MemoryLogDriver,
   FixedTimeSource,
   SequentialTraceFactory,
-} from '@xmled/observability'
+} from '@mdv/observability'
 import { bootContainer } from '../container'
 import { AccountRepositoryAdapter } from '../repositories/account-repository-adapter'
 import { DocumentRepositoryAdapter } from '../repositories/document-repository-adapter'

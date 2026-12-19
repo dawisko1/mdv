@@ -1,4 +1,4 @@
-import { FoldingService, XmlParser, XmlScanner } from '@xmled/editor'
+import { FoldingService, XmlParser, XmlScanner } from '@mdv/editor'
 
 const parser = new XmlParser(new XmlScanner())
 const service = new FoldingService()

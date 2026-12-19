@@ -2,8 +2,8 @@ import {
   traceDocument,
   type ProfileSink,
   type ProfileSpan,
-} from '@xmled/observability/abstractions'
-import type { StorageDriver } from '@xmled/storage/abstractions'
+} from '@mdv/observability/abstractions'
+import type { StorageDriver } from '@mdv/storage/abstractions'
 
 /**
  * Settings of a file-backed profile.
@@ -27,7 +27,7 @@ export interface TraceFileSinkOptions {
  * to avoid one.
  */
 export class TraceFileSink implements ProfileSink {
-  /** {@inheritDoc @xmled/observability#ProfileSink.name} */
+  /** {@inheritDoc @mdv/observability#ProfileSink.name} */
   public readonly name = 'trace-file'
 
   private readonly written: ProfileSpan[] = []
@@ -43,7 +43,7 @@ export class TraceFileSink implements ProfileSink {
     private readonly options: TraceFileSinkOptions,
   ) {}
 
-  /** {@inheritDoc @xmled/observability#ProfileSink.write} */
+  /** {@inheritDoc @mdv/observability#ProfileSink.write} */
   public async write(spans: readonly ProfileSpan[]): Promise<void> {
     this.written.push(...spans)
     await this.driver.write(this.options.path, traceDocument(this.written))

@@ -1,4 +1,4 @@
-# XMLED
+# MDV
 
 An Obsidian-like editor for XML documents: a fluid editing surface, a document
 tree, and a graph built from the links between documents.
@@ -23,7 +23,7 @@ npm run dev:desktop
 npm test
 ```
 
-The desktop app opens on `Documents/xmled-workspace`, seeded on first run with
+The desktop app opens on `Documents/mdv-workspace`, seeded on first run with
 two linked documents. Its SQLite binding is fetched for Electron's ABI by the
 desktop `postinstall`; see `src/apps/desktop/README.md` if you upgrade Electron.
 
@@ -126,7 +126,7 @@ ioc/common  container, tokens, ports, helpers
   issues intents — create, rename, move — and one driver per platform carries
   them out. No app holds file-system code of its own, and a new place for files
   is one driver and one binding (ADR 024).
-- **Fakes** (`@xmled/fakes`) implement every port in memory, so Storybook and
+- **Fakes** (`@mdv/fakes`) implement every port in memory, so Storybook and
   the suites run the real container with no disk and no database. Apps import
   the fakes, never `tests/` (ADR 014).
 - **Capability modules** extend a domain that has outgrown its facade: the

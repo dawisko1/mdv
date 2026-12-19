@@ -3,7 +3,7 @@ import type {
   PreferencesRepository,
   SessionRepository,
   SessionSnapshot,
-} from '@xmled/workspace/abstractions'
+} from '@mdv/workspace/abstractions'
 import type { DesktopBridge } from '../../shared/bridge'
 
 /**
@@ -17,12 +17,12 @@ export class BridgePreferencesRepository implements PreferencesRepository {
    */
   public constructor(private readonly bridge: DesktopBridge) {}
 
-  /** {@inheritDoc @xmled/workspace#PreferencesRepository.load} */
+  /** {@inheritDoc @mdv/workspace#PreferencesRepository.load} */
   public load(): Promise<Preferences> {
     return this.bridge.preferences.load()
   }
 
-  /** {@inheritDoc @xmled/workspace#PreferencesRepository.save} */
+  /** {@inheritDoc @mdv/workspace#PreferencesRepository.save} */
   public save(preferences: Preferences): Promise<void> {
     return this.bridge.preferences.save(preferences)
   }
@@ -39,12 +39,12 @@ export class BridgeSessionRepository implements SessionRepository {
    */
   public constructor(private readonly bridge: DesktopBridge) {}
 
-  /** {@inheritDoc @xmled/workspace#SessionRepository.load} */
+  /** {@inheritDoc @mdv/workspace#SessionRepository.load} */
   public load(): Promise<SessionSnapshot | null> {
     return this.bridge.session.load()
   }
 
-  /** {@inheritDoc @xmled/workspace#SessionRepository.save} */
+  /** {@inheritDoc @mdv/workspace#SessionRepository.save} */
   public save(snapshot: SessionSnapshot): Promise<void> {
     return this.bridge.session.save(snapshot)
   }

@@ -1,4 +1,4 @@
-import type { SessionRepository, SessionSnapshot } from '@xmled/workspace'
+import type { SessionRepository, SessionSnapshot } from '@mdv/workspace'
 import type { SessionRow } from '../../entities/session'
 import type { Collection, PersistenceDriver } from '../drivers/driver'
 
@@ -17,7 +17,7 @@ export class StoredSessionRepository implements SessionRepository {
     this.sessions = driver.collection<SessionRow & Record<string, unknown>>('sessions')
   }
 
-  /** {@inheritDoc @xmled/workspace#SessionRepository.load} */
+  /** {@inheritDoc @mdv/workspace#SessionRepository.load} */
   public async load(): Promise<SessionSnapshot | null> {
     const row = await this.sessions.findOne({
       orderBy: { field: 'saved_at', direction: 'desc' },
@@ -32,7 +32,7 @@ export class StoredSessionRepository implements SessionRepository {
     }
   }
 
-  /** {@inheritDoc @xmled/workspace#SessionRepository.save} */
+  /** {@inheritDoc @mdv/workspace#SessionRepository.save} */
   public async save(snapshot: SessionSnapshot): Promise<void> {
     await this.sessions.upsert(
       {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NotificationTokens, type Notification } from '@xmled/notifications/abstractions'
+import { NotificationTokens, type Notification } from '@mdv/notifications/abstractions'
 import { useService } from '../container/container-context'
 
 /**

@@ -16,7 +16,7 @@ decided by what the caller needs back:
 | **Intent**     | facade call, also IoC | something done, and the outcome   |
 | **Event**      | `EventBus`            | nothing — it is announcing a fact |
 
-`@xmled/events` adds the third. A publisher announces that something happened;
+`@mdv/events` adds the third. A publisher announces that something happened;
 whoever cares subscribes; neither learns of the other.
 
 ## Purpose

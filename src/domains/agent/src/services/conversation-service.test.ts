@@ -1,4 +1,4 @@
-import { ServiceContainer } from '@xmled/ioc'
+import { ServiceContainer } from '@mdv/ioc'
 import type { AgentDriver, AgentRequest } from '../contracts'
 import { NoAgentDriverError, type AgentPolicy, type AgentReply, type Message } from '../model'
 import { ConversationService } from './conversation-service'

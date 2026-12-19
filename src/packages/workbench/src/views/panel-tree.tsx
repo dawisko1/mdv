@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
-import { WorkspaceTokens, isLeaf, type PanelNode } from '@xmled/workspace/abstractions'
-import { SplitView } from '@xmled/ui'
+import { WorkspaceTokens, isLeaf, type PanelNode } from '@mdv/workspace/abstractions'
+import { SplitView } from '@mdv/ui'
 import { useService } from '../container/container-context'
 import { EditorPanel } from './editor-panel'
 

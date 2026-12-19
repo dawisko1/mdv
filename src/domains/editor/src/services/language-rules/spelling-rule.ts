@@ -1,4 +1,4 @@
-import { range } from '@xmled/common'
+import { range } from '@mdv/common'
 import type { DictionaryPort, LanguageRule } from '../../contracts'
 import type { Diagnostic } from '../../model'
 import { matchCase } from './casing'

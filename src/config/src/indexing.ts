@@ -1,6 +1,6 @@
-import { IndexerTokens } from '@xmled/indexer'
-import type { ServiceContainer } from '@xmled/ioc'
-import { LinkTokens } from '@xmled/link-viewer'
+import { IndexerTokens } from '@mdv/indexer'
+import type { ServiceContainer } from '@mdv/ioc'
+import { LinkTokens } from '@mdv/link-viewer'
 
 /**
  * Reads the workspace into every index.

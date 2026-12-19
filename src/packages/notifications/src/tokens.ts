@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { NotificationEdge } from './model'
 import type { NotificationCentre } from './notification-centre'
 

@@ -1,5 +1,5 @@
-import type { StorageBridge } from '@xmled/storage-drivers'
-import type { Preferences, SessionSnapshot } from '@xmled/workspace/abstractions'
+import type { StorageBridge } from '@mdv/storage-drivers'
+import type { Preferences, SessionSnapshot } from '@mdv/workspace/abstractions'
 
 /**
  * Names of the IPC channels, shared by the main and preload processes.
@@ -25,7 +25,7 @@ export const Channels = {
 } as const
 
 /**
- * Surface the preload script exposes on `window.xmled`.
+ * Surface the preload script exposes on `window.mdv`.
  *
  * It is intentionally the smallest possible API: everything above it lives in
  * the renderer, behind the domain ports.
@@ -59,6 +59,6 @@ export interface DesktopBridge {
 declare global {
   interface Window {
     /** Bridge installed by the preload script. */
-    readonly xmled: DesktopBridge
+    readonly mdv: DesktopBridge
   }
 }

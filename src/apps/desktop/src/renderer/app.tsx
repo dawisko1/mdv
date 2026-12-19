@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react'
-import { ContainerProvider, Workbench } from '@xmled/workbench'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
-import type { Container } from '@xmled/ioc'
+import { ContainerProvider, Workbench } from '@mdv/workbench'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
+import type { Container } from '@mdv/ioc'
 import { bootRenderer } from './bootstrap'
 
 /**
@@ -18,7 +18,7 @@ export function App(): ReactElement {
 
   useEffect(() => {
     let disposed = false
-    bootRenderer(window.xmled)
+    bootRenderer(window.mdv)
       .then((booted) => {
         if (!disposed) {
           setContainer(booted.container)

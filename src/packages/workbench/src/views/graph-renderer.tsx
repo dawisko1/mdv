@@ -1,5 +1,5 @@
-import { token } from '@xmled/ioc'
-import type { DocumentGraph, GraphLayout } from '@xmled/link-viewer/abstractions'
+import { token } from '@mdv/ioc'
+import type { DocumentGraph, GraphLayout } from '@mdv/link-viewer/abstractions'
 import type { ComponentType } from 'react'
 
 /**

@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/desktop",
+  "name": "@mdv/desktop",
   "version": "0.1.0",
   "private": true,
   "description": "Electron shell hosting the workbench",
@@ -15,15 +15,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/app-config": "*",
-    "@xmled/common": "*",
-    "@xmled/database": "*",
-    "@xmled/editor": "*",
-    "@xmled/ioc": "*",
-    "@xmled/link-viewer": "*",
-    "@xmled/ui": "*",
-    "@xmled/workbench": "*",
-    "@xmled/workspace": "*",
+    "@mdv/app-config": "*",
+    "@mdv/common": "*",
+    "@mdv/database": "*",
+    "@mdv/editor": "*",
+    "@mdv/ioc": "*",
+    "@mdv/link-viewer": "*",
+    "@mdv/ui": "*",
+    "@mdv/workbench": "*",
+    "@mdv/workspace": "*",
     "better-sqlite3": "^12.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

@@ -2,12 +2,12 @@ import type { HttpClient } from './http-client'
 import type { DocumentDto, DocumentInput, SessionDto } from './types'
 
 /**
- * Endpoints of the XMLED API.
+ * Endpoints of the MDV API.
  *
  * One method per route, no logic: hosts wrap it in their own adapters to
  * satisfy the domain ports.
  */
-export class XmledClient {
+export class MdvClient {
   /**
    * Creates the client.
    *

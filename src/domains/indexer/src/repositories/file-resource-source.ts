@@ -1,4 +1,4 @@
-import { asRootPort, type FileSystemPort, type WorkspaceRootPort } from '@xmled/common'
+import { asRootPort, type FileSystemPort, type WorkspaceRootPort } from '@mdv/common'
 import type { ResourceSource } from '../contracts'
 import type { IndexedResource } from '../model'
 

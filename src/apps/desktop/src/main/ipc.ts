@@ -1,6 +1,6 @@
 import { dialog, ipcMain, type BrowserWindow } from 'electron'
-import type { NodeKind, StorageDriver } from '@xmled/storage/abstractions'
-import type { Preferences, SessionSnapshot } from '@xmled/workspace/abstractions'
+import type { NodeKind, StorageDriver } from '@mdv/storage/abstractions'
+import type { Preferences, SessionSnapshot } from '@mdv/workspace/abstractions'
 import { Channels } from '../shared/bridge'
 import type { DesktopStorage } from './database'
 

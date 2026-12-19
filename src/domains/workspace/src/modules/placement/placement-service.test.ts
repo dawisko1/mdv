@@ -1,4 +1,4 @@
-import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
+import { CoreTokens, ServiceContainer, installProviders } from '@mdv/ioc'
 import {
   FixedClock,
   MemoryDocumentGateway,
@@ -6,13 +6,13 @@ import {
   MemoryPreferencesRepository,
   MemorySessionRepository,
   sampleWorkspace,
-} from '@xmled/testing'
+} from '@mdv/testing'
 import { WorkspaceServiceProvider } from '../../provider'
 import { WorkspaceCapabilities, WorkspaceTokens } from '../../tokens'
 import { isLeaf } from '../../model'
-import { panelsOf, tabsOf } from '@xmled/workspace'
-import type { WorkspaceFacade } from '@xmled/workspace'
-import type { PlacementCapability } from '@xmled/workspace'
+import { panelsOf, tabsOf } from '@mdv/workspace'
+import type { WorkspaceFacade } from '@mdv/workspace'
+import type { PlacementCapability } from '@mdv/workspace'
 
 async function bootedWorkspace(): Promise<{
   workspace: WorkspaceFacade

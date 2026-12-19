@@ -1,4 +1,4 @@
-import type { NodeKind } from '@xmled/storage/abstractions'
+import type { NodeKind } from '@mdv/storage/abstractions'
 import type { DocumentTransfer } from './document-transfer'
 
 /**
@@ -8,7 +8,7 @@ import type { DocumentTransfer } from './document-transfer'
  * which relocates a view. This one changes what is on disk, so a drop zone
  * must be able to tell it apart before it accepts anything.
  */
-export const NODE_MEDIA_TYPE = 'application/x-xmled-node'
+export const NODE_MEDIA_TYPE = 'application/x-mdv-node'
 
 /**
  * A node being dragged, as it travels on the transfer.

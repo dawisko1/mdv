@@ -1,13 +1,13 @@
 // noinspection TypeScriptRedundantGenericType
 
-import type { Result } from '@xmled/common'
-import type { EditorDocument, EditorFacade } from '@xmled/editor'
+import type { Result } from '@mdv/common'
+import type { EditorDocument, EditorFacade } from '@mdv/editor'
 import type {
   CorrectionOutcome,
   DocumentGateway,
   OpenedDocument,
   RevealedDocument,
-} from '@xmled/workspace'
+} from '@mdv/workspace'
 
 /**
  * Connects the workspace to the editing domain.
@@ -24,36 +24,36 @@ export class EditorDocumentGateway implements DocumentGateway {
    */
   public constructor(private readonly editor: EditorFacade) {}
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.open} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.open} */
   public async open(path: string): Promise<OpenedDocument | null> {
     const document = await this.editor.open(path)
     return document ? toWorkspace(document) : null
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.reveal} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.reveal} */
   public async reveal(document: OpenedDocument, at: number): Promise<RevealedDocument> {
     const revealed = await this.editor.revealAt(toEditor(document), at)
     return { document: toWorkspace(revealed.document), at: revealed.at }
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.revealByte} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.revealByte} */
   public async revealByte(document: OpenedDocument, at: number): Promise<RevealedDocument> {
     const revealed = await this.editor.revealAtByte(toEditor(document), at)
     return { document: toWorkspace(revealed.document), at: revealed.at }
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.save} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.save} */
   public async save(document: OpenedDocument): Promise<void> {
     await this.editor.save(toEditor(document))
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.format} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.format} */
   public format(source: string): Result<string, Error> {
     return this.editor.format(source)
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAllInFile} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.fixAll} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.fixAllInFile} */
   public async fixAllInFile(document: OpenedDocument): Promise<CorrectionOutcome> {
     const sweep = await this.editor.fixAllInFile(
       document.id,
@@ -66,7 +66,7 @@ export class EditorDocumentGateway implements DocumentGateway {
     return { content: document.content, applied: sweep.applied, unfixable: sweep.unfixable }
   }
 
-  /** {@inheritDoc @xmled/workspace#DocumentGateway.fixAll} */
+  /** {@inheritDoc @mdv/workspace#DocumentGateway.fixAll} */
   public fixAll(documentId: string, source: string): CorrectionOutcome {
     const outcome = this.editor.fixAll(documentId, source)
     return {

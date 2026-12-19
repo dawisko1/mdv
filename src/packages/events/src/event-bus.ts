@@ -1,5 +1,5 @@
-import type { Disposer } from '@xmled/common'
-import type { Logger } from '@xmled/observability/abstractions'
+import type { Disposer } from '@mdv/common'
+import type { Logger } from '@mdv/observability/abstractions'
 import type { EventType } from './event-type'
 
 /**

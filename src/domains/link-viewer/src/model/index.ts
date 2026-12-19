@@ -1,5 +1,5 @@
-import type { DocumentDescriptor, DocumentId } from '@xmled/editor'
-import type { TextRange } from '@xmled/common'
+import type { DocumentDescriptor, DocumentId } from '@mdv/editor'
+import type { TextRange } from '@mdv/common'
 
 /**
  * One `<reference to="doc#anchor" />` element found in a document.

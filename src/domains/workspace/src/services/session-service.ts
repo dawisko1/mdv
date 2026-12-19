@@ -1,4 +1,4 @@
-import type { ClockPort } from '@xmled/common'
+import type { ClockPort } from '@mdv/common'
 import type { SessionRepository } from '../contracts'
 import type { SessionSnapshot } from '../model'
 import type { WorkspaceState } from '../model'

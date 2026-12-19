@@ -1,4 +1,4 @@
-import { token } from '@xmled/ioc'
+import { token } from '@mdv/ioc'
 import type { LogDriver, LoggingSettings, ProfileSink, TimeSource, TraceFactory } from './contracts'
 import type { ProfilingSettings } from './model'
 import type { Logger } from './facade/logger'

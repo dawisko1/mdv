@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactElement } from 'react'
-import { EditorTokens } from '@xmled/editor/abstractions'
-import { WorkspaceTokens, type TabState } from '@xmled/workspace/abstractions'
+import { EditorTokens } from '@mdv/editor/abstractions'
+import { WorkspaceTokens, type TabState } from '@mdv/workspace/abstractions'
 import { useService } from '../container/container-context'
 import { useCodeMirror } from '../hooks/use-code-mirror'
 import { useDocumentFirstLine } from '../hooks/use-document-lines'

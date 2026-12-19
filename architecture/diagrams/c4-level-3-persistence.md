@@ -10,7 +10,7 @@ flowchart TB
     contract[["repository contracts<br/><i>AccountRepository · PreferencesRepository</i>"]]
   end
 
-  subgraph db["@xmled/database"]
+  subgraph db["@mdv/database"]
     repos["repositories<br/><i>AccountRepository · StoredPreferences · StoredSession</i><br/><b>no SQL, no engine</b>"]
     records[["records<br/><i>UserRow · PreferenceRow · SessionRow</i>"]]
     driver[["PersistenceDriver<br/><i>collection · schema · transaction</i>"]]

@@ -1,4 +1,4 @@
-import { CoreTokens, ServiceContainer, installProviders } from '@xmled/ioc'
+import { CoreTokens, ServiceContainer, installProviders } from '@mdv/ioc'
 import {
   FixedClock,
   MemoryFileSystem,
@@ -6,11 +6,11 @@ import {
   MemorySessionRepository,
   MemoryDocumentGateway,
   sampleWorkspace,
-} from '@xmled/testing'
+} from '@mdv/testing'
 import { WorkspaceServiceProvider } from '../provider'
 import { WorkspaceTokens } from '../tokens'
-import { panelsOf, tabsOf } from '@xmled/workspace'
-import type { WorkspaceFacade } from '@xmled/workspace'
+import { panelsOf, tabsOf } from '@mdv/workspace'
+import type { WorkspaceFacade } from '@mdv/workspace'
 
 interface Harness {
   readonly facade: WorkspaceFacade

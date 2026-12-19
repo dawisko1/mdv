@@ -1,5 +1,5 @@
-import { unique } from '@xmled/common'
-import type { DocumentId, XmlDocumentTree, XmlElement } from '@xmled/editor'
+import { unique } from '@mdv/common'
+import type { DocumentId, XmlDocumentTree, XmlElement } from '@mdv/editor'
 import type { ReferenceReader } from '../contracts'
 import type { DocumentReference } from '../model'
 

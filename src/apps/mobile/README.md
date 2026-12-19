@@ -10,8 +10,8 @@ What phase 3 has to add:
 
 - A React Native project (or Capacitor wrapper) with its own entry point.
 - Implementations of `FileSystemPort`, `PreferencesRepository` and
-  `SessionRepository` over the platform's storage, or over `@xmled/sdk`.
-- Touch-first views. `@xmled/workbench` targets a pointer and a keyboard; the
+  `SessionRepository` over the platform's storage, or over `@mdv/sdk`.
+- Touch-first views. `@mdv/workbench` targets a pointer and a keyboard; the
   domains and their facades are what mobile reuses, not the desktop layout.
 
 No dependency is installed for this workspace yet, so a root `npm install`

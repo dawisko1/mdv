@@ -1,4 +1,4 @@
-import { byFrequency, increment } from '@xmled/common'
+import { byFrequency, increment } from '@mdv/common'
 import type { DocumentSchema } from '../contracts'
 import type { XmlDocumentTree, XmlElement, XmlNode } from '../model'
 

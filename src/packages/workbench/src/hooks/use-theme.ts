@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ThemeTokens, themeVariables } from '@xmled/theme/abstractions'
+import { ThemeTokens, themeVariables } from '@mdv/theme/abstractions'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from './use-workspace-state'
 

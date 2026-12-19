@@ -7,10 +7,10 @@ Since: 2026-08-16
 
 ## Proposal
 
-A new domain, `@xmled/storage`, owns what the user does to the shape of their
+A new domain, `@mdv/storage`, owns what the user does to the shape of their
 workspace: opening a folder, creating, renaming, moving and deleting the nodes
 inside it. It speaks in **intents** and never in system calls. A driver — one
-per platform, all of them in `@xmled/storage-drivers` — turns each intent into
+per platform, all of them in `@mdv/storage-drivers` — turns each intent into
 whatever that platform can actually do, and the host mounts the right one.
 
 ## Purpose
@@ -112,7 +112,7 @@ it. Where it lands decides which one the drop zone reads.
 - The desktop bridge grew four operations and its own folder picker. The
   privilege boundary is unchanged: the main process is still the only side that
   knows a real path, and still the only side that decides what is allowed.
-- The storage domain is the first to depend on `@xmled/observability` directly.
+- The storage domain is the first to depend on `@mdv/observability` directly.
   Every operation is measured and every driver call sits in a failure boundary,
   which is what the guidelines ask of a domain that touches the outside world.
 - `MemoryStorageDriver` replaces `MemoryFileSystem` inside

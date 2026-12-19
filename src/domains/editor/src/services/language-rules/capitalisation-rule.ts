@@ -1,4 +1,4 @@
-import { range } from '@xmled/common'
+import { range } from '@mdv/common'
 import type { LanguageRule } from '../../contracts'
 import type { Diagnostic } from '../../model'
 import { capitalise } from './casing'

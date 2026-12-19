@@ -1,4 +1,4 @@
-import type { DocumentSlice } from '@xmled/workspace/abstractions'
+import type { DocumentSlice } from '@mdv/workspace/abstractions'
 
 /**
  * A document divided into windows the editor can hold one at a time.

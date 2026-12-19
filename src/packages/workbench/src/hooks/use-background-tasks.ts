@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { NotificationTokens } from '@xmled/notifications/abstractions'
-import { TaskTokens, type BackgroundTask } from '@xmled/tasks/abstractions'
+import { NotificationTokens } from '@mdv/notifications/abstractions'
+import { TaskTokens, type BackgroundTask } from '@mdv/tasks/abstractions'
 import { useService } from '../container/container-context'
 
 /**

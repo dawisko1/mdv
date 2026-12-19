@@ -1,4 +1,4 @@
-import type { Migration, SchemaOperations } from '@xmled/database'
+import type { Migration, SchemaOperations } from '@mdv/database'
 
 /**
  * Creates the table the server uses to store documents and their owners.

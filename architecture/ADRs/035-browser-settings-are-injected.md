@@ -8,7 +8,7 @@ Since: 2026-08-17
 ## Proposal
 
 The config layer reads its settings from an injected object published on
-`globalThis.__XMLED_ENV__`, falling back to `process.env`. Each browser build —
+`globalThis.__MDV_ENV__`, falling back to `process.env`. Each browser build —
 web, the desktop renderer, Storybook — fills it at build time from an explicit
 allowlist of browser-safe names.
 

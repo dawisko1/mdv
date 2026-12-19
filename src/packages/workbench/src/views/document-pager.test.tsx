@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createApplicationContainer } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import { LARGE_DOCUMENT_BYTES } from '@xmled/editor'
-import { WorkspaceTokens, type WorkspaceFacade } from '@xmled/workspace'
-import { ContainerProvider } from '@xmled/workbench'
+import { createApplicationContainer } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import { LARGE_DOCUMENT_BYTES } from '@mdv/editor'
+import { WorkspaceTokens, type WorkspaceFacade } from '@mdv/workspace'
+import { ContainerProvider } from '@mdv/workbench'
 import { DocumentPager } from './document-pager'
 
 /**

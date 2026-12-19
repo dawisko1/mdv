@@ -1,4 +1,4 @@
-import { NodeSqliteConnection } from '@xmled/testing'
+import { NodeSqliteConnection } from '@mdv/testing'
 import { migrations } from '../../migrations'
 import { Blueprint } from '../schema/blueprint'
 import { toPositional } from '../drivers/postgres-connection'

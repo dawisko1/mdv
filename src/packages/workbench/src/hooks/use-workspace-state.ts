@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { WorkspaceTokens, type WorkspaceState } from '@xmled/workspace/abstractions'
+import { WorkspaceTokens, type WorkspaceState } from '@mdv/workspace/abstractions'
 import { useService } from '../container/container-context'
 
 /**

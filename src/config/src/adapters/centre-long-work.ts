@@ -1,5 +1,5 @@
-import type { LongWork, WorkProgress } from '@xmled/editor/abstractions'
-import type { TaskCentre, TaskProgress, Yielding } from '@xmled/tasks/abstractions'
+import type { LongWork, WorkProgress } from '@mdv/editor/abstractions'
+import type { TaskCentre, TaskProgress, Yielding } from '@mdv/tasks/abstractions'
 
 /**
  * Lets the editing domain report long work through the task centre.
@@ -26,7 +26,7 @@ export class CentreLongWork implements LongWork {
     private readonly yielding: Yielding,
   ) {}
 
-  /** {@inheritDoc @xmled/editor#LongWork.run} */
+  /** {@inheritDoc @mdv/editor#LongWork.run} */
   public run<T>(title: string, work: (progress: WorkProgress) => Promise<T>): Promise<T> {
     return this.centre.run({ title }, (progress) => work(this.reporting(progress)))
   }

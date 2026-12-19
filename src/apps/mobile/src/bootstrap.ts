@@ -1,12 +1,12 @@
-import type { ClockPort } from '@xmled/common'
-import { createApplicationContainer } from '@xmled/app-config'
-import type { Container } from '@xmled/ioc'
-import type { StorageDriver } from '@xmled/storage/abstractions'
+import type { ClockPort } from '@mdv/common'
+import { createApplicationContainer } from '@mdv/app-config'
+import type { Container } from '@mdv/ioc'
+import type { StorageDriver } from '@mdv/storage/abstractions'
 import {
   WorkspaceTokens,
   type PreferencesRepository,
   type SessionRepository,
-} from '@xmled/workspace/abstractions'
+} from '@mdv/workspace/abstractions'
 
 /**
  * Boundaries a mobile runtime has to provide.

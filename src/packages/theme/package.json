@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/theme",
+  "name": "@mdv/theme",
   "version": "0.1.0",
   "private": true,
   "description": "Colour by intent: five foundations, every role derived from them",
@@ -14,6 +14,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/ioc": "*"
+    "@mdv/ioc": "*"
   }
 }

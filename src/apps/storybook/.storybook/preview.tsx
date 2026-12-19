@@ -1,6 +1,6 @@
-import '@xmled/ui/styles.css'
+import '@mdv/ui/styles.css'
 import { useEffect, type ReactElement, type ReactNode } from 'react'
-import { ThemeService, themeVariables, themes } from '@xmled/theme'
+import { ThemeService, themeVariables, themes } from '@mdv/theme'
 
 const service = new ThemeService()
 

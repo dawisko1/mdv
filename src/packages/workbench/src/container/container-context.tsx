@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react'
-import type { Container, Token } from '@xmled/ioc'
+import type { Container, Token } from '@mdv/ioc'
 
 const ContainerContext = createContext<Container | null>(null)
 

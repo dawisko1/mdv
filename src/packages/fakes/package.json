@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/fakes",
+  "name": "@mdv/fakes",
   "version": "0.1.0",
   "private": true,
   "description": "Browser-safe in-memory implementations of every port, plus a sample workspace",
@@ -13,10 +13,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/common": "*",
-    "@xmled/observability": "*",
-    "@xmled/storage": "*",
-    "@xmled/storage-drivers": "*",
-    "@xmled/workspace": "*"
+    "@mdv/common": "*",
+    "@mdv/observability": "*",
+    "@mdv/storage": "*",
+    "@mdv/storage-drivers": "*",
+    "@mdv/workspace": "*"
   }
 }

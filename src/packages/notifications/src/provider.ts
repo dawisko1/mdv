@@ -1,4 +1,4 @@
-import { CoreTokens, type MutableContainer, type ServiceProvider } from '@xmled/ioc'
+import { CoreTokens, type MutableContainer, type ServiceProvider } from '@mdv/ioc'
 import type { NotificationEdge } from './model'
 import { NotificationCentre } from './notification-centre'
 import { NotificationTokens } from './tokens'
@@ -15,7 +15,7 @@ export interface NotificationProviderOptions {
  * Registers notifications in the container.
  */
 export class NotificationServiceProvider implements ServiceProvider {
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.name} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.name} */
   public readonly name = 'notifications'
 
   /**
@@ -25,7 +25,7 @@ export class NotificationServiceProvider implements ServiceProvider {
    */
   public constructor(private readonly options: NotificationProviderOptions = {}) {}
 
-  /** {@inheritDoc @xmled/ioc#ServiceProvider.register} */
+  /** {@inheritDoc @mdv/ioc#ServiceProvider.register} */
   public register(container: MutableContainer): void {
     container.value<NotificationEdge>(NotificationTokens.Edge, this.options.edge ?? 'bottom-right')
     container.singleton(

@@ -1,10 +1,10 @@
-import { ServiceContainer, installProviders } from '@xmled/ioc'
+import { ServiceContainer, installProviders } from '@mdv/ioc'
 import {
   ApiServiceProvider,
   ApiTokens,
   InvalidCredentialsError,
   type AuthFacade,
-} from '@xmled/api-domain'
+} from '@mdv/api-domain'
 import {
   AccountRepository,
   MemoryDriver,
@@ -12,9 +12,9 @@ import {
   SqlDriver,
   migrations,
   type PersistenceDriver,
-} from '@xmled/database'
-import { NodeSqliteConnection } from '@xmled/testing'
-import { standardDriverRegistry } from '@xmled/database'
+} from '@mdv/database'
+import { NodeSqliteConnection } from '@mdv/testing'
+import { standardDriverRegistry } from '@mdv/database'
 import { HmacTokenIssuer, ScryptHasher } from '../container'
 import { AccountRepositoryAdapter } from './account-repository-adapter'
 

@@ -1,4 +1,4 @@
-import { ServiceContainer, installProviders } from '@xmled/ioc'
+import { ServiceContainer, installProviders } from '@mdv/ioc'
 import { MemoryLogDriver } from '../drivers/memory-log-driver'
 import { FixedTimeSource, SequentialTraceFactory } from '../platform/time-source'
 import { ObservabilityServiceProvider } from '../provider'

@@ -9,7 +9,7 @@ Since: 2026-08-17
 
 The API stores documents the way it stores accounts: a `DocumentRepository`
 contract in the API domain, a `DocumentService` holding the rules behind a
-`DocumentFacade`, and a repository in `@xmled/database` that speaks only to
+`DocumentFacade`, and a repository in `@mdv/database` that speaks only to
 `PersistenceDriver`. No engine is named above the composition root.
 
 ## Purpose

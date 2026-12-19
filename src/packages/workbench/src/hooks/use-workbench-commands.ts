@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { LinkTokens } from '@xmled/link-viewer/abstractions'
-import { ThemeTokens } from '@xmled/theme/abstractions'
-import { WorkspaceTokens, type Command } from '@xmled/workspace/abstractions'
+import { LinkTokens } from '@mdv/link-viewer/abstractions'
+import { ThemeTokens } from '@mdv/theme/abstractions'
+import { WorkspaceTokens, type Command } from '@mdv/workspace/abstractions'
 import { useOptionalService, useService } from '../container/container-context'
-import { workbenchCommands } from '@xmled/workbench'
+import { workbenchCommands } from '@mdv/workbench'
 import { useCreateMissingDocument } from './use-missing-document'
 
 /**

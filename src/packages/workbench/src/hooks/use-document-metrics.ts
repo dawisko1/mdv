@@ -4,7 +4,7 @@ import {
   type DocumentProblems,
   type DocumentMetrics,
   type DocumentSlice,
-} from '@xmled/editor/abstractions'
+} from '@mdv/editor/abstractions'
 import { useService } from '../container/container-context'
 
 /**

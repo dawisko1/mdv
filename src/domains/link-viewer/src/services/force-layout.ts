@@ -1,4 +1,4 @@
-import type { DocumentId } from '@xmled/editor'
+import type { DocumentId } from '@mdv/editor'
 import type { GraphLayoutPort } from '../contracts'
 import type { DocumentGraph, GraphLayout, NodePosition } from '../model'
 

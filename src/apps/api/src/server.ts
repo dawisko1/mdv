@@ -1,8 +1,8 @@
 import cors from 'cors'
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
-import { apiConfig, corsConfig, observabilityConfig } from '@xmled/app-config'
-import { loadEnvironment } from '@xmled/app-config/environment'
-import type { PersistenceDriver } from '@xmled/database'
+import { apiConfig, corsConfig, observabilityConfig } from '@mdv/app-config'
+import { loadEnvironment } from '@mdv/app-config/environment'
+import type { PersistenceDriver } from '@mdv/database'
 import {
   ConsoleLogDriver,
   JsonLogDriver,
@@ -10,7 +10,7 @@ import {
   PlatformTimeSource,
   RandomTraceFactory,
   type LogDriver,
-} from '@xmled/observability'
+} from '@mdv/observability'
 import { bootContainer } from './container'
 import { openStorage } from './database'
 import { toProblem } from './http/problem'
@@ -114,7 +114,7 @@ function registerGeneratedRoutes(app: Express, logger: Logger): void {
     },
     {
       severity: 'warning',
-      context: { hint: 'run "npm run tsoa --workspace=@xmled/api"' },
+      context: { hint: 'run "npm run tsoa --workspace=@mdv/api"' },
     },
   )
 }

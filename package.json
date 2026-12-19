@@ -1,5 +1,5 @@
 {
-  "name": "xmled",
+  "name": "mdv",
   "version": "0.1.0",
   "private": true,
   "description": "Obsidian-like XML editor \u2014 monorepo root",
@@ -16,8 +16,8 @@
     "src/config"
   ],
   "scripts": {
-    "dev": "turbo run dev --filter=!@xmled/storybook",
-    "dev:desktop": "turbo run dev --filter=@xmled/desktop",
+    "dev": "turbo run dev --filter=!@mdv/storybook",
+    "dev:desktop": "turbo run dev --filter=@mdv/desktop",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
@@ -28,11 +28,11 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "docs": "typedoc",
-    "db:migrate": "npm run migrate --workspace=@xmled/database",
-    "db:rollback": "npm run rollback --workspace=@xmled/database",
-    "db:seed": "npm run seed --workspace=@xmled/database",
-    "storybook": "npm run dev --workspace=@xmled/storybook",
-    "dev:docs": "turbo run dev --filter=@xmled/docs"
+    "db:migrate": "npm run migrate --workspace=@mdv/database",
+    "db:rollback": "npm run rollback --workspace=@mdv/database",
+    "db:seed": "npm run seed --workspace=@mdv/database",
+    "storybook": "npm run dev --workspace=@mdv/storybook",
+    "dev:docs": "turbo run dev --filter=@mdv/docs"
   },
   "devDependencies": {
     "@eslint/js": "^9.13.0",

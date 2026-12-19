@@ -1,5 +1,5 @@
-import type { Observable } from '@xmled/common'
-import type { Token } from '@xmled/ioc'
+import type { Observable } from '@mdv/common'
+import type { Token } from '@mdv/ioc'
 import type { DocumentSaved } from '../contracts'
 import type { DocumentOpener } from '../services/document-opener'
 import type { WorkspaceStore } from '../services/workspace-store'

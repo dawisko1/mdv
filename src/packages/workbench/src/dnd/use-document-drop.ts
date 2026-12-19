@@ -1,5 +1,5 @@
 import { useCallback, useState, type DragEvent } from 'react'
-import { WorkspaceCapabilities, type Placement } from '@xmled/workspace/abstractions'
+import { WorkspaceCapabilities, type Placement } from '@mdv/workspace/abstractions'
 import { useWorkspaceCapability } from '../hooks/use-workspace-capability'
 import { carriesPlacement, carriesTab, readDocument, readTab } from './document-transfer'
 

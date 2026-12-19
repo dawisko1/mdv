@@ -5,8 +5,8 @@ import {
   type Container,
   type MutableContainer,
   type ServiceProvider,
-} from '@xmled/ioc'
-import { asRootPort, type WorkspaceRootPort } from '@xmled/common'
+} from '@mdv/ioc'
+import { asRootPort, type WorkspaceRootPort } from '@mdv/common'
 import type {
   DiagnosticProvider,
   LanguageRule,

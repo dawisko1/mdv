@@ -1,4 +1,4 @@
-import type { TextRange } from '@xmled/common'
+import type { TextRange } from '@mdv/common'
 
 /**
  * Rewrite that turns an open tag into a self-closed one.

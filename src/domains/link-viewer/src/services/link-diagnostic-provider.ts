@@ -1,5 +1,5 @@
-import type { TextRange } from '@xmled/common'
-import type { Diagnostic, DiagnosticInput, DiagnosticProvider } from '@xmled/editor'
+import type { TextRange } from '@mdv/common'
+import type { Diagnostic, DiagnosticInput, DiagnosticProvider } from '@mdv/editor'
 import type { ReferenceReader } from '../contracts'
 import type { LinkFacade } from '../facade/link-facade'
 
@@ -10,7 +10,7 @@ import type { LinkFacade } from '../facade/link-facade'
  * extends the editor without the editor depending on the graph.
  */
 export class LinkDiagnosticProvider implements DiagnosticProvider {
-  /** {@inheritDoc @xmled/editor#DiagnosticProvider.id} */
+  /** {@inheritDoc @mdv/editor#DiagnosticProvider.id} */
   public readonly id = 'broken-reference'
 
   /**
@@ -24,7 +24,7 @@ export class LinkDiagnosticProvider implements DiagnosticProvider {
     private readonly links: LinkFacade,
   ) {}
 
-  /** {@inheritDoc @xmled/editor#DiagnosticProvider.provide} */
+  /** {@inheritDoc @mdv/editor#DiagnosticProvider.provide} */
   public provide(input: DiagnosticInput): readonly Diagnostic[] {
     const known = new Set(this.links.documentsIndexed().map((document) => document.id))
     return this.reader

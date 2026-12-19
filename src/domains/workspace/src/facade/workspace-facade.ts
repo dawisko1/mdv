@@ -8,8 +8,8 @@ import {
   type Disposer,
   type Observable,
   type Result,
-} from '@xmled/common'
-import type { Token } from '@xmled/ioc'
+} from '@mdv/common'
+import type { Token } from '@mdv/ioc'
 import type {
   CorrectionOutcome,
   DocumentGateway,

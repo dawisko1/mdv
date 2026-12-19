@@ -1,6 +1,6 @@
-import type { SessionDto } from '@xmled/sdk'
+import type { SessionDto } from '@mdv/sdk'
 
-const STORAGE_KEY = 'xmled.session'
+const STORAGE_KEY = 'mdv.session'
 
 /**
  * The signed-in account and its tokens, as the browser keeps them.

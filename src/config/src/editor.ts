@@ -1,4 +1,4 @@
-import { defaultFormatOptions, type FormatOptions } from '@xmled/editor'
+import { defaultFormatOptions, type FormatOptions } from '@mdv/editor'
 
 /**
  * Formatting settings of the auto-format command.

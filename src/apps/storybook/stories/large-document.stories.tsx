@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
-import { LARGE_DOCUMENT_BYTES } from '@xmled/editor/abstractions'
-import { sampleWorkspace } from '@xmled/fakes'
-import { Workbench } from '@xmled/workbench'
+import { LARGE_DOCUMENT_BYTES } from '@mdv/editor/abstractions'
+import { sampleWorkspace } from '@mdv/fakes'
+import { Workbench } from '@mdv/workbench'
 import { StoryHost } from './support/story-host'
 
 const HUGE_PATH = '/w/huge.xml'

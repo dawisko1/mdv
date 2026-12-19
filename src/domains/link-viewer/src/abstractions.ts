@@ -2,7 +2,7 @@
  * Stable surface of the link viewer domain.
  *
  * Value objects, interfaces, and tokens. The facade is a type: the container
- * hands you one. See `@xmled/editor/abstractions` for the reasoning.
+ * hands you one. See `@mdv/editor/abstractions` for the reasoning.
  *
  * @packageDocumentation
  */

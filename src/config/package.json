@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/app-config",
+  "name": "@mdv/app-config",
   "version": "0.1.0",
   "private": true,
   "description": "Configuration layer: application settings and the IoC container composition",
@@ -15,15 +15,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/agent": "*",
-    "@xmled/common": "*",
-    "@xmled/editor": "*",
-    "@xmled/indexer": "*",
-    "@xmled/ioc": "*",
-    "@xmled/link-viewer": "*",
-    "@xmled/observability": "*",
-    "@xmled/tasks": "*",
-    "@xmled/workspace": "*",
+    "@mdv/agent": "*",
+    "@mdv/common": "*",
+    "@mdv/editor": "*",
+    "@mdv/indexer": "*",
+    "@mdv/ioc": "*",
+    "@mdv/link-viewer": "*",
+    "@mdv/observability": "*",
+    "@mdv/tasks": "*",
+    "@mdv/workspace": "*",
     "dotenv": "^16.4.5"
   }
 }

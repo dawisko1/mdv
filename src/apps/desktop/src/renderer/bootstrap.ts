@@ -1,7 +1,7 @@
-import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
-import type { Container } from '@xmled/ioc'
-import { BridgeStorageDriver } from '@xmled/storage-drivers'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
+import { createApplicationContainer, indexWorkspaceGraph } from '@mdv/app-config'
+import type { Container } from '@mdv/ioc'
+import { BridgeStorageDriver } from '@mdv/storage-drivers'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
 import type { DesktopBridge } from '../shared/bridge'
 import { BridgePreferencesRepository, BridgeSessionRepository } from './adapters/bridge-adapters'
 

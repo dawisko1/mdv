@@ -41,7 +41,7 @@ file tree and nothing else.
 
 ## Choice
 
-One port, in `@xmled/common` beside the other boundaries, bound in the
+One port, in `@mdv/common` beside the other boundaries, bound in the
 composition layer. `asRootPort` accepts a plain path so a host or a test that
 opens exactly one workspace still passes a string.
 

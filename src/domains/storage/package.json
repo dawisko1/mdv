@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/storage",
+  "name": "@mdv/storage",
   "version": "0.1.0",
   "private": true,
   "description": "Storage domain: opening folders and creating, renaming, moving and deleting nodes",
@@ -14,8 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/common": "*",
-    "@xmled/ioc": "*",
-    "@xmled/observability": "*"
+    "@mdv/common": "*",
+    "@mdv/ioc": "*",
+    "@mdv/observability": "*"
   }
 }

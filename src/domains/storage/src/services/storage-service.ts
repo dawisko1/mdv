@@ -1,6 +1,6 @@
-import { Emitter, err, ok, uid, type Observable, type Result } from '@xmled/common'
-import { Events, type EventBus } from '@xmled/events/abstractions'
-import type { Logger } from '@xmled/observability/abstractions'
+import { Emitter, err, ok, uid, type Observable, type Result } from '@mdv/common'
+import { Events, type EventBus } from '@mdv/events/abstractions'
+import type { Logger } from '@mdv/observability/abstractions'
 import type { StorageDriver } from '../contracts'
 import {
   StorageRefusal,

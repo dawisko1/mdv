@@ -68,7 +68,7 @@ src/domains/<name>/src/
   ceremony than a direct call. It is what keeps them independently testable.
 - Facades grow: they are the seam every feature crosses. When one stops being
   readable, the fix is to split the domain, not to bypass the facade.
-- The link viewer does depend on `@xmled/editor` for its parser and models. It
+- The link viewer does depend on `@mdv/editor` for its parser and models. It
   is an extension of the editor and the dependency points at abstractions, but
   it is the one direction of coupling this ADR accepts.
 

@@ -6,7 +6,7 @@ import {
   resolveTheme,
   themeVariables,
   themes,
-} from '@xmled/theme'
+} from '@mdv/theme'
 
 describe('resolving a palette into roles', () => {
   it('derives every role from the five foundations', () => {

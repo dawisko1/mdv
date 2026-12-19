@@ -114,7 +114,7 @@ never loads the PostgreSQL client and neither is bundled where it is unused.
 - The SQL connections remain exported, because a composition root must build
   one to construct a `SqlDriver`. They are ingredients, not an application-level
   abstraction.
-- The driver **factories** live in `@xmled/database`
+- The driver **factories** live in `@mdv/database`
   (`standardDriverRegistry()`), not in the applications. A first version put
   them in the API, which made a reusable piece of infrastructure into one app's
   private detail and would have forced the desktop, the CLI and a mobile shell

@@ -8,8 +8,8 @@ Since: 2026-08-14
 ## Proposal
 
 Electron is scaffolding only. The editing experience lives in
-`@xmled/editor` (logic) and `@xmled/workbench` (React views); neither may
-import Electron, Node built-ins or `window.xmled`.
+`@mdv/editor` (logic) and `@mdv/workbench` (React views); neither may
+import Electron, Node built-ins or `window.mdv`.
 
 ## Purpose
 
@@ -42,8 +42,8 @@ its own implementations in the container before mounting the workbench.
 ```
 main process        preload            renderer
 ------------        -------            --------
-node:fs      →  window.xmled.files  →  BridgeFileSystem      → FileSystemPort
-SQLite       →  window.xmled.*      →  Bridge*Repository     → workspace ports
+node:fs      →  window.mdv.files  →  BridgeFileSystem      → FileSystemPort
+SQLite       →  window.mdv.*      →  Bridge*Repository     → workspace ports
                                        createApplicationContainer(...)
                                        <ContainerProvider><Workbench/>
 ```

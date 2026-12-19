@@ -6,7 +6,7 @@ export interface SessionRow {
   readonly id: number
   /** Absolute path of the workspace the snapshot belongs to. */
   readonly workspace_root: string
-  /** JSON encoded {@link @xmled/workspace#SessionSnapshot}. */
+  /** JSON encoded {@link @mdv/workspace#SessionSnapshot}. */
   readonly snapshot: string
   /** Moment the snapshot was taken, milliseconds since the epoch. */
   readonly saved_at: number

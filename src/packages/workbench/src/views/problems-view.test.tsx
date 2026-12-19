@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createApplicationContainer, indexWorkspaceGraph } from '@xmled/app-config'
-import { createInMemoryRuntime } from '@xmled/fakes'
-import { WorkspaceTokens } from '@xmled/workspace'
-import { ContainerProvider } from '@xmled/workbench'
+import { createApplicationContainer, indexWorkspaceGraph } from '@mdv/app-config'
+import { createInMemoryRuntime } from '@mdv/fakes'
+import { WorkspaceTokens } from '@mdv/workspace'
+import { ContainerProvider } from '@mdv/workbench'
 import { ProblemsView } from './problems-view'
 
 /*

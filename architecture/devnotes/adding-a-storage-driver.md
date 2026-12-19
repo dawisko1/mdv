@@ -1,12 +1,12 @@
 # Adding a storage driver
 
 A driver is how a platform answers the storage domain's intents. Writing one is
-the whole of what it takes to run XMLED against a new place files can live —
+the whole of what it takes to run MDV against a new place files can live —
 a cloud drive, an object store, a phone's document provider.
 
 ## The contract
 
-Implement `StorageDriver` from `@xmled/storage/abstractions`: `list`, `read`,
+Implement `StorageDriver` from `@mdv/storage/abstractions`: `list`, `read`,
 `write`, `createFolder`, `remove`, `move`, `exists`, and optionally `browse`.
 Put it in `src/packages/storage-drivers/src`.
 

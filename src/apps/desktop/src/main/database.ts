@@ -10,14 +10,14 @@ import {
   standardDriverRegistry,
   type PersistenceDriver,
   type SqliteDriver as SqliteEngine,
-} from '@xmled/database'
-import { desktopPersistenceConfig } from '@xmled/app-config'
-import type { PreferencesRepository, SessionRepository } from '@xmled/workspace/abstractions'
+} from '@mdv/database'
+import { desktopPersistenceConfig } from '@mdv/app-config'
+import type { PreferencesRepository, SessionRepository } from '@mdv/workspace/abstractions'
 
 /**
  * Drivers the desktop application can supply.
  *
- * The drivers themselves come from `@xmled/database`; the shell only overrides
+ * The drivers themselves come from `@mdv/database`; the shell only overrides
  * how the SQLite binding is obtained, because electron-vite marks the native
  * module external and the packaged app must use the copy it ships rather than
  * resolving one at runtime.

@@ -1,4 +1,4 @@
-import type { Observable, Result } from '@xmled/common'
+import type { Observable, Result } from '@mdv/common'
 import type { StorageDriver } from '../contracts'
 import type {
   CreateNodeIntent,

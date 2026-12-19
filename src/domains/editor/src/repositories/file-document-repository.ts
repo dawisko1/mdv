@@ -1,4 +1,4 @@
-import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@xmled/common'
+import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@mdv/common'
 import type { DocumentRepository, RevealedDocument } from '../contracts'
 import {
   contentOffsetOf,

@@ -43,7 +43,7 @@ if (result.status === 0) {
 } else {
   console.warn(
     `[desktop] could not fetch the Electron ${electronVersion} build of better-sqlite3.\n` +
-      '          Run "npm run rebuild --workspace=@xmled/desktop" once you are online,\n' +
+      '          Run "npm run rebuild --workspace=@mdv/desktop" once you are online,\n' +
       '          or install build tools to compile it from source.',
   )
 }

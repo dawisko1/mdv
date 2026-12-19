@@ -1,10 +1,10 @@
-import { Emitter, type Observable } from '@xmled/common'
+import { Emitter, type Observable } from '@mdv/common'
 import type {
   DocumentDescriptor,
   DocumentId,
   DocumentParser,
   DocumentRepository,
-} from '@xmled/editor'
+} from '@mdv/editor'
 import type { GraphAssembler, GraphLayoutPort, LinkRepository, ReferenceReader } from '../contracts'
 import type { DocumentGraph, DocumentReference, GraphLayout } from '../model'
 

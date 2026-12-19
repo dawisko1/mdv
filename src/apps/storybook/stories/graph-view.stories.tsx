@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { GraphView } from '@xmled/workbench'
+import { GraphView } from '@mdv/workbench'
 import { StoryHost } from './support/story-host'
 
 /**

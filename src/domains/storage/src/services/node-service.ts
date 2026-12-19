@@ -1,4 +1,4 @@
-import { err, ok, type Result } from '@xmled/common'
+import { err, ok, type Result } from '@mdv/common'
 import type { StorageDriver } from '../contracts'
 import {
   StorageRefusal,

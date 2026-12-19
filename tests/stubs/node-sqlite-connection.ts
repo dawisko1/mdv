@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import type { DatabaseConnection, SqlValue } from '@xmled/database'
+import type { DatabaseConnection, SqlValue } from '@mdv/database'
 
 /**
  * Connection backed by the SQLite engine built into Node.
@@ -9,7 +9,7 @@ import type { DatabaseConnection, SqlValue } from '@xmled/database'
  * migrations and the SQL repositories be tested rather than mocked.
  */
 export class NodeSqliteConnection implements DatabaseConnection {
-  /** {@inheritDoc @xmled/database#DatabaseConnection.dialect} */
+  /** {@inheritDoc @mdv/database#DatabaseConnection.dialect} */
   public readonly dialect = 'sqlite'
 
   private readonly handle: DatabaseSync
@@ -24,7 +24,7 @@ export class NodeSqliteConnection implements DatabaseConnection {
     this.handle.exec('PRAGMA foreign_keys = ON')
   }
 
-  /** {@inheritDoc @xmled/database#DatabaseConnection.execute} */
+  /** {@inheritDoc @mdv/database#DatabaseConnection.execute} */
   public async execute(sql: string, params: readonly SqlValue[] = []): Promise<void> {
     if (params.length === 0) {
       this.handle.exec(sql)
@@ -33,12 +33,12 @@ export class NodeSqliteConnection implements DatabaseConnection {
     this.handle.prepare(sql).run(...toBindings(params))
   }
 
-  /** {@inheritDoc @xmled/database#DatabaseConnection.query} */
+  /** {@inheritDoc @mdv/database#DatabaseConnection.query} */
   public async query<T>(sql: string, params: readonly SqlValue[] = []): Promise<T[]> {
     return this.handle.prepare(sql).all(...toBindings(params)) as T[]
   }
 
-  /** {@inheritDoc @xmled/database#DatabaseConnection.transaction} */
+  /** {@inheritDoc @mdv/database#DatabaseConnection.transaction} */
   public async transaction<T>(work: () => Promise<T>): Promise<T> {
     this.handle.exec('BEGIN')
     try {
@@ -51,7 +51,7 @@ export class NodeSqliteConnection implements DatabaseConnection {
     }
   }
 
-  /** {@inheritDoc @xmled/database#DatabaseConnection.close} */
+  /** {@inheritDoc @mdv/database#DatabaseConnection.close} */
   public async close(): Promise<void> {
     this.handle.close()
   }

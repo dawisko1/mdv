@@ -1,4 +1,4 @@
-import type { Migration, SchemaOperations } from '@xmled/database'
+import type { Migration, SchemaOperations } from '@mdv/database'
 
 /**
  * Creates the key/value table backing the desktop preference system.

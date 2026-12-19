@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { defaultTheme, resolveTheme, themeVariables } from '@xmled/theme'
+import { defaultTheme, resolveTheme, themeVariables } from '@mdv/theme'
 
 /**
  * The stylesheet carries the default theme so the window is never unstyled

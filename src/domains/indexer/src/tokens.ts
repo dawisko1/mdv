@@ -1,4 +1,4 @@
-import { type Registry, token } from '@xmled/ioc'
+import { type Registry, token } from '@mdv/ioc'
 import type { IndexContributor, IndexStore, ResourceSource } from './contracts'
 import type { IndexerFacade } from './facade/indexer-facade'
 

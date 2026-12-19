@@ -36,7 +36,7 @@ person opening the file, who has asked for the document and not for a policy.
   least equipped to answer it, and the answer is always the same one the size
   already implies.
 - **A separate viewer for big files.** Two editors to keep in step, and the
-  moment one gains a feature the other is wrong. The user asked for XMLED to
+  moment one gains a feature the other is wrong. The user asked for MDV to
   open the file, not for something else to.
 - **Streaming the whole document through the editor.** Solves reading and not
   editing: an insertion near the start still rewrites everything after it.

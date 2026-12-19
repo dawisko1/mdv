@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
-import { EditorTokens, type Diagnostic } from '@xmled/editor/abstractions'
-import { WorkspaceTokens } from '@xmled/workspace/abstractions'
+import { EditorTokens, type Diagnostic } from '@mdv/editor/abstractions'
+import { WorkspaceTokens } from '@mdv/workspace/abstractions'
 import { useService } from '../container/container-context'
 import { useWorkspaceState } from '../hooks/use-workspace-state'
 import styles from './problems-view.module.css'

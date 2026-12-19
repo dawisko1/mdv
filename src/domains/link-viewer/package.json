@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/link-viewer",
+  "name": "@mdv/link-viewer",
   "version": "0.1.0",
   "private": true,
   "description": "Document graph domain: reference extraction, backlinks, broken links and layout",
@@ -14,8 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xmled/common": "*",
-    "@xmled/editor": "*",
-    "@xmled/ioc": "*"
+    "@mdv/common": "*",
+    "@mdv/editor": "*",
+    "@mdv/ioc": "*"
   }
 }

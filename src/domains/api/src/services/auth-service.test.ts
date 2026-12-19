@@ -1,4 +1,4 @@
-import { ServiceContainer, installProviders } from '@xmled/ioc'
+import { ServiceContainer, installProviders } from '@mdv/ioc'
 import type { AccountRepository, PasswordHasher, TokenClaims, TokenIssuer } from '../contracts'
 import {
   InvalidCredentialsError,
@@ -8,7 +8,7 @@ import {
 } from '../model'
 import { ApiServiceProvider } from '../provider'
 import { ApiTokens } from '../tokens'
-import type { AuthFacade } from '@xmled/api-domain'
+import type { AuthFacade } from '@mdv/api-domain'
 
 class MemoryAccounts implements AccountRepository {
   private readonly rows: (Account & { passwordHash: string })[] = []

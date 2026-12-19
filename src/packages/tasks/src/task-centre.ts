@@ -1,4 +1,4 @@
-import { Emitter, uid, type ClockPort, type Observable } from '@xmled/common'
+import { Emitter, uid, type ClockPort, type Observable } from '@mdv/common'
 import type { BackgroundTask, TaskIntent, TaskProgress, Yielding } from './model'
 
 /** How long a finished task stays in the list before it is cleared away. */

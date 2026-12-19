@@ -6,12 +6,12 @@ import {
   openDriver,
   standardDriverRegistry,
   type PersistenceDriver,
-} from '@xmled/database'
-import { serverPersistenceConfig } from '@xmled/app-config'
+} from '@mdv/database'
+import { serverPersistenceConfig } from '@mdv/app-config'
 import type {
   AccountRepository as DomainAccounts,
   DocumentRepository as DomainDocuments,
-} from '@xmled/api-domain'
+} from '@mdv/api-domain'
 import { AccountRepositoryAdapter } from './repositories/account-repository-adapter'
 import { DocumentRepositoryAdapter } from './repositories/document-repository-adapter'
 
@@ -32,7 +32,7 @@ export interface ServerStorage {
 /**
  * Opens the configured engine and brings its schema up to date.
  *
- * The drivers come from `@xmled/database`, which is where reusable
+ * The drivers come from `@mdv/database`, which is where reusable
  * infrastructure belongs; the server only names which one it wants, and it
  * takes that from configuration (ADR 017).
  *

@@ -1,5 +1,5 @@
-import type { RangedStorage } from '@xmled/editor'
-import type { StorageDriver } from '@xmled/storage'
+import type { RangedStorage } from '@mdv/editor'
+import type { StorageDriver } from '@mdv/storage'
 
 /**
  * Adapts a storage driver to the narrow range access the editor asks for.
@@ -20,7 +20,7 @@ export class DriverRanges implements RangedStorage {
    */
   public constructor(private readonly driver: StorageDriver) {}
 
-  /** {@inheritDoc @xmled/editor#RangedStorage.capabilities} */
+  /** {@inheritDoc @mdv/editor#RangedStorage.capabilities} */
   public get capabilities(): { readonly ranges: boolean } {
     // Both the flag and the methods: a driver that claims the capability and
     // does not implement it would fail far from here.
@@ -33,17 +33,17 @@ export class DriverRanges implements RangedStorage {
     }
   }
 
-  /** {@inheritDoc @xmled/editor#RangedStorage.measure} */
+  /** {@inheritDoc @mdv/editor#RangedStorage.measure} */
   public async measure(path: string): Promise<number> {
     return (await this.driver.measure?.(path)) ?? 0
   }
 
-  /** {@inheritDoc @xmled/editor#RangedStorage.readRange} */
+  /** {@inheritDoc @mdv/editor#RangedStorage.readRange} */
   public async readRange(path: string, start: number, end: number): Promise<string> {
     return (await this.driver.readRange?.(path, start, end)) ?? ''
   }
 
-  /** {@inheritDoc @xmled/editor#RangedStorage.replaceRange} */
+  /** {@inheritDoc @mdv/editor#RangedStorage.replaceRange} */
   public async replaceRange(path: string, start: number, end: number, text: string): Promise<void> {
     await this.driver.replaceRange?.(path, start, end, text)
   }

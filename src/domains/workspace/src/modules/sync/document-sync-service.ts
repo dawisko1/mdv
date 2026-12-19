@@ -1,4 +1,4 @@
-import { Emitter, type Disposer, type Observable } from '@xmled/common'
+import { Emitter, type Disposer, type Observable } from '@mdv/common'
 import type { DocumentSaved } from '../../contracts'
 import type { TabState } from '../../model'
 import { tabsOf } from '../../services/layout-operations'

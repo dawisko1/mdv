@@ -10,12 +10,12 @@ import { traceDocument } from './trace-format'
  * turning profiling on must never fail for want of a place to put the result.
  */
 export class MemoryProfileSink implements ProfileSink {
-  /** {@inheritDoc @xmled/observability#ProfileSink.name} */
+  /** {@inheritDoc @mdv/observability#ProfileSink.name} */
   public readonly name = 'memory'
 
   private readonly spans: ProfileSpan[] = []
 
-  /** {@inheritDoc @xmled/observability#ProfileSink.write} */
+  /** {@inheritDoc @mdv/observability#ProfileSink.write} */
   public write(spans: readonly ProfileSpan[]): Promise<void> {
     this.spans.push(...spans)
     return Promise.resolve()

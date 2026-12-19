@@ -1,5 +1,5 @@
-import { ThemeService } from '@xmled/theme'
-import type { WorkspaceFacade } from '@xmled/workspace/abstractions'
+import { ThemeService } from '@mdv/theme'
+import type { WorkspaceFacade } from '@mdv/workspace/abstractions'
 import { workbenchCommands } from './workbench-commands'
 
 /** A workspace stub that records the preferences it was asked to store. */

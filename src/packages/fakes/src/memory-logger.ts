@@ -1,4 +1,4 @@
-import type { LoggerPort } from '@xmled/common'
+import type { LoggerPort } from '@mdv/common'
 
 /**
  * One line recorded by the {@link MemoryLogger}.
@@ -21,17 +21,17 @@ export class MemoryLogger implements LoggerPort {
   /** Lines recorded so far, in order. */
   public readonly lines: LoggedLine[] = []
 
-  /** {@inheritDoc @xmled/common#LoggerPort.debug} */
+  /** {@inheritDoc @mdv/common#LoggerPort.debug} */
   public debug(message: string, context?: Readonly<Record<string, unknown>>): void {
     this.record('debug', message, context)
   }
 
-  /** {@inheritDoc @xmled/common#LoggerPort.info} */
+  /** {@inheritDoc @mdv/common#LoggerPort.info} */
   public info(message: string, context?: Readonly<Record<string, unknown>>): void {
     this.record('info', message, context)
   }
 
-  /** {@inheritDoc @xmled/common#LoggerPort.error} */
+  /** {@inheritDoc @mdv/common#LoggerPort.error} */
   public error(message: string, context?: Readonly<Record<string, unknown>>): void {
     this.record('error', message, context)
   }

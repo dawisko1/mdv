@@ -1,4 +1,4 @@
-import type { Migration, SchemaOperations } from '@xmled/database'
+import type { Migration, SchemaOperations } from '@mdv/database'
 
 /**
  * Creates the account table used by the API from phase two on.

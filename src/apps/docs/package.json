@@ -1,5 +1,5 @@
 {
-  "name": "@xmled/docs",
+  "name": "@mdv/docs",
   "version": "0.1.0",
   "private": true,
   "description": "Documentation site built from the TSDoc comments",

@@ -5,7 +5,7 @@ document contains. This note is the practical side of ADR 021.
 
 ## The shape of it
 
-`@xmled/indexer` is a domain that has never heard of XML. It knows three things:
+`@mdv/indexer` is a domain that has never heard of XML. It knows three things:
 
 - a **resource** — something with an id, a locator and a label;
 - a **contributor** — anything that can turn a resource's content into entries;

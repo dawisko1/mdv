@@ -4,7 +4,7 @@ Inside the editor domain and the workbench that renders it.
 
 ```mermaid
 flowchart LR
-  subgraph view["@xmled/workbench"]
+  subgraph view["@mdv/workbench"]
     surface["EditorSurface<br/><i>a div and a ref</i>"]
     hook["useCodeMirror<br/><i>owns every imperative call</i>"]
     ext["buildEditorExtensions"]
@@ -17,7 +17,7 @@ flowchart LR
     ef["EditorFacade<br/><i>one entry point, caches trees</i>"]
   end
 
-  subgraph services["@xmled/editor services"]
+  subgraph services["@mdv/editor services"]
     scanner["XmlScanner<br/><i>error tolerant lexer</i>"]
     parser["XmlParser<br/><i>tolerant tree + diagnostics</i>"]
     formatter["XmlFormatter"]

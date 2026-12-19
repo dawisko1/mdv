@@ -1,5 +1,5 @@
-import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@xmled/common'
-import type { DocumentId } from '@xmled/editor'
+import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@mdv/common'
+import type { DocumentId } from '@mdv/editor'
 import type { LinkRepository } from '../contracts'
 
 /**

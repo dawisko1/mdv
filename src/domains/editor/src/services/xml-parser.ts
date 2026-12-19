@@ -1,4 +1,4 @@
-import { isBlank, range, type TextRange } from '@xmled/common'
+import { isBlank, range, type TextRange } from '@mdv/common'
 import type { DocumentParser } from '../contracts'
 import type {
   Diagnostic,

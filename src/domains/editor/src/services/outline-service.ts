@@ -1,4 +1,4 @@
-import { collapseWhitespace } from '@xmled/common'
+import { collapseWhitespace } from '@mdv/common'
 import type { OutlineBuilder } from '../contracts'
 import type { OutlineNode, XmlDocumentTree, XmlElement, XmlNode } from '../model'
 

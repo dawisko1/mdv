@@ -11,7 +11,7 @@ import { NodeStorageDriver } from './node-storage-driver'
 let root = ''
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'xmled-ranges-'))
+  root = await mkdtemp(join(tmpdir(), 'mdv-ranges-'))
 })
 
 afterEach(async () => {
