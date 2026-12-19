@@ -38,6 +38,10 @@ describe('rendering a document for the preview', () => {
     expect(html).toContain('data-mdv-task="1" checked')
   })
 
+  it('renders a file that starts with a byte order mark', () => {
+    expect(renderer.render('\uFEFF# Hello\n', 'doc')).toContain('<h1 id="hello">Hello</h1>')
+  })
+
   it('escapes what a wiki link label says', () => {
     expect(renderer.render('[[a|<b>]]', 'doc')).toContain('&lt;b&gt;')
   })

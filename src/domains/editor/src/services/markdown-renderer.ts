@@ -59,7 +59,7 @@ export class MarkdownRenderer implements DocumentRenderer {
         },
       },
     })
-    return marked.parse(source, { async: false })
+    return marked.parse(source.replace(/^\uFEFF/u, ''), { async: false })
   }
 }
 

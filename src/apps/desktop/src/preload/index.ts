@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { NodeKind, StorageNode } from '@mdv/storage/abstractions'
 import type { Preferences, SessionSnapshot } from '@mdv/workspace/abstractions'
-import { Channels, type DesktopBridge } from '../shared/bridge'
+import { Channels, type DesktopBridge, type OpenRequest } from '../shared/bridge'
 
 /**
  * Bridge handed to the renderer.
@@ -42,6 +42,16 @@ const bridge: DesktopBridge = {
   workspace: {
     root: () => ipcRenderer.invoke(Channels.workspaceRoot) as Promise<string>,
     pick: () => ipcRenderer.invoke(Channels.workspacePick) as Promise<string | null>,
+  },
+  documents: {
+    pending: () => ipcRenderer.invoke(Channels.documentPending) as Promise<OpenRequest | null>,
+    onOpen: (listener: (request: OpenRequest) => void) => {
+      const handler = (_event: unknown, request: OpenRequest): void => listener(request)
+      ipcRenderer.on(Channels.documentOpen, handler)
+      return () => {
+        ipcRenderer.removeListener(Channels.documentOpen, handler)
+      }
+    },
   },
 }
 

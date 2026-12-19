@@ -22,6 +22,15 @@ describe('parsing Markdown', () => {
     expect(textAt(source, headings[0]!.textRange)).toBe('Getting started')
   })
 
+  it('reads a heading on the first line of a file that starts with a byte order mark', () => {
+    const source = '\uFEFF# Hello\n'
+
+    const [heading] = new MarkdownParser().parse(source).headings
+
+    expect(heading?.text).toBe('Hello')
+    expect(source.slice(heading!.textRange.start, heading!.textRange.end)).toBe('Hello')
+  })
+
   it('does not take `#tag` for a heading', () => {
     const tree = parser.parse('#tag at the start\n')
 

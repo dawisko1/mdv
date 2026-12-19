@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { ContainerProvider, Workbench } from '@mdv/workbench'
 import { WorkspaceTokens } from '@mdv/workspace/abstractions'
+import { StorageTokens } from '@mdv/storage/abstractions'
+import type { OpenRequest } from '../shared/bridge'
 import type { Container } from '@mdv/ioc'
 import { bootRenderer } from './bootstrap'
 
@@ -40,6 +42,21 @@ export function App(): ReactElement {
     }
     window.addEventListener('pagehide', flush)
     return () => window.removeEventListener('pagehide', flush)
+  }, [container])
+
+  useEffect(() => {
+    if (!container) {
+      return undefined
+    }
+    const open = async (request: OpenRequest): Promise<void> => {
+      const workspace = container.resolve(WorkspaceTokens.Facade)
+      if (request.root !== workspace.state.root) {
+        await container.resolve(StorageTokens.Facade).openFolder({ path: request.root })
+      }
+      await workspace.openPath(request.path)
+    }
+    void window.mdv.documents.pending().then((request) => request && open(request))
+    return window.mdv.documents.onOpen((request) => void open(request))
   }, [container])
 
   if (failure) {

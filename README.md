@@ -24,7 +24,19 @@ npm run dev:desktop
 npm test
 ```
 
-The desktop app opens on `Documents/mdv-workspace`, seeded on first run with
+### Install on Windows
+
+```powershell
+.\install.ps1
+```
+
+Builds the desktop app, installs it per user to `%LOCALAPPDATA%\Programs\mdv`
+(no admin), adds a Start-menu entry and registers it for `.md` files. Then
+right-click any `.md` → **Open with** → **MDV** → _Always use this app_. A file
+opened that way opens in its folder, so its links and neighbours are there.
+`.\install.ps1 -Uninstall` removes it.
+
+Started without a file, the desktop app opens on `Documents/mdv-workspace`, seeded on first run with
 two linked documents. Its SQLite binding is fetched for Electron's ABI by the
 desktop `postinstall`; see `src/apps/desktop/README.md` if you upgrade Electron.
 

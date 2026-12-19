@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, BrowserWindow, session, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, session, shell } from 'electron'
 import { appConfig } from '@mdv/app-config'
 import { loadEnvironment } from '@mdv/app-config/environment'
 import { openStorage, type DesktopStorage } from './database'
@@ -8,10 +8,14 @@ import { NodeStorageDriver } from '@mdv/storage-drivers/node'
 import { registerIpcHandlers } from './ipc'
 import { applyContentSecurityPolicy } from './security'
 import { seedWorkspace } from './workspace-seed'
+import { documentArgument, openRequestFor } from './open-request'
+import { Channels, type OpenRequest } from '../shared/bridge'
 
 let window: BrowserWindow | null = null
 let storage: DesktopStorage | null = null
 let workspaceRoot = ''
+/** Document the app was started to open, handed to the renderer once. */
+let pending: OpenRequest | null = null
 
 /**
  * Creates the application window.
@@ -89,12 +93,46 @@ async function resolveWorkspaceRoot(): Promise<string> {
 // name, which nests it under a "@mdv" folder in development only.
 app.setName(appConfig.name)
 
+// One window: a second launch — double-clicking another `.md` — hands its file
+// to the running app and quits, instead of opening a second workbench over the
+// same SQLite file.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+}
+
+app.on('second-instance', (_event, argv) => {
+  const file = documentArgument(argv)
+  if (file) {
+    const request = openRequestFor(file, workspaceRoot)
+    workspaceRoot = request.root
+    window?.webContents.send(Channels.documentOpen, request)
+  }
+  if (window) {
+    if (window.isMinimized()) {
+      window.restore()
+    }
+    window.focus()
+  }
+})
+
 void app.whenReady().then(async () => {
   // Configuration is read on access, so loading the files here is enough for
   // every later read — including the ones inside openStorage.
   loadEnvironment({ cwd: app.getAppPath() })
   applyContentSecurityPolicy(session.defaultSession, Boolean(process.env.ELECTRON_RENDERER_URL))
   workspaceRoot = await resolveWorkspaceRoot()
+  const started = documentArgument(process.argv)
+  if (started) {
+    // Opened on a document: its folder is the workspace, so its links resolve.
+    const request = openRequestFor(started, '')
+    pending = request
+    workspaceRoot = request.root
+  }
+  ipcMain.handle(Channels.documentPending, () => {
+    const request = pending
+    pending = null
+    return request
+  })
   storage = await openStorage(app.getPath('userData'))
 
   registerIpcHandlers({

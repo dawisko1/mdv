@@ -47,6 +47,10 @@ describe('formatting Markdown', () => {
     expect(format(code)).toBe(code)
   })
 
+  it('keeps a byte order mark and formats the heading after it', () => {
+    expect(format('\uFEFF#  Hello')).toBe('\uFEFF# Hello\n')
+  })
+
   it('refuses a document whose code block never closes', () => {
     expect(formatter.format('# Title\n\n```\ncode').ok).toBe(false)
   })

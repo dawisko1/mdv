@@ -1,7 +1,7 @@
 import { err, ok, type Result } from '@mdv/common'
 import type { DocumentFormatter, DocumentParser } from '../contracts'
 import { defaultFormatOptions, type FormatOptions, type MarkdownTree } from '../model'
-import { splitLines } from './markdown-parser'
+import { BOM, splitLines } from './markdown-parser'
 
 const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/u
 const ATX_WITHOUT_SPACE = /^ {0,3}(#{2,6})(?=[^#\s])(.*?)[ \t]*$/u
@@ -53,7 +53,9 @@ export class MarkdownFormatter implements DocumentFormatter {
       roles,
       options,
     )
-    return ok(out.join(options.endOfLine) + options.endOfLine)
+    // Kept if it was there: the formatter tidies Markdown, not the encoding.
+    const mark = source.startsWith(BOM) ? BOM : ''
+    return ok(mark + out.join(options.endOfLine) + options.endOfLine)
   }
 
   /** Writes the lines out, applying the per-line rewrites and the blank-line rules. */

@@ -17,6 +17,7 @@ asarUnpack:
   - '**/node_modules/better-sqlite3/**'
 
 win:
+  icon: resources/icon.ico
   target:
     - nsis
     - zip

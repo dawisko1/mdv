@@ -37,6 +37,9 @@ const DEFINITION = /^ {0,3}\[([^\]]+)\]:[ \t]*(<[^>]*>|\S+)/
 const FRONT_MATTER = /^---[ \t]*$/
 const FRONT_MATTER_END = /^(?:---|\.\.\.)[ \t]*$/
 
+/** The byte order mark some editors write at the start of a UTF-8 file. */
+export const BOM = '\uFEFF'
+
 /**
  * Turns Markdown source into a tolerant tree of blocks, links and prose.
  *
@@ -512,7 +515,9 @@ class TreeBuilder {
  */
 export function splitLines(source: string): Line[] {
   const lines: Line[] = []
-  let start = 0
+  // A byte order mark is not text: left on the first line, it stops `# Title`
+  // from being a heading. Skipped, so every offset still points into the source.
+  let start = source.startsWith(BOM) ? BOM.length : 0
   while (start <= source.length) {
     const newline = source.indexOf('\n', start)
     const stop = newline < 0 ? source.length : newline
