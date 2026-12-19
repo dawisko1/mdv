@@ -8,7 +8,7 @@ export type DiagnosticSeverity = 'error' | 'warning' | 'info' | 'hint'
 /**
  * Subsystem a diagnostic originates from.
  */
-export type DiagnosticSource = 'xml' | 'language' | 'link' | string
+export type DiagnosticSource = 'markdown' | 'language' | 'link' | string
 
 /**
  * A problem reported against a range of documents.

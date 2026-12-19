@@ -1,52 +1,57 @@
-import { collapseWhitespace } from '@mdv/common'
 import type { OutlineBuilder } from '../contracts'
-import type { OutlineNode, XmlDocumentTree, XmlElement, XmlNode } from '../model'
-
-const DETAIL_ATTRIBUTES = ['id', 'name', 'title', 'to']
-const DETAIL_LENGTH = 48
+import type { MarkdownHeading, MarkdownTree, OutlineNode } from '../model'
 
 /**
- * Projects a parsed document onto the tree view model.
+ * Projects a parsed document onto the tree view model: its headings, nested
+ * by level.
+ *
+ * A heading that skips a level nests under the nearest heading above it that
+ * is shallower, which is how a reader takes it too; the skip itself is
+ * reported by the parser rather than repaired here.
  */
 export class OutlineService implements OutlineBuilder {
   /** {@inheritDoc OutlineBuilder.build} */
-  public build(tree: XmlDocumentTree): readonly OutlineNode[] {
-    return this.buildNodes(tree.roots, '0')
-  }
-
-  /** Maps a list of sibling nodes onto outline nodes. */
-  private buildNodes(nodes: readonly XmlNode[], path: string): OutlineNode[] {
-    return nodes
-      .filter((node): node is XmlElement => node.kind === 'element')
-      .map((element, index) => this.buildNode(element, `${path}.${index}`))
-  }
-
-  /** Maps one element onto an outline node. */
-  private buildNode(element: XmlElement, path: string): OutlineNode {
-    return {
-      id: path,
-      name: element.name,
-      detail: this.detailOf(element),
-      range: element.range,
-      selectionOffset: element.nameRange.start,
-      children: this.buildNodes(element.children, path),
-    }
-  }
-
-  /** Summarizes an element by a naming attribute or its first text child. */
-  private detailOf(element: XmlElement): string {
-    for (const candidate of DETAIL_ATTRIBUTES) {
-      const attribute = element.attributes.find((item) => item.name === candidate)
-      if (attribute && attribute.value.length > 0) {
-        return truncate(attribute.value)
+  public build(tree: MarkdownTree): readonly OutlineNode[] {
+    const roots: MutableNode[] = []
+    const open: MutableNode[] = []
+    tree.headings.forEach((heading, index) => {
+      const node = toNode(heading, index)
+      while (open.length > 0 && (open.at(-1)?.level ?? 0) >= heading.level) {
+        open.pop()
       }
-    }
-    const text = element.children.find((child) => child.kind === 'text' && !child.blank)
-    return text && text.kind === 'text' ? truncate(collapseWhitespace(text.text)) : ''
+      const parent = open.at(-1)
+      if (parent) {
+        parent.children.push(node)
+      } else {
+        roots.push(node)
+      }
+      open.push(node)
+    })
+    return roots.map(freeze)
   }
 }
 
-/** Shortens a label to the outline width. */
-function truncate(value: string): string {
-  return value.length <= DETAIL_LENGTH ? value : `${value.slice(0, DETAIL_LENGTH - 1)}…`
+/** An outline node while it is still being assembled. */
+interface MutableNode {
+  readonly id: string
+  readonly level: number
+  readonly heading: MarkdownHeading
+  readonly children: MutableNode[]
+}
+
+/** Starts a node for a heading. */
+function toNode(heading: MarkdownHeading, index: number): MutableNode {
+  return { id: `h${index}`, level: heading.level, heading, children: [] }
+}
+
+/** Turns an assembled node into the value the view receives. */
+function freeze(node: MutableNode): OutlineNode {
+  return {
+    id: node.id,
+    name: node.heading.text.length > 0 ? node.heading.text : '(untitled)',
+    detail: `H${node.level}`,
+    range: node.heading.range,
+    selectionOffset: node.heading.textRange.start,
+    children: node.children.map(freeze),
+  }
 }

@@ -94,7 +94,7 @@ export class DocumentCorrectionService {
   }
 
   /**
-   * Reads the piece of a document that ends at an offset, cut where XML allows.
+   * Reads the piece of a document that ends at an offset, cut where Markdown allows.
    *
    * The head is trimmed forward to the first safe cut rather than to the
    * requested offset, so the piece begins between constructs. The bytes dropped

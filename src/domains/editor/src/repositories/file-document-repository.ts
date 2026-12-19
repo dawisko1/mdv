@@ -4,6 +4,7 @@ import {
   contentOffsetOf,
   documentOffsetOf,
   isWindowed,
+  MARKDOWN_EXTENSION,
   type DocumentDescriptor,
   type DocumentId,
   type DocumentSlice,
@@ -14,7 +15,6 @@ import type { LargeDocumentService } from '../services/large-document-service'
 import type { LineIndexService } from '../services/line-index-service'
 import type { DocumentMetricsService } from '../services/document-metrics-service'
 
-const XML_EXTENSION = /\.xml$/i
 
 /**
  * Tests whether a path could name a document at all.
@@ -28,7 +28,7 @@ const XML_EXTENSION = /\.xml$/i
  * @returns True when the path names something readable as a document.
  */
 function isDocumentPath(path: string): boolean {
-  return path.trim().length > 0 && XML_EXTENSION.test(path)
+  return path.trim().length > 0 && MARKDOWN_EXTENSION.test(path)
 }
 
 /**
@@ -70,7 +70,7 @@ export class FileDocumentRepository implements DocumentRepository {
 
   /** {@inheritDoc DocumentRepository.findById} */
   public async findById(id: DocumentId): Promise<EditorDocument | null> {
-    const path = this.paths.get(id) ?? `${this.root.current()}/${id}.xml`
+    const path = this.paths.get(id) ?? `${this.root.current()}/${id}.md`
     return this.findByPath(path)
   }
 
@@ -224,12 +224,12 @@ export class FileDocumentRepository implements DocumentRepository {
     return descriptors
   }
 
-  /** Collects every XML file below a directory, depth first. */
+  /** Collects every Markdown file below a directory, depth first. */
   private async walk(directory: string, sink: DocumentDescriptor[]): Promise<void> {
     for (const entry of await this.files.list(directory)) {
       if (entry.directory) {
         await this.walk(entry.path, sink)
-      } else if (XML_EXTENSION.test(entry.name)) {
+      } else if (MARKDOWN_EXTENSION.test(entry.name)) {
         const descriptor = this.describe(entry.path)
         this.paths.set(descriptor.id, entry.path)
         sink.push(descriptor)
@@ -247,7 +247,7 @@ export class FileDocumentRepository implements DocumentRepository {
     return {
       id: documentIdFromPath(relative),
       path,
-      title: (normalised.split('/').pop() ?? relative).replace(XML_EXTENSION, ''),
+      title: (normalised.split('/').pop() ?? relative).replace(MARKDOWN_EXTENSION, ''),
     }
   }
 }

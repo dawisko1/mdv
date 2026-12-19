@@ -1,37 +1,25 @@
 import type { LanguageCheck, LanguageRule } from '../contracts'
-import type { Diagnostic, XmlDocumentTree, XmlNode } from '../model'
+import type { Diagnostic, MarkdownTree } from '../model'
 
 /**
  * Runs the language rules over every stretch of prose in a document.
  *
- * Markup carries no natural language, so only character data is inspected;
- * whitespace-only nodes are skipped.
+ * Syntax carries no natural language, so only prose is inspected: the parser
+ * has already blanked out code, link destinations, URLs and inline HTML,
+ * keeping every offset where it was.
  */
 export class LanguageChecker implements LanguageCheck {
   /**
    * Creates the checker.
    *
-   * @param rules - Rules applied to each text node, in order.
+   * @param rules - Rules applied to each stretch of prose, in order.
    */
   public constructor(private readonly rules: readonly LanguageRule[]) {}
 
   /** {@inheritDoc LanguageCheck.check} */
-  public check(tree: XmlDocumentTree): readonly Diagnostic[] {
-    return this.collectProse(tree.roots).flatMap((node) =>
-      this.rules.flatMap((rule) => rule.apply(node.text, node.range.start)),
-    )
-  }
-
-  /** Gathers every non-blank text node of the tree, in document order. */
-  private collectProse(nodes: readonly XmlNode[]): Extract<XmlNode, { kind: 'text' }>[] {
-    const prose: Extract<XmlNode, { kind: 'text' }>[] = []
-    for (const node of nodes) {
-      if (node.kind === 'text' && !node.blank) {
-        prose.push(node)
-      } else if (node.kind === 'element') {
-        prose.push(...this.collectProse(node.children))
-      }
-    }
-    return prose
+  public check(tree: MarkdownTree): readonly Diagnostic[] {
+    return tree.prose
+      .filter((stretch) => stretch.text.trim().length > 0)
+      .flatMap((stretch) => this.rules.flatMap((rule) => rule.apply(stretch.text, stretch.range.start)))
   }
 }

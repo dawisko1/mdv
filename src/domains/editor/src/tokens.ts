@@ -5,6 +5,7 @@ import type {
   DictionaryPort,
   DocumentFormatter,
   DocumentParser,
+  DocumentRenderer,
   DocumentRepository,
   LanguageCheck,
   LanguageRule,
@@ -12,9 +13,9 @@ import type {
   LongWork,
   RangedStorage,
   OutlineBuilder,
+  PairMatching,
   ReferenceIndexPort,
   SchemaProvider,
-  TagMatching,
   VocabularyExtractor,
   VocabularyIndexPort,
 } from './contracts'
@@ -30,7 +31,8 @@ import type { EditorFacade } from './facade/editor-facade'
 import type { DiagnosticService } from './services/diagnostic-service'
 import type { FoldingService } from './services/folding-service'
 import type { QuickFixService } from './services/quick-fix-service'
-import type { SelfClosingService } from './services/self-closing-service'
+import type { ListContinuationService } from './services/list-continuation-service'
+import type { TaskListService } from './services/task-list-service'
 
 /**
  * Abstractions the editor domain publishes to the container.
@@ -68,6 +70,8 @@ export const EditorTokens = {
   LongWork: token<LongWork>('editor.long-work'),
   /** Lexer and parser. */
   Parser: token<DocumentParser>('editor.parser'),
+  /** Renders a document for the preview. */
+  Renderer: token<DocumentRenderer>('editor.renderer'),
   /** Auto-format implementation. */
   Formatter: token<DocumentFormatter>('editor.formatter'),
   /** Formatting settings. */
@@ -96,14 +100,16 @@ export const EditorTokens = {
   QuickFixes: token<QuickFixService>('editor.quick-fixes'),
   /** Computes the collapsible regions of a document. */
   Folding: token<FoldingService>('editor.folding'),
-  /** Turns an open tag into a self-closed one. */
-  SelfClosing: token<SelfClosingService>('editor.self-closing'),
+  /** Decides what Enter means in a list or a quote. */
+  ListContinuation: token<ListContinuationService>('editor.list-continuation'),
+  /** Ticks and unticks task boxes. */
+  TaskList: token<TaskListService>('editor.task-list'),
   /** Read the model of the document graph. */
   ReferenceIndex: token<ReferenceIndexPort>('editor.reference-index'),
   /** Document persistence. */
   Documents: token<DocumentRepository>('editor.documents'),
   /** Tree view projection. */
   Outline: token<OutlineBuilder>('editor.outline'),
-  /** Tag pairing used for closing-tag highlighting. */
-  TagMatcher: token<TagMatching>('editor.tag-matcher'),
+  /** Pairs the fences of a code block for highlighting. */
+  PairMatcher: token<PairMatching>('editor.pair-matcher'),
 } as const

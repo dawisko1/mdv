@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@mdv/common": "*",
-    "@mdv/ioc": "*"
+    "@mdv/ioc": "*",
+    "marked": "^15.0.12"
   }
 }

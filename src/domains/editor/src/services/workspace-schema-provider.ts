@@ -12,24 +12,14 @@ export class IndexedVocabulary implements DocumentSchema {
    */
   public constructor(private readonly index: VocabularyIndexPort) {}
 
-  /** {@inheritDoc DocumentSchema.elements} */
-  public get elements(): readonly string[] {
-    return this.index.terms('element')
+  /** {@inheritDoc DocumentSchema.languages} */
+  public get languages(): readonly string[] {
+    return this.index.terms('language')
   }
 
-  /** {@inheritDoc DocumentSchema.childrenOf} */
-  public childrenOf(parent: string): readonly string[] {
-    return this.index.terms('child', parent)
-  }
-
-  /** {@inheritDoc DocumentSchema.attributesOf} */
-  public attributesOf(element: string): readonly string[] {
-    return this.index.terms('attribute', element)
-  }
-
-  /** {@inheritDoc DocumentSchema.valuesOf} */
-  public valuesOf(element: string, attribute: string): readonly string[] {
-    return this.index.terms('value', `${element}@${attribute}`)
+  /** {@inheritDoc DocumentSchema.tags} */
+  public get tags(): readonly string[] {
+    return this.index.terms('tag')
   }
 }
 
@@ -52,24 +42,14 @@ export class MergedVocabulary implements DocumentSchema {
     private readonly second: DocumentSchema,
   ) {}
 
-  /** {@inheritDoc DocumentSchema.elements} */
-  public get elements(): readonly string[] {
-    return unique(this.first.elements, this.second.elements)
+  /** {@inheritDoc DocumentSchema.languages} */
+  public get languages(): readonly string[] {
+    return unique(this.first.languages, this.second.languages)
   }
 
-  /** {@inheritDoc DocumentSchema.childrenOf} */
-  public childrenOf(parent: string): readonly string[] {
-    return unique(this.first.childrenOf(parent), this.second.childrenOf(parent))
-  }
-
-  /** {@inheritDoc DocumentSchema.attributesOf} */
-  public attributesOf(element: string): readonly string[] {
-    return unique(this.first.attributesOf(element), this.second.attributesOf(element))
-  }
-
-  /** {@inheritDoc DocumentSchema.valuesOf} */
-  public valuesOf(element: string, attribute: string): readonly string[] {
-    return unique(this.first.valuesOf(element, attribute), this.second.valuesOf(element, attribute))
+  /** {@inheritDoc DocumentSchema.tags} */
+  public get tags(): readonly string[] {
+    return unique(this.first.tags, this.second.tags)
   }
 }
 
@@ -77,7 +57,7 @@ export class MergedVocabulary implements DocumentSchema {
  * The schema completion actually runs against.
  *
  * It is the whole workspace as the index knows it, widened by the vocabulary
- * of the documents open in this session — markup typed a minute ago and never
+ * of the documents open in this session — a tag typed a minute ago and never
  * saved still completes, which a corpus scan alone could not offer.
  */
 export class WorkspaceSchemaProvider implements SchemaProvider {

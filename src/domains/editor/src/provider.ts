@@ -32,11 +32,13 @@ import { NullReferenceIndex } from './services/null-reference-index'
 import { NullVocabularyIndex } from './services/null-vocabulary-index'
 import { OutlineService } from './services/outline-service'
 import { QuickFixService } from './services/quick-fix-service'
-import { SelfClosingService } from './services/self-closing-service'
-import { TagMatcher } from './services/tag-matcher'
+import { ListContinuationService } from './services/list-continuation-service'
+import { PairMatcher } from './services/pair-matcher'
+import { TaskListService } from './services/task-list-service'
 import { WorkspaceSchemaProvider } from './services/workspace-schema-provider'
-import { XmlFormatter } from './services/xml-formatter'
-import { XmlParser } from './services/xml-parser'
+import { MarkdownFormatter } from './services/markdown-formatter'
+import { MarkdownParser } from './services/markdown-parser'
+import { MarkdownRenderer } from './services/markdown-renderer'
 import { LargeDocumentService } from './services/large-document-service'
 import { DocumentPassService } from './services/document-pass-service'
 import { LineIndexService } from './services/line-index-service'
@@ -44,8 +46,7 @@ import { DocumentSearchService } from './services/document-search-service'
 import { DocumentCorrectionService } from './services/document-correction-service'
 import { DocumentMetricsService } from './services/document-metrics-service'
 import { DocumentDiagnosticService } from './services/document-diagnostic-service'
-import { XmlScanner } from './services/xml-scanner'
-import { XmlVocabularyExtractor } from './services/xml-vocabulary-extractor'
+import { MarkdownVocabularyExtractor } from './services/markdown-vocabulary-extractor'
 import {
   ArticleRule,
   CapitalisationRule,
@@ -185,13 +186,13 @@ export class EditorServiceProvider implements ServiceProvider {
 
     container.capability({
       id: 'editor.outline',
-      summary: 'Lists the element structure of an XML document.',
-      inputs: [{ name: 'source', summary: 'XML text', type: 'string', required: true }],
+      summary: 'Lists the headings of a Markdown document.',
+      inputs: [{ name: 'source', summary: 'Markdown text', type: 'string', required: true }],
       invoke: async (input) => editor().outlineOf(asText(input.source)),
     })
     container.capability({
       id: 'editor.diagnose',
-      summary: 'Reports what is wrong with an XML document.',
+      summary: 'Reports what is wrong with a Markdown document.',
       inputs: [
         {
           name: 'documentId',
@@ -199,14 +200,14 @@ export class EditorServiceProvider implements ServiceProvider {
           type: 'string',
           required: true,
         },
-        { name: 'source', summary: 'XML text', type: 'string', required: true },
+        { name: 'source', summary: 'Markdown text', type: 'string', required: true },
       ],
       invoke: async (input) => editor().diagnose(asText(input.documentId), asText(input.source)),
     })
     container.capability({
       id: 'editor.format',
-      summary: 'Reformats an XML document, leaving its meaning unchanged.',
-      inputs: [{ name: 'source', summary: 'XML text', type: 'string', required: true }],
+      summary: 'Reformats a Markdown document, leaving its meaning unchanged.',
+      inputs: [{ name: 'source', summary: 'Markdown text', type: 'string', required: true }],
       invoke: async (input) => {
         const formatted = editor().format(asText(input.source))
         return formatted.ok ? formatted.value : asText(input.source)
@@ -222,7 +223,7 @@ export class EditorServiceProvider implements ServiceProvider {
           type: 'string',
           required: true,
         },
-        { name: 'source', summary: 'XML text', type: 'string', required: true },
+        { name: 'source', summary: 'Markdown text', type: 'string', required: true },
       ],
       invoke: async (input) => editor().fixAll(asText(input.documentId), asText(input.source)),
     })
@@ -238,16 +239,21 @@ export class EditorServiceProvider implements ServiceProvider {
   /** Binds parsing, formatting, and the projections built on top of them. */
   private registerAnalysis(container: MutableContainer): void {
     container.value(EditorTokens.FormatOptions, this.options.formatOptions ?? defaultFormatOptions)
-    container.singleton(EditorTokens.Parser, () => new XmlParser(new XmlScanner()))
+    container.singleton(EditorTokens.Parser, () => new MarkdownParser())
+    container.singleton(EditorTokens.Renderer, () => new MarkdownRenderer())
     container.singleton(
       EditorTokens.Formatter,
       (c) =>
-        new XmlFormatter(c.resolve(EditorTokens.Parser), c.resolve(EditorTokens.FormatOptions)),
+        new MarkdownFormatter(
+          c.resolve(EditorTokens.Parser),
+          c.resolve(EditorTokens.FormatOptions),
+        ),
     )
     container.singleton(EditorTokens.Outline, () => new OutlineService())
-    container.singleton(EditorTokens.TagMatcher, () => new TagMatcher())
+    container.singleton(EditorTokens.PairMatcher, () => new PairMatcher())
     container.singleton(EditorTokens.Folding, () => new FoldingService())
-    container.singleton(EditorTokens.SelfClosing, () => new SelfClosingService())
+    container.singleton(EditorTokens.ListContinuation, () => new ListContinuationService())
+    container.singleton(EditorTokens.TaskList, () => new TaskListService())
     container.singleton(
       EditorTokens.QuickFixes,
       (c) => new QuickFixService(c.resolve(EditorTokens.Diagnostics)),
@@ -280,7 +286,7 @@ export class EditorServiceProvider implements ServiceProvider {
     container.singleton(EditorTokens.VocabularyIndex, () => new NullVocabularyIndex())
     container.singleton(
       EditorTokens.Vocabulary,
-      (c) => new XmlVocabularyExtractor(c.resolve(EditorTokens.Parser)),
+      (c) => new MarkdownVocabularyExtractor(c.resolve(EditorTokens.Parser)),
     )
     container.singleton(
       EditorTokens.Schema,
@@ -327,13 +333,15 @@ export class EditorServiceProvider implements ServiceProvider {
           c.resolve(EditorTokens.Formatter),
           c.resolve(EditorTokens.Completion),
           c.resolve(EditorTokens.Diagnostics),
-          c.resolve(EditorTokens.TagMatcher),
+          c.resolve(EditorTokens.PairMatcher),
           c.resolve(EditorTokens.Outline),
           c.resolve(EditorTokens.Documents),
           c.resolve(EditorTokens.SchemaIndex),
           c.resolve(EditorTokens.QuickFixes),
           c.resolve(EditorTokens.Folding),
-          c.resolve(EditorTokens.SelfClosing),
+          c.resolve(EditorTokens.ListContinuation),
+          c.resolve(EditorTokens.TaskList),
+          c.resolve(EditorTokens.Renderer),
           c.resolve(EditorTokens.Vocabulary),
           c.resolve(EditorTokens.Lines),
           c.resolve(EditorTokens.DocumentSearch),

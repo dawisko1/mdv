@@ -1,17 +1,17 @@
 import type { TextRange } from '@mdv/common'
 
 /**
- * Rewrite that turns an open tag into a self-closed one.
+ * An edit the domain decided on, for the view to apply.
  *
- * The edit is expressed as plain ranges and text so the view can apply it in
- * one transaction, keeping a single undo step, without the domain knowing
- * which editor component is doing the applying.
+ * Expressed as plain ranges and text so the view can apply it in one
+ * transaction, keeping a single undo step, without the domain knowing which
+ * editor component is doing the applying.
  */
-export interface SelfCloseEdit {
-  /** Text written at the caret. */
+export interface TextEdit {
+  /** Text written at the first removal, or at the caret when nothing is removed. */
   readonly insert: string
   /** Where the caret lands once the edit is applied. */
   readonly caret: number
-  /** Ranges deleted, in document order. */
+  /** Ranges deleted, in document order; the first is where `insert` goes. */
   readonly removals: readonly TextRange[]
 }

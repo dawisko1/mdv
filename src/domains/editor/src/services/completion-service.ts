@@ -1,4 +1,3 @@
-import { containsOffset } from '@mdv/common'
 import type {
   CompletionProvider,
   DocumentParser,
@@ -6,28 +5,46 @@ import type {
   ReferenceIndexPort,
   SchemaProvider,
 } from '../contracts'
-import type {
-  CompletionContext,
-  CompletionItem,
-  CompletionRequest,
-  XmlDocumentTree,
+import {
+  inlineLinkBetween,
+  type CompletionContext,
+  type CompletionItem,
+  type CompletionRequest,
 } from '../model'
 import { analyzeCompletionContext } from './completion-context'
 
 const MAX_ITEMS = 40
 
+/** Languages offered after a fence even before the corpus has used them. */
+const COMMON_LANGUAGES = [
+  'bash',
+  'css',
+  'html',
+  'java',
+  'javascript',
+  'json',
+  'markdown',
+  'mermaid',
+  'python',
+  'sql',
+  'typescript',
+  'xml',
+  'yaml',
+]
+
 /**
- * Answers completion requests from the vocabulary of the workspace.
+ * Answers completion requests from the workspace.
  *
- * Element and attribute proposals come from the corpus through a
- * {@link SchemaProvider}; `<reference to="…" />` targets come from the link
- * index, which another domain supplies through {@link ReferenceIndexPort}.
+ * Link targets come from the link index, which another domain supplies through
+ * {@link ReferenceIndexPort}; languages and tags come from the corpus through a
+ * {@link SchemaProvider}; anchors within the document come from its own
+ * headings.
  */
 export class CompletionService implements CompletionProvider {
   /**
    * Creates the service.
    *
-   * @param parser - Parser used to locate the enclosing element.
+   * @param parser - Parser used to read the headings of the document.
    * @param schemas - Supplies the vocabulary of a document.
    * @param references - Read model of the document graph.
    */
@@ -41,126 +58,59 @@ export class CompletionService implements CompletionProvider {
   public propose(request: CompletionRequest): readonly CompletionItem[] {
     const context = analyzeCompletionContext(request.source, request.offset)
     const schema = this.schemas.schemaFor(request.documentId)
-    const items = this.proposeFor(context, schema, request)
-    return items
+    return this.proposeFor(context, schema, request)
       .filter((item) => matches(item.label, prefixOf(context)))
       .sort((left, right) => right.score - left.score || left.label.localeCompare(right.label))
       .slice(0, MAX_ITEMS)
   }
 
-  /** Dispatches on the grammatical context of the caret. */
+  /** Dispatches on the context of the caret. */
   private proposeFor(
     context: CompletionContext,
     schema: DocumentSchema,
     request: CompletionRequest,
   ): CompletionItem[] {
     switch (context.kind) {
-      case 'element-name':
-        return this.proposeElements(context, schema, request)
-      case 'attribute-name':
-        return this.proposeAttributes(context, schema)
-      case 'attribute-value':
-        return this.proposeValues(context, schema)
+      case 'document':
+        return this.proposeDocuments(context, request)
+      case 'local-anchor':
+        return this.proposeLocalAnchors(context, request)
+      case 'language':
+        return this.proposeTerms(context, unique(schema.languages, COMMON_LANGUAGES), 'language')
+      case 'tag':
+        return this.proposeTerms(context, schema.tags, 'tag')
       default:
         return []
     }
   }
 
-  /** Proposes children of the enclosing element, then the whole vocabulary. */
-  private proposeElements(
-    context: Extract<CompletionContext, { kind: 'element-name' }>,
-    schema: DocumentSchema,
+  /** Proposes `doc` and `doc#anchor`, written the way the link being typed is. */
+  private proposeDocuments(
+    context: Extract<CompletionContext, { kind: 'document' }>,
     request: CompletionRequest,
   ): CompletionItem[] {
-    const parent = this.enclosingElementName(
-      this.parser.parse(request.source),
-      context.replaceRange.start,
-    )
-    const children = parent ? schema.childrenOf(parent) : []
-    const proposals = rank(children, 100, `child of <${parent ?? ''}>`).concat(
-      rank(schema.elements, 50, 'in workspace'),
-    )
-    const items = dedupe(proposals).map<CompletionItem>((entry) => ({
-      label: entry.label,
-      kind: 'element',
-      detail: entry.detail,
-      insertText: entry.label,
-      replaceRange: context.replaceRange,
-      score: entry.score,
-    }))
-    items.push({
-      label: 'reference',
-      kind: 'snippet',
-      detail: 'link to another document',
-      insertText: 'reference to="" />',
-      cursorOffset: 'reference to="'.length,
-      replaceRange: context.replaceRange,
-      score: 120,
-    })
-    return items
-  }
-
-  /** Proposes attributes observed on the element being edited. */
-  private proposeAttributes(
-    context: Extract<CompletionContext, { kind: 'attribute-name' }>,
-    schema: DocumentSchema,
-  ): CompletionItem[] {
-    // An attribute may appear once per element, so anything already written on
-    // this tag is not a proposal — it is a mistake waiting to be made.
-    const taken = new Set(context.present)
-    return rank(schema.attributesOf(context.element), 100, `on <${context.element}>`)
-      .filter((entry) => !taken.has(entry.label))
-      .map((entry) => ({
-        label: entry.label,
-        kind: 'attribute',
-        detail: entry.detail,
-        insertText: `${entry.label}=""`,
-        cursorOffset: entry.label.length + 2,
-        replaceRange: context.replaceRange,
-        score: entry.score,
-      }))
-  }
-
-  /** Proposes values, switching to link targets inside `reference/@to`. */
-  private proposeValues(
-    context: Extract<CompletionContext, { kind: 'attribute-value' }>,
-    schema: DocumentSchema,
-  ): CompletionItem[] {
-    if (context.element === 'reference' && context.attribute === 'to') {
-      return this.proposeReferenceTargets(context)
-    }
-    return rank(schema.valuesOf(context.element, context.attribute), 100, 'seen in workspace').map(
-      (entry) => ({
-        label: entry.label,
-        kind: 'value',
-        detail: entry.detail,
-        insertText: entry.label,
-        replaceRange: context.replaceRange,
-        score: entry.score,
-      }),
-    )
-  }
-
-  /** Proposes `doc` and `doc#anchor` targets from the link index. */
-  private proposeReferenceTargets(
-    context: Extract<CompletionContext, { kind: 'attribute-value' }>,
-  ): CompletionItem[] {
+    const write = (id: string): string =>
+      context.style === 'wiki' ? id : inlineLinkBetween(request.documentId, id)
     const items: CompletionItem[] = []
     for (const document of this.references.documents()) {
+      if (document.id === request.documentId && context.style === 'inline') {
+        continue
+      }
+      const target = write(document.id)
       items.push({
-        label: document.id,
+        label: target,
         kind: 'reference',
         detail: document.title,
-        insertText: document.id,
+        insertText: target,
         replaceRange: context.replaceRange,
         score: 100,
       })
       for (const anchor of this.references.anchors(document.id)) {
         items.push({
-          label: `${document.id}#${anchor}`,
-          kind: 'reference',
-          detail: `anchor in ${document.title}`,
-          insertText: `${document.id}#${anchor}`,
+          label: `${target}#${anchor}`,
+          kind: 'anchor',
+          detail: `heading in ${document.title}`,
+          insertText: `${target}#${anchor}`,
           replaceRange: context.replaceRange,
           score: 90,
         })
@@ -169,41 +119,41 @@ export class CompletionService implements CompletionProvider {
     return items
   }
 
-  /** Names the element the caret is nested in, if any. */
-  private enclosingElementName(tree: XmlDocumentTree, offset: number): string | null {
-    let name: string | null = null
-    let depth = -1
-    for (const element of tree.elements) {
-      if (containsOffset(element.range, offset) && element.depth > depth) {
-        name = element.name
-        depth = element.depth
-      }
-    }
-    return name
+  /** Proposes the headings of the document being edited. */
+  private proposeLocalAnchors(
+    context: Extract<CompletionContext, { kind: 'local-anchor' }>,
+    request: CompletionRequest,
+  ): CompletionItem[] {
+    return this.parser.parse(request.source).headings.map((heading, index) => ({
+      label: heading.slug,
+      kind: 'anchor',
+      detail: heading.text,
+      insertText: heading.slug,
+      replaceRange: context.replaceRange,
+      score: 100 - index,
+    }))
+  }
+
+  /** Proposes terms of one vocabulary, most frequent first. */
+  private proposeTerms(
+    context: Extract<CompletionContext, { kind: 'language' | 'tag' }>,
+    terms: readonly string[],
+    kind: 'language' | 'tag',
+  ): CompletionItem[] {
+    return terms.map((term, index) => ({
+      label: term,
+      kind,
+      detail: kind === 'tag' ? 'tag in workspace' : 'code block language',
+      insertText: term,
+      replaceRange: context.replaceRange,
+      score: 100 - index,
+    }))
   }
 }
 
-interface RankedLabel {
-  readonly label: string
-  readonly detail: string
-  readonly score: number
-}
-
-/** Turns an ordered label list into scored proposals. */
-function rank(labels: readonly string[], base: number, detail: string): RankedLabel[] {
-  return labels.map((label, index) => ({ label, detail, score: base - index }))
-}
-
-/** Keeps the highest scoring entry of each label. */
-function dedupe(entries: readonly RankedLabel[]): RankedLabel[] {
-  const best = new Map<string, RankedLabel>()
-  for (const entry of entries) {
-    const previous = best.get(entry.label)
-    if (!previous || previous.score < entry.score) {
-      best.set(entry.label, entry)
-    }
-  }
-  return [...best.values()]
+/** Concatenates two lists, keeping the first occurrence of each term. */
+function unique(first: readonly string[], second: readonly string[]): readonly string[] {
+  return [...new Set([...first, ...second])]
 }
 
 /** Reads the typed prefix carried by any context. */
@@ -211,7 +161,7 @@ function prefixOf(context: CompletionContext): string {
   return context.kind === 'none' ? '' : context.prefix
 }
 
-/** Case-insensitive prefix and substring match used to filter proposals. */
+/** Case-insensitive substring match used to filter proposals. */
 function matches(label: string, prefix: string): boolean {
   return prefix.length === 0 || label.toLowerCase().includes(prefix.toLowerCase())
 }

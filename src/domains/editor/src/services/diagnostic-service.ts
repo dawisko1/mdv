@@ -35,7 +35,7 @@ export class DiagnosticService {
  */
 export class SyntaxDiagnosticProvider implements DiagnosticProvider {
   /** {@inheritDoc DiagnosticProvider.id} */
-  public readonly id = 'xml-syntax'
+  public readonly id = 'markdown-syntax'
 
   /** {@inheritDoc DiagnosticProvider.provide} */
   public provide(input: DiagnosticInput): readonly Diagnostic[] {
@@ -46,14 +46,18 @@ export class SyntaxDiagnosticProvider implements DiagnosticProvider {
 }
 
 /** Codes that assert the document is whole, which a fragment is not. */
-const COMPLETENESS_CODES: ReadonlySet<string> = new Set(['missing-close', 'unexpected-close'])
+const COMPLETENESS_CODES: ReadonlySet<string> = new Set([
+  'unclosed-fence',
+  'unknown-local-anchor',
+  'heading-increment',
+])
 
 /**
  * Reports whether a finding is about the document being complete.
  *
- * These are the only findings a window can invent: everything else — a
- * malformed tag, a bad attribute — is as wrong inside a fragment as it is
- * anywhere. Suppressing exactly these keeps the rest of the check working on a
+ * These are the only findings a window can invent — a fence closed after the
+ * window, a heading above it — while everything else is as wrong inside a
+ * fragment as it is anywhere. Suppressing exactly these keeps the rest of the check working on a
  * document too large to read whole (ADR 034).
  *
  * @param finding - Diagnostic to judge.
@@ -64,7 +68,7 @@ function isCompleteness(finding: Diagnostic): boolean {
 }
 
 /**
- * Reports the natural language problems found in character data.
+ * Reports the natural language problems found in prose.
  */
 export class LanguageDiagnosticProvider implements DiagnosticProvider {
   /** {@inheritDoc DiagnosticProvider.id} */

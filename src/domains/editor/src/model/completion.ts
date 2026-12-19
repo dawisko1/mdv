@@ -3,7 +3,7 @@ import type { TextRange } from '@mdv/common'
 /**
  * Category of a completion proposal, used for icons and ordering.
  */
-export type CompletionKind = 'element' | 'attribute' | 'value' | 'reference' | 'snippet'
+export type CompletionKind = 'reference' | 'anchor' | 'language' | 'tag' | 'snippet'
 
 /**
  * One proposal offered at the caret.
@@ -29,32 +29,36 @@ export interface CompletionItem {
 }
 
 /**
- * Position of the caret relative to the XML grammar, as understood by the
+ * Position of the caret relative to the Markdown syntax, as understood by the
  * completion service.
  */
 export type CompletionContext =
-  | { readonly kind: 'element-name'; readonly prefix: string; readonly replaceRange: TextRange }
   | {
-      readonly kind: 'attribute-name'
-      readonly element: string
-      readonly prefix: string
-      readonly replaceRange: TextRange
-      /**
-       * Attributes already written on the tag being edited.
-       *
-       * An attribute may appear once per element, so proposing one that is
-       * already there is proposing something invalid.
-       */
-      readonly present: readonly string[]
-    }
-  | {
-      readonly kind: 'attribute-value'
-      readonly element: string
-      readonly attribute: string
+      /** Inside `[[…` or `](…`: a document, optionally followed by `#anchor`. */
+      readonly kind: 'document'
+      /** How the link being typed is written. */
+      readonly style: 'wiki' | 'inline'
       readonly prefix: string
       readonly replaceRange: TextRange
     }
-  | { readonly kind: 'text'; readonly prefix: string; readonly replaceRange: TextRange }
+  | {
+      /** Inside `](#…`: a heading of this same document. */
+      readonly kind: 'local-anchor'
+      readonly prefix: string
+      readonly replaceRange: TextRange
+    }
+  | {
+      /** After an opening fence: the language of the code block. */
+      readonly kind: 'language'
+      readonly prefix: string
+      readonly replaceRange: TextRange
+    }
+  | {
+      /** After a `#` that starts a word: a tag. */
+      readonly kind: 'tag'
+      readonly prefix: string
+      readonly replaceRange: TextRange
+    }
   | { readonly kind: 'none' }
 
 /**

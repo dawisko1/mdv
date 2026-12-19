@@ -144,7 +144,7 @@ export class DocumentDiagnosticService {
   /**
    * Checks a whole document, a piece at a time.
    *
-   * Pieces are cut where the XML allows, never where the read happened to end.
+   * Pieces are cut where the Markdown allows, never where the read happened to end.
    * A piece ending `<meta enabled="true" category="mumbo` is not a document with
    * a problem in it, and the parser reporting an unterminated tag there was
    * telling the truth about a piece nobody wrote (ADR 040).

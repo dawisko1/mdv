@@ -5,12 +5,13 @@ import type {
   CompletionProvider,
   DocumentFormatter,
   DocumentParser,
+  DocumentRenderer,
   DocumentRepository,
   LocalVocabulary,
   LongWork,
   OutlineBuilder,
+  PairMatching,
   RevealedDocument,
-  TagMatching,
   VocabularyExtractor,
   VocabularyObservation,
 } from '../contracts'
@@ -38,16 +39,17 @@ import type {
   DocumentMetrics,
   EditorDocument,
   FormatOptions,
+  MarkdownTree,
   OutlineNode,
-  SelfCloseEdit,
-  TagMatch,
-  XmlDocumentTree,
+  PairMatch,
+  TextEdit,
 } from '../model'
 import { measureDocument } from '../model'
 import type { DiagnosticService } from '../services/diagnostic-service'
 import type { FoldingService } from '../services/folding-service'
 import type { FixOutcome, QuickFixService } from '../services/quick-fix-service'
-import type { SelfClosingService } from '../services/self-closing-service'
+import type { ListContinuationService } from '../services/list-continuation-service'
+import type { TaskListService } from '../services/task-list-service'
 
 /**
  * What is wrong with a document, and whether that is all of it.
@@ -69,7 +71,7 @@ const CACHE_SIZE = 8
  * view noticing.
  */
 export class EditorFacade {
-  private readonly trees = new Map<string, XmlDocumentTree>()
+  private readonly trees = new Map<string, MarkdownTree>()
 
   /**
    * Creates the facade.
@@ -78,13 +80,15 @@ export class EditorFacade {
    * @param formatter - Implements the auto-format command.
    * @param completion - Answers completion requests.
    * @param diagnostics - Aggregates diagnostics from every provider.
-   * @param tags - Pairs opening and closing tags.
+   * @param pairs - Pairs the fences of code blocks.
    * @param outline - Builds the tree view model.
    * @param documents - Loads and stores documents.
    * @param schema - Session vocabulary fed on open and save.
    * @param quickFixes - Applies the corrections diagnostics propose.
    * @param folding - Computes the collapsible regions.
-   * @param selfClosing - Rewrites an open tag into a self-closed one.
+   * @param lists - Decides what Enter means in a list or a quote.
+   * @param tasks - Ticks and unticks task boxes.
+   * @param renderer - Renders a document for the preview.
    * @param vocabulary - Reads the vocabulary out of a document.
    */
   public constructor(
@@ -92,13 +96,15 @@ export class EditorFacade {
     private readonly formatter: DocumentFormatter,
     private readonly completion: CompletionProvider,
     private readonly diagnostics: DiagnosticService,
-    private readonly tags: TagMatching,
+    private readonly pairs: PairMatching,
     private readonly outline: OutlineBuilder,
     private readonly documents: DocumentRepository,
     private readonly schema: LocalVocabulary,
     private readonly quickFixes: QuickFixService,
     private readonly folding: FoldingService,
-    private readonly selfClosing: SelfClosingService,
+    private readonly lists: ListContinuationService,
+    private readonly tasks: TaskListService,
+    private readonly renderer: DocumentRenderer,
     private readonly vocabulary: VocabularyExtractor,
     private readonly lines: LineIndexService,
     private readonly documentSearch: DocumentSearchService,
@@ -311,7 +317,7 @@ export class EditorFacade {
    * @param source - Text to parse.
    * @returns The syntax tree.
    */
-  public parse(source: string): XmlDocumentTree {
+  public parse(source: string): MarkdownTree {
     const cached = this.trees.get(source)
     if (cached) {
       return cached
@@ -403,18 +409,41 @@ export class EditorFacade {
   }
 
   /**
-   * Computes the rewrite a slash typed inside an open tag stands for.
+   * Computes what Enter stands for at a caret: the next list item, the next
+   * quote line, or the end of a list.
    *
-   * @param source - Document text as it stands before the slash is inserted.
-   * @param offset - Caret offset at which the slash was typed.
-   * @returns The edit to apply, or `null` when the slash is just a slash.
+   * @param source - Document text as it stands before the line break.
+   * @param offset - Caret offset at which Enter was pressed.
+   * @returns The edit to apply, or `null` when Enter is just a line break.
    */
-  public selfClose(source: string, offset: number): SelfCloseEdit | null {
-    return this.selfClosing.resolve(this.parse(source), offset)
+  public continueList(source: string, offset: number): TextEdit | null {
+    return this.lists.resolve(this.parse(source), offset)
   }
 
   /**
-   * Reads the markup vocabulary of a document.
+   * Computes the edit that ticks or unticks one task box.
+   *
+   * @param source - Document text.
+   * @param index - Position of the task among the document's tasks.
+   * @returns The edit to apply, or `null` when there is no such task.
+   */
+  public toggleTask(source: string, index: number): TextEdit | null {
+    return this.tasks.toggle(this.parse(source), index)
+  }
+
+  /**
+   * Renders a document for reading.
+   *
+   * @param source - Document text.
+   * @param documentId - Document the text belongs to.
+   * @returns Unsanitised HTML; the view sanitises it for wherever it puts it.
+   */
+  public render(source: string, documentId: DocumentId): string {
+    return this.renderer.render(source, documentId)
+  }
+
+  /**
+   * Reads the vocabulary of a document: code languages and tags.
    *
    * @param source - Document text.
    * @returns The observations an index can learn from.
@@ -424,14 +453,14 @@ export class EditorFacade {
   }
 
   /**
-   * Finds the tag pair surrounding a caret.
+   * Finds the pair of delimiters the caret sits on, such as a code fence.
    *
    * @param source - Document text.
    * @param offset - Caret offset.
-   * @returns The matched pair, or `null` when the caret sits outside a tag.
+   * @returns The matched pair, or `null` when the caret sits on no delimiter.
    */
-  public matchTag(source: string, offset: number): TagMatch | null {
-    return this.tags.match(this.parse(source), offset)
+  public matchPair(source: string, offset: number): PairMatch | null {
+    return this.pairs.match(this.parse(source), offset)
   }
 
   /**
@@ -499,14 +528,14 @@ export class EditorFacade {
    * Lists the documents of a workspace root.
    *
    * @param root - Absolute path of the workspace root.
-   * @returns The descriptors of every XML document below the root.
+   * @returns The descriptors of every Markdown document below the root.
    */
   public list(root: string): Promise<readonly DocumentDescriptor[]> {
     return this.documents.list(root)
   }
 
   /** Stores a tree, dropping the oldest entry when the cache is full. */
-  private remember(source: string, tree: XmlDocumentTree): void {
+  private remember(source: string, tree: MarkdownTree): void {
     if (this.trees.size >= CACHE_SIZE) {
       const oldest = this.trees.keys().next()
       if (!oldest.done) {

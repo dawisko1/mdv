@@ -103,12 +103,11 @@ export class DocumentMetricsService {
   /**
    * Adds up the measurements of every piece of the document.
    *
-   * Pieces are cut where the XML allows, never at the chunk edge the reads
+   * Pieces are cut where the Markdown allows, never at the chunk edge the reads
    * happen to land on. A word cut in half is two words, and three chunk
    * boundaries is three extra words in a total nobody can check — the kind of
    * wrong that is small enough to survive review and large enough to be a lie.
-   * A tag cut in half is worse: its attributes end up counted as text
-   * (ADR 040).
+   * A code block cut in half is worse: its fences no longer pair (ADR 040).
    *
    * The tail of each read is carried into the next, so the pieces tile the file
    * exactly: no overlap to double-count and no gap to miss.
@@ -122,7 +121,6 @@ export class DocumentMetricsService {
       return measureDocument('')
     }
     let total: DocumentMetrics = { ...EMPTY_METRICS }
-    const names = new Set<string>()
     let carried = ''
     // Counted separately from the pieces' own line counts. A piece no longer
     // ends on a line break, so its last line is the next piece's first, and
@@ -133,9 +131,6 @@ export class DocumentMetricsService {
       total = add(total, measureDocument(piece))
       breaks += countLineBreaks(piece)
       endsBroken = piece.endsWith(LINE_BREAK)
-      for (const name of namesIn(piece)) {
-        names.add(name)
-      }
     }
     await this.pass.walk(
       { path, totalBytes },
@@ -158,7 +153,6 @@ export class DocumentMetricsService {
     }
     return {
       ...total,
-      elementNames: names.size,
       // The same arithmetic `countLines` does over a whole document: a break
       // opens a line, and a document not ending on one still has a last line.
       lines: endsBroken ? breaks : breaks + 1,
@@ -190,27 +184,11 @@ function add(total: DocumentMetrics, piece: DocumentMetrics): DocumentMetrics {
     // Replaced afterwards from the break count: lines do not sum across
     // pieces that were not cut on a line break.
     lines: 0,
-    tags: total.tags + piece.tags,
-    // Replaced afterwards from the set: distinct names cannot be summed.
-    elementNames: 0,
-    attributes: total.attributes + piece.attributes,
+    headings: total.headings + piece.headings,
+    links: total.links + piece.links,
+    codeBlocks: total.codeBlocks + piece.codeBlocks,
     estimatedTokens: total.estimatedTokens + piece.estimatedTokens,
   }
-}
-
-const TAG = /<([A-Za-z_:][-A-Za-z0-9_:.]*)/gu
-
-/**
- * Element names in a piece.
- *
- * No trimming needed: a piece ends at a line break, and a tag's `<` and its name
- * are adjacent, so a name is never cut in half by a piece boundary.
- *
- * @param text - Piece of the document.
- * @returns The names it contains.
- */
-function namesIn(text: string): readonly string[] {
-  return [...text.matchAll(TAG)].map((match) => match[1] ?? '')
 }
 
 /** The file name of a path, for a title a person has to read. */

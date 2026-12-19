@@ -2,20 +2,20 @@
  * How much of a document there is, in the units people ask about.
  */
 export interface DocumentMetrics {
-  /** Characters, including markup and whitespace. */
+  /** Characters, including syntax and whitespace. */
   readonly characters: number
-  /** Characters of the prose only, with the markup taken out. */
+  /** Characters of the prose only, with the syntax taken out. */
   readonly textCharacters: number
-  /** Words of prose, ignoring markup. */
+  /** Words of prose, ignoring syntax. */
   readonly words: number
   /** Lines, counting from one. */
   readonly lines: number
-  /** Elements, counting an opening tag or a self-closing tag as one. */
-  readonly tags: number
-  /** Distinct element names used. */
-  readonly elementNames: number
-  /** Attributes written across every tag. */
-  readonly attributes: number
+  /** Headings written with `#`. */
+  readonly headings: number
+  /** Links, wiki and inline, images excluded. */
+  readonly links: number
+  /** Fenced code blocks. */
+  readonly codeBlocks: number
   /**
    * Roughly how many tokens a language model would spend on the document.
    *
@@ -33,33 +33,36 @@ export const EMPTY_METRICS: DocumentMetrics = {
   textCharacters: 0,
   words: 0,
   lines: 0,
-  tags: 0,
-  elementNames: 0,
-  attributes: 0,
+  headings: 0,
+  links: 0,
+  codeBlocks: 0,
   estimatedTokens: 0,
 }
 
 /**
- * Characters per token, averaged over English prose and XML markup.
+ * Characters per token, averaged over English prose and Markdown.
  *
- * Byte-pair encoders land near four characters a token on English, and lower on
- * markup, where angle brackets and quotes break runs up. Three and a half is the
- * middle of what the common encoders do on documents shaped like these — close
- * enough to budget with, and never close enough to quote as a fact.
+ * Byte-pair encoders land near four characters a token on English, a little
+ * lower on Markdown, where punctuation breaks runs up. Three and three quarters
+ * is close enough to budget with, and never close enough to quote as a fact.
  */
-const CHARACTERS_PER_TOKEN = 3.5
+const CHARACTERS_PER_TOKEN = 3.75
 
-const TAG = /<([A-Za-z_:][-A-Za-z0-9_:.]*)/gu
-const ATTRIBUTE = /[-A-Za-z0-9_:.]+\s*=\s*(["'])[^"']*\1/gu
-const MARKUP = /<[^>]*>/gu
-const WORD = /[^\s]+/gu
+const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/gmu
+const LINK = /\[\[[^\]\n]+\]\]|(?<!!)\[[^\]\n]*\]\([^)\n]*\)/gu
+const FENCE = /^ {0,3}(?:`{3,}|~{3,})/gmu
+const DESTINATION = /\]\([^)\n]*\)/gu
+const LIST_MARKER = /^[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]/gmu
+const SYNTAX = /[#>*_~`|[\]]/gu
+const WORD = /[\p{L}\p{N}][^\s]*/gu
 
 /**
  * Measures a document.
  *
  * Counted lexically rather than from the parse tree, because the answer has to
- * exist for a document that does not parse — which is the normal state of one
- * being typed into, and exactly when someone glances at a word count.
+ * exist for a document being typed into, which is exactly when someone glances
+ * at a word count — and because a sweep over a large document measures it a
+ * piece at a time, and lexical counts add up.
  *
  * @param source - Document text.
  * @returns What there is of it.
@@ -68,21 +71,15 @@ export function measureDocument(source: string): DocumentMetrics {
   if (source.length === 0) {
     return { ...EMPTY_METRICS, lines: 1 }
   }
-  const names = new Set<string>()
-  let tags = 0
-  for (const match of source.matchAll(TAG)) {
-    tags += 1
-    names.add(match[1] ?? '')
-  }
-  const prose = source.replace(MARKUP, ' ')
+  const prose = source.replace(DESTINATION, ' ').replace(LIST_MARKER, ' ').replace(SYNTAX, ' ')
   return {
     characters: source.length,
     textCharacters: prose.replace(/\s+/gu, ' ').trim().length,
     words: [...prose.matchAll(WORD)].length,
     lines: countLines(source),
-    tags,
-    elementNames: names.size,
-    attributes: [...source.matchAll(ATTRIBUTE)].length,
+    headings: [...source.matchAll(HEADING)].length,
+    links: [...source.matchAll(LINK)].length,
+    codeBlocks: Math.ceil([...source.matchAll(FENCE)].length / 2),
     estimatedTokens: Math.round(source.length / CHARACTERS_PER_TOKEN),
   }
 }

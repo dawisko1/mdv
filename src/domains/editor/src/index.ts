@@ -2,7 +2,7 @@
  * Editor domain.
  *
  * Everything the editing experience needs — scanning, parsing, formatting,
- * completion, diagnostics, and tag matching — is expressed without any reference
+ * completion, diagnostics, rendering and the outline — is expressed without any reference
  * to React, CodeMirror, or Electron. The view layer consumes
  * {@link EditorFacade} only.
  *
@@ -13,24 +13,25 @@ export * from './abstractions'
 export { EditorFacade } from './facade/editor-facade'
 export * from './provider'
 
-export { XmlScanner } from './services/xml-scanner'
-export { XmlParser } from './services/xml-parser'
-export { XmlFormatter } from './services/xml-formatter'
+export { MarkdownParser } from './services/markdown-parser'
+export { MarkdownFormatter } from './services/markdown-formatter'
+export { MarkdownRenderer } from './services/markdown-renderer'
 export { SchemaIndex } from './services/schema-index'
 export { CompletionService } from './services/completion-service'
 export { LanguageChecker } from './services/language-checker'
 export { DiagnosticService } from './services/diagnostic-service'
-export { TagMatcher } from './services/tag-matcher'
+export { PairMatcher } from './services/pair-matcher'
 export { OutlineService } from './services/outline-service'
 export { FoldingService } from './services/folding-service'
-export { SelfClosingService } from './services/self-closing-service'
+export { ListContinuationService } from './services/list-continuation-service'
+export { TaskListService } from './services/task-list-service'
 export {
   QuickFixService,
   isFixable,
   type FixOutcome,
   type QuickFix,
 } from './services/quick-fix-service'
-export { XmlVocabularyExtractor } from './services/xml-vocabulary-extractor'
+export { MarkdownVocabularyExtractor } from './services/markdown-vocabulary-extractor'
 export { NullVocabularyIndex } from './services/null-vocabulary-index'
 export {
   IndexedVocabulary,

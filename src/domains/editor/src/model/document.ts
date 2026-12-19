@@ -2,8 +2,8 @@ import type { TextRange } from '@mdv/common'
 import type { DocumentSlice } from './loading'
 
 /**
- * Stable identifier of a document inside a workspace, used as the left hand
- * side of a `<reference to="doc#anchor" />` target.
+ * Stable identifier of a document inside a workspace, the workspace-relative
+ * path without its extension, as `[[notes/guide#intro]]` names it.
  */
 export type DocumentId = string
 
@@ -15,7 +15,7 @@ export interface DocumentDescriptor {
   readonly id: DocumentId
   /** Absolute path on disk. */
   readonly path: string
-  /** Display title, derived from the file name or the root element. */
+  /** Display title, derived from the file name. */
   readonly title: string
 }
 
@@ -58,14 +58,15 @@ export function isWindowed(document: EditorDocument): document is EditorDocument
 }
 
 /**
- * A pair of ranges describing an opening tag and its closing tag.
+ * Two delimiters that belong together: the opening and closing fence of a code
+ * block, highlighted together while the caret sits on either.
  */
-export interface TagMatch {
-  /** Range of the opening tag name. */
+export interface PairMatch {
+  /** Range of the opening delimiter. */
   readonly open: TextRange
-  /** Range of the closing tag name. */
+  /** Range of the closing delimiter. */
   readonly close: TextRange
-  /** Name of the matched element. */
+  /** What the pair encloses, such as the language of a code block. */
   readonly name: string
 }
 
@@ -75,9 +76,9 @@ export interface TagMatch {
 export interface OutlineNode {
   /** Identifier unique within the outline. */
   readonly id: string
-  /** Element name. */
+  /** Heading text. */
   readonly name: string
-  /** Short summary of the element, usually its id or first text child. */
+  /** Short summary of the heading, its level. */
   readonly detail: string
   /** Range the node maps to in the source. */
   readonly range: TextRange

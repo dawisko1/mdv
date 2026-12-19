@@ -7,7 +7,7 @@
  * build one.
  *
  * Nothing concrete is reachable from here, which is the point: a view that can
- * name `XmlFormatter` can construct it, and a container that can be bypassed
+ * name `MarkdownFormatter` can construct it, and a container that can be bypassed
  * by autocomplete is a convention rather than an architecture.
  *
  * @packageDocumentation

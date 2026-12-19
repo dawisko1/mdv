@@ -9,9 +9,9 @@ import type {
   DocumentId,
   EditorDocument,
   FormatOptions,
+  MarkdownTree,
   OutlineNode,
-  TagMatch,
-  XmlDocumentTree,
+  PairMatch,
 } from '../model'
 
 /**
@@ -24,7 +24,7 @@ export interface DocumentParser {
    * @param source - Text to parse.
    * @returns The tree together with the structural diagnostics.
    */
-  parse(source: string): XmlDocumentTree
+  parse(source: string): MarkdownTree
 }
 
 /**
@@ -39,6 +39,20 @@ export interface DocumentFormatter {
    * @returns The formatted text, or the reason formatting was refused.
    */
   format(source: string, options?: Partial<FormatOptions>): Result<string, Error>
+}
+
+/**
+ * Renders a document for reading.
+ */
+export interface DocumentRenderer {
+  /**
+   * Renders a document to HTML.
+   *
+   * @param source - Text to render.
+   * @param documentId - Document the text belongs to, which relative links are read from.
+   * @returns The HTML, unsanitised.
+   */
+  render(source: string, documentId: DocumentId): string
 }
 
 /**
@@ -63,14 +77,14 @@ export interface DiagnosticInput {
   /** Full source of the analysed document. */
   readonly source: string
   /** Tree produced for the source. */
-  readonly tree: XmlDocumentTree
+  readonly tree: MarkdownTree
   /**
    * True when the source is part of a document rather than all of it.
    *
-   * A window of a large document is a *fragment*: elements opened before it and
-   * closed after it are cut by the boundary, not broken. Asserting completeness
-   * on one reports "missing closing tag </root>" about a document whose last
-   * line is `</root>` — which is what a two-gigabyte file did (ADR 034).
+   * A window of a large document is a *fragment*: a code block opened before
+   * it and closed after it is cut by the boundary, not broken, and a heading a
+   * link points at may sit outside it. Asserting completeness on one reports
+   * problems the document does not have (ADR 034).
    */
   readonly partial?: boolean
 }
@@ -96,16 +110,16 @@ export interface DiagnosticProvider {
 }
 
 /**
- * Checks natural language written inside character data.
+ * Checks the natural language a document is written in.
  */
 export interface LanguageCheck {
   /**
-   * Checks every text node of a document.
+   * Checks every stretch of prose of a document.
    *
    * @param tree - Parsed document.
    * @returns The language diagnostics found.
    */
-  check(tree: XmlDocumentTree): readonly Diagnostic[]
+  check(tree: MarkdownTree): readonly Diagnostic[]
 }
 
 /**
@@ -116,9 +130,9 @@ export interface LanguageRule {
   readonly id: string
 
   /**
-   * Applies the rule to one text node.
+   * Applies the rule to one stretch of prose.
    *
-   * @param text - Character data of the node.
+   * @param text - The words, with syntax blanked out.
    * @param offset - Offset of the text inside the document.
    * @returns The diagnostics found in the text.
    */
@@ -153,42 +167,19 @@ export interface DictionaryPort {
  * Vocabulary of the workspace, derived from the documents themselves.
  */
 export interface DocumentSchema {
-  /** Every element name seen in the corpus, most frequent first. */
-  readonly elements: readonly string[]
-
-  /**
-   * Lists the elements observed inside a given parent.
-   *
-   * @param parent - Name of the parent element.
-   * @returns The child element names, most frequent first.
-   */
-  childrenOf(parent: string): readonly string[]
-
-  /**
-   * Lists the attributes observed on an element.
-   *
-   * @param element - Name of the element.
-   * @returns The attribute names, most frequent first.
-   */
-  attributesOf(element: string): readonly string[]
-
-  /**
-   * Lists the values observed for an attribute.
-   *
-   * @param element - Name of the element.
-   * @param attribute - Name of the attribute.
-   * @returns The values, most frequent first.
-   */
-  valuesOf(element: string, attribute: string): readonly string[]
+  /** Every code block language seen in the corpus, most frequent first. */
+  readonly languages: readonly string[]
+  /** Every `#tag` seen in the corpus, most frequent first. */
+  readonly tags: readonly string[]
 }
 
 /**
  * Family a vocabulary observation belongs to.
  */
-export type VocabularyKind = 'element' | 'child' | 'attribute' | 'value'
+export type VocabularyKind = 'language' | 'tag'
 
 /**
- * One thing the editor noticed about the markup of a document.
+ * One thing the editor noticed about the vocabulary of a document.
  *
  * The shape is deliberately flat and stringly-typed: it is what the editor
  * hands to whichever index the host installed, and neither side should have to
@@ -199,12 +190,12 @@ export interface VocabularyObservation {
   readonly kind: VocabularyKind
   /** Observed name or value. */
   readonly term: string
-  /** Scope the term was observed in: a parent element, or `element@attribute`. */
+  /** Scope the term was observed in, when the kind has one. */
   readonly context?: string
 }
 
 /**
- * Reads the markup vocabulary out of a document.
+ * Reads the vocabulary out of a document.
  */
 export interface VocabularyExtractor {
   /**
@@ -261,7 +252,7 @@ export interface LocalVocabulary extends SchemaProvider {
    * @param documentId - Document the tree belongs to.
    * @param tree - Parsed document to learn from.
    */
-  learn(documentId: DocumentId, tree: XmlDocumentTree): void
+  learn(documentId: DocumentId, tree: MarkdownTree): void
 }
 
 /**
@@ -282,7 +273,7 @@ export interface ReferenceIndexPort {
    * Lists the anchors declared inside a document.
    *
    * @param documentId - Document to inspect.
-   * @returns The `id` attribute values found in the document.
+   * @returns The heading slugs the document declares.
    */
   anchors(documentId: DocumentId): readonly string[]
 }
@@ -348,7 +339,7 @@ export interface DocumentRepository {
    * Lists the documents of a workspace root.
    *
    * @param root - Absolute path of the workspace root.
-   * @returns The descriptors of every XML document below the root.
+   * @returns The descriptors of every Markdown document below the root.
    */
   list(root: string): Promise<readonly DocumentDescriptor[]>
 }
@@ -363,21 +354,21 @@ export interface OutlineBuilder {
    * @param tree - Parsed document.
    * @returns The root outline nodes.
    */
-  build(tree: XmlDocumentTree): readonly OutlineNode[]
+  build(tree: MarkdownTree): readonly OutlineNode[]
 }
 
 /**
- * Pairs opening and closing tags.
+ * Pairs delimiters that belong together, such as the fences of a code block.
  */
-export interface TagMatching {
+export interface PairMatching {
   /**
-   * Finds the tag pair surrounding a caret.
+   * Finds the pair the caret sits on.
    *
    * @param tree - Parsed document.
    * @param offset - Caret offset.
-   * @returns The matched pair, or `null` when the caret sits outside a tag.
+   * @returns The matched pair, or `null` when the caret sits on no delimiter.
    */
-  match(tree: XmlDocumentTree, offset: number): TagMatch | null
+  match(tree: MarkdownTree, offset: number): PairMatch | null
 }
 
 /**

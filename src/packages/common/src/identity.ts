@@ -20,5 +20,5 @@ export function uid(prefix = 'id'): string {
  */
 export function documentIdFromPath(path: string): string {
   const normalised = path.replace(/\\/g, '/').replace(/^\.?\//, '')
-  return normalised.replace(/\.xml$/i, '')
+  return normalised.replace(/\.(?:md|markdown)$/i, '')
 }
