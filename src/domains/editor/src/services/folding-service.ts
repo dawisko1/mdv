@@ -35,7 +35,10 @@ export class FoldingService {
   public regions(tree: MarkdownTree): { readonly opener: number; readonly range: TextRange }[] {
     const blocks = tree.blocks
       .filter((block) => block.kind === 'code' || block.kind === 'front-matter')
-      .map((block) => ({ opener: block.range.start, range: this.blockBody(tree.source, block.range) }))
+      .map((block) => ({
+        opener: block.range.start,
+        range: this.blockBody(tree.source, block.range),
+      }))
     const sections = tree.headings.map((heading, index) => ({
       opener: heading.range.start,
       range: this.sectionBody(tree, heading, index),
@@ -56,7 +59,11 @@ export class FoldingService {
   }
 
   /** From the end of a heading's line to the end of the last line before the next peer. */
-  private sectionBody(tree: MarkdownTree, heading: MarkdownHeading, index: number): TextRange | null {
+  private sectionBody(
+    tree: MarkdownTree,
+    heading: MarkdownHeading,
+    index: number,
+  ): TextRange | null {
     const next = tree.headings
       .slice(index + 1)
       .find((candidate) => candidate.level <= heading.level)

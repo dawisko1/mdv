@@ -43,10 +43,7 @@ const alias = {
   '@mdv/editor': resolve(repoRoot, 'src/domains/editor/src/index.ts'),
   '@mdv/indexer/abstractions': resolve(repoRoot, 'src/domains/indexer/src/abstractions.ts'),
   '@mdv/indexer': resolve(repoRoot, 'src/domains/indexer/src/index.ts'),
-  '@mdv/link-viewer/abstractions': resolve(
-    repoRoot,
-    'src/domains/link-viewer/src/abstractions.ts',
-  ),
+  '@mdv/link-viewer/abstractions': resolve(repoRoot, 'src/domains/link-viewer/src/abstractions.ts'),
   '@mdv/link-viewer': resolve(repoRoot, 'src/domains/link-viewer/src/index.ts'),
   '@mdv/workspace/abstractions': resolve(repoRoot, 'src/domains/workspace/src/abstractions.ts'),
   '@mdv/workspace': resolve(repoRoot, 'src/domains/workspace/src/index.ts'),

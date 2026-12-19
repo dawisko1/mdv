@@ -31,10 +31,7 @@ describe('fixing everything that can be fixed', () => {
   it('corrects several mistakes in one pass, latest offsets included', async () => {
     const facade = await editor()
 
-    const outcome = facade.fixAll(
-      'doc',
-      'Teh guide is a excellent read. i recieved it yesterday.',
-    )
+    const outcome = facade.fixAll('doc', 'Teh guide is a excellent read. i recieved it yesterday.')
 
     expect(outcome.content).toBe('The guide is an excellent read. I received it yesterday.')
     expect(outcome.applied).toHaveLength(4)

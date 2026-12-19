@@ -95,9 +95,7 @@ describe('replacing across the workspace', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Replace all' }))
 
     await waitFor(async () =>
-      expect(await storage.read('/w/guide.md')).toBe(
-        '# The manual\n\nread the manual\n',
-      ),
+      expect(await storage.read('/w/guide.md')).toBe('# The manual\n\nread the manual\n'),
     )
     expect(await storage.read('/w/notes/one.md')).toContain('a manual to nothing')
   })

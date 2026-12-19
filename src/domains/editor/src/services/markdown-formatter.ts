@@ -57,7 +57,11 @@ export class MarkdownFormatter implements DocumentFormatter {
   }
 
   /** Writes the lines out, applying the per-line rewrites and the blank-line rules. */
-  private print(texts: readonly string[], roles: readonly LineRole[], options: FormatOptions): string[] {
+  private print(
+    texts: readonly string[],
+    roles: readonly LineRole[],
+    options: FormatOptions,
+  ): string[] {
     const out: string[] = []
     let blanks = 0
     let needBlank = false

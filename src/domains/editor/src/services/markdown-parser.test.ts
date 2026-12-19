@@ -9,7 +9,8 @@ function textAt(source: string, range: { start: number; end: number }): string {
 
 describe('parsing Markdown', () => {
   it('reads ATX and setext headings, with slugs GitHub would give them', () => {
-    const source = '# Getting started\n\nIntro.\n\nNext steps\n----------\n\n## Getting started ##\n'
+    const source =
+      '# Getting started\n\nIntro.\n\nNext steps\n----------\n\n## Getting started ##\n'
 
     const headings = parser.parse(source).headings
 

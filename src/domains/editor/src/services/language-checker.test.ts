@@ -34,9 +34,7 @@ describe('LanguageChecker', () => {
   })
 
   it('flags a lower case sentence opening', () => {
-    expect(check('this is fine.').map((item) => item.code)).toContain(
-      'capitalisation/sentence',
-    )
+    expect(check('this is fine.').map((item) => item.code)).toContain('capitalisation/sentence')
   })
 
   it('flags the lower case pronoun', () => {
@@ -46,16 +44,14 @@ describe('LanguageChecker', () => {
   })
 
   it('flags a disagreeing indefinite article', () => {
-    expect(check('Open a element now.').map((item) => item.code)).toContain(
-      'article-agreement',
-    )
-    expect(check('Open an user list now.').map((item) => item.code)).toContain(
-      'article-agreement',
-    )
+    expect(check('Open a element now.').map((item) => item.code)).toContain('article-agreement')
+    expect(check('Open an user list now.').map((item) => item.code)).toContain('article-agreement')
   })
 
   it('ignores code, link destinations and addresses', () => {
-    expect(check('Fine `teh` text, see [the guide](seperate.md) or https://teh.example.')).toEqual([])
+    expect(check('Fine `teh` text, see [the guide](seperate.md) or https://teh.example.')).toEqual(
+      [],
+    )
     expect(check('```\nteh seperate\n```\n')).toEqual([])
   })
 
@@ -70,7 +66,9 @@ describe('LanguageChecker', () => {
   })
 
   it('checks headings and list items', () => {
-    expect(check('# Teh title\n\n- teh item\n').filter((item) => item.code === 'spelling')).toHaveLength(2)
+    expect(
+      check('# Teh title\n\n- teh item\n').filter((item) => item.code === 'spelling'),
+    ).toHaveLength(2)
   })
 
   it('reports positions that point at the offending word', () => {

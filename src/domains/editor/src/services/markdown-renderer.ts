@@ -45,7 +45,12 @@ export class MarkdownRenderer implements DocumentRenderer {
           return `<h${token.depth} id="${attribute(id)}">${body}</h${token.depth}>\n`
         },
         link(token: Tokens.Link): string {
-          return anchorFor(documentId, token.href, this.parser.parseInline(token.tokens), token.title)
+          return anchorFor(
+            documentId,
+            token.href,
+            this.parser.parseInline(token.tokens),
+            token.title,
+          )
         },
         checkbox(token: Tokens.Checkbox): string {
           const index = tasks

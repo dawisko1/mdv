@@ -36,7 +36,8 @@ export class ReferenceExtractor implements ReferenceReader {
     if (!style) {
       return []
     }
-    const to = style === 'wiki' ? wikiTargetOf(link.target) : inlineTargetOf(documentId, link.target)
+    const to =
+      style === 'wiki' ? wikiTargetOf(link.target) : inlineTargetOf(documentId, link.target)
     if (!to) {
       return []
     }

@@ -20,6 +20,8 @@ export class LanguageChecker implements LanguageCheck {
   public check(tree: MarkdownTree): readonly Diagnostic[] {
     return tree.prose
       .filter((stretch) => stretch.text.trim().length > 0)
-      .flatMap((stretch) => this.rules.flatMap((rule) => rule.apply(stretch.text, stretch.range.start)))
+      .flatMap((stretch) =>
+        this.rules.flatMap((rule) => rule.apply(stretch.text, stretch.range.start)),
+      )
   }
 }

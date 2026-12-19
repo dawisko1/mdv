@@ -161,9 +161,7 @@ describe('cutting the document where the Markdown allows', () => {
       quietly(),
     )
 
-    expect(sweep.findings.map((finding) => finding.diagnostic.code)).not.toContain(
-      'unclosed-fence',
-    )
+    expect(sweep.findings.map((finding) => finding.diagnostic.code)).not.toContain('unclosed-fence')
   })
 
   it('still reports a code block that really is never closed', async () => {

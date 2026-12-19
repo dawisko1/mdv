@@ -382,7 +382,9 @@ class TreeBuilder {
   /** True when the current line opens a table: it holds a pipe and a delimiter row follows. */
   private startsTable(): boolean {
     const next = this.lines[this.index + 1]
-    return this.current().text.includes('|') && next !== undefined && TABLE_DELIMITER.test(next.text)
+    return (
+      this.current().text.includes('|') && next !== undefined && TABLE_DELIMITER.test(next.text)
+    )
   }
 
   /** True when a line starts a block that ends the paragraph or item before it. */
@@ -489,7 +491,9 @@ class TreeBuilder {
 
   /** The line being read. */
   private current(): Line {
-    return this.lines[this.index] ?? { start: this.source.length, end: this.source.length, text: '' }
+    return (
+      this.lines[this.index] ?? { start: this.source.length, end: this.source.length, text: '' }
+    )
   }
 
   /** Range from the start of one line to the end of another. */

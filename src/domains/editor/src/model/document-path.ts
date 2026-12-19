@@ -15,7 +15,12 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/iu
  * @returns The identifier, or `null` when the link names nothing.
  */
 export function wikiTargetOf(target: string): DocumentId | null {
-  const cleaned = normalise(target.trim().replace(/^\.?\//u, '').replace(MARKDOWN_EXTENSION, ''))
+  const cleaned = normalise(
+    target
+      .trim()
+      .replace(/^\.?\//u, '')
+      .replace(MARKDOWN_EXTENSION, ''),
+  )
   return cleaned && cleaned.length > 0 ? cleaned : null
 }
 

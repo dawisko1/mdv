@@ -72,14 +72,21 @@ const chrome = EditorView.theme({
 const syntax = HighlightStyle.define([
   { tag: tags.heading1, color: 'var(--xm-accent)', fontWeight: '700', fontSize: '1.25em' },
   { tag: tags.heading2, color: 'var(--xm-accent)', fontWeight: '700', fontSize: '1.15em' },
-  { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], color: 'var(--xm-accent)', fontWeight: '700' },
+  {
+    tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6],
+    color: 'var(--xm-accent)',
+    fontWeight: '700',
+  },
   { tag: tags.strong, fontWeight: '700' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
   { tag: [tags.link, tags.url], color: 'var(--xm-success)' },
   { tag: tags.monospace, color: 'var(--xm-warning)' },
   { tag: tags.quote, color: 'var(--xm-text-muted)', fontStyle: 'italic' },
-  { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--xm-text-muted)' },
+  {
+    tag: [tags.processingInstruction, tags.meta, tags.contentSeparator],
+    color: 'var(--xm-text-muted)',
+  },
   { tag: tags.list, color: 'var(--xm-accent)' },
   { tag: tags.comment, color: 'var(--xm-text-muted)', fontStyle: 'italic' },
   { tag: [tags.keyword, tags.tagName], color: 'var(--xm-accent)' },

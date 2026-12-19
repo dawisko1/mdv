@@ -45,7 +45,9 @@ describe('measuring a document', () => {
   })
 
   it('leaves syntax out of the prose length', () => {
-    expect(measureDocument('# Title\n\n**Bold** text.').textCharacters).toBe('Title Bold text.'.length)
+    expect(measureDocument('# Title\n\n**Bold** text.').textCharacters).toBe(
+      'Title Bold text.'.length,
+    )
   })
 
   it('estimates the tokens a model would spend', () => {

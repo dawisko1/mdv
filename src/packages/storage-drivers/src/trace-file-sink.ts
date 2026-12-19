@@ -1,8 +1,4 @@
-import {
-  traceDocument,
-  type ProfileSink,
-  type ProfileSpan,
-} from '@mdv/observability/abstractions'
+import { traceDocument, type ProfileSink, type ProfileSpan } from '@mdv/observability/abstractions'
 import type { StorageDriver } from '@mdv/storage/abstractions'
 
 /**

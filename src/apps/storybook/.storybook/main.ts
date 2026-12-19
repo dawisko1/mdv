@@ -51,10 +51,7 @@ const config = {
             repoRoot,
             'src/packages/notifications/src/abstractions.ts',
           ),
-          '@mdv/events/abstractions': resolve(
-            repoRoot,
-            'src/packages/events/src/abstractions.ts',
-          ),
+          '@mdv/events/abstractions': resolve(repoRoot, 'src/packages/events/src/abstractions.ts'),
           '@mdv/theme/abstractions': resolve(repoRoot, 'src/packages/theme/src/abstractions.ts'),
           '@mdv/theme': resolve(repoRoot, 'src/packages/theme/src/index.ts'),
           '@mdv/events': resolve(repoRoot, 'src/packages/events/src/index.ts'),
@@ -67,19 +64,13 @@ const config = {
           ),
           '@mdv/observability': resolve(repoRoot, 'src/packages/observability/src/index.ts'),
           '@mdv/storage-drivers': resolve(repoRoot, 'src/packages/storage-drivers/src/index.ts'),
-          '@mdv/storage/abstractions': resolve(
-            repoRoot,
-            'src/domains/storage/src/abstractions.ts',
-          ),
+          '@mdv/storage/abstractions': resolve(repoRoot, 'src/domains/storage/src/abstractions.ts'),
           '@mdv/storage': resolve(repoRoot, 'src/domains/storage/src/index.ts'),
           // The subpath alias is listed first: Vite matches in declaration
           // order, and the bare name would otherwise swallow `/abstractions`.
           '@mdv/editor/abstractions': resolve(repoRoot, 'src/domains/editor/src/abstractions.ts'),
           '@mdv/editor': resolve(repoRoot, 'src/domains/editor/src/index.ts'),
-          '@mdv/indexer/abstractions': resolve(
-            repoRoot,
-            'src/domains/indexer/src/abstractions.ts',
-          ),
+          '@mdv/indexer/abstractions': resolve(repoRoot, 'src/domains/indexer/src/abstractions.ts'),
           '@mdv/indexer': resolve(repoRoot, 'src/domains/indexer/src/index.ts'),
           '@mdv/link-viewer/abstractions': resolve(
             repoRoot,

@@ -52,7 +52,8 @@ export class ListContinuationService {
     }
     const indent = item[1] ?? ''
     const number = item[3]
-    const bullet = number === undefined ? (item[2] ?? '-') : `${Number(number) + 1}${item[4] ?? '.'}`
+    const bullet =
+      number === undefined ? (item[2] ?? '-') : `${Number(number) + 1}${item[4] ?? '.'}`
     const task = item[6] === undefined ? '' : '[ ] '
     const insert = `\n${indent}${bullet}${item[5] ?? ' '}${task}`
     return { insert, caret: offset + insert.length, removals: [range(offset, offset)] }

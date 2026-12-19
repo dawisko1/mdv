@@ -15,7 +15,6 @@ import type { LargeDocumentService } from '../services/large-document-service'
 import type { LineIndexService } from '../services/line-index-service'
 import type { DocumentMetricsService } from '../services/document-metrics-service'
 
-
 /**
  * Tests whether a path could name a document at all.
  *
