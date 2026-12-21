@@ -141,7 +141,7 @@ function rolesOf(tree: MarkdownTree, lines: readonly { start: number }[]): LineR
     return low
   }
   for (const block of tree.blocks) {
-    if (block.kind !== 'code' && block.kind !== 'front-matter') {
+    if (block.kind !== 'code' && block.kind !== 'front-matter' && block.kind !== 'html') {
       continue
     }
     const first = lineAt(block.range.start)

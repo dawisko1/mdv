@@ -30,7 +30,7 @@ export class ListContinuationService {
     const before = source.slice(lineStart, offset)
     const item = ITEM.exec(before)
     if (item) {
-      return this.continueItem(item, lineStart, offset, before)
+      return this.continueItem(item, source, lineStart, offset, before)
     }
     const quote = QUOTE.exec(before)
     if (quote) {
@@ -42,13 +42,18 @@ export class ListContinuationService {
   /** The next item of a list, or the end of the list after an empty item. */
   private continueItem(
     item: RegExpExecArray,
+    source: string,
     lineStart: number,
     offset: number,
     before: string,
-  ): TextEdit {
+  ): TextEdit | null {
     const marker = item[0]
     if (before.length === marker.length) {
-      return this.endBlock(lineStart, offset)
+      // Only an item with nothing in it ends the list. With the caret just
+      // after the marker of `- text`, Enter is an ordinary line break.
+      return restOfLine(source, offset).trim().length === 0
+        ? this.endBlock(lineStart, offset)
+        : null
     }
     const indent = item[1] ?? ''
     const number = item[3]
@@ -84,4 +89,10 @@ export class ListContinuationService {
       (block) => offset >= block.contentRange.start && offset <= block.contentRange.end,
     )
   }
+}
+
+/** What follows an offset on its line. */
+function restOfLine(source: string, offset: number): string {
+  const newline = source.indexOf('\n', offset)
+  return source.slice(offset, newline < 0 ? source.length : newline)
 }

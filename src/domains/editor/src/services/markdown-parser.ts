@@ -33,7 +33,8 @@ const QUOTE = /^ {0,3}> ?/
 const LIST_ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+(?:\[[ xX]\][ \t]+)?|$)/
 const HTML_BLOCK = /^ {0,3}<(?:\/?[A-Za-z][A-Za-z0-9-]*(?:[\s/>]|$)|!--)/
 const TABLE_DELIMITER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
-const DEFINITION = /^ {0,3}\[([^\]]+)\]:[ \t]*(<[^>]*>|\S+)/
+// `[^1]: text` is a footnote, not a link: its label may not start with a caret.
+const DEFINITION = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(<[^>]*>|\S+)/
 const FRONT_MATTER = /^---[ \t]*$/
 const FRONT_MATTER_END = /^(?:---|\.\.\.)[ \t]*$/
 

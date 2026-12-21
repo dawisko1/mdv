@@ -6,7 +6,7 @@ import { loadEnvironment } from '@mdv/app-config/environment'
 import { openStorage, type DesktopStorage } from './database'
 import { NodeStorageDriver } from '@mdv/storage-drivers/node'
 import { registerIpcHandlers } from './ipc'
-import { applyContentSecurityPolicy } from './security'
+import { applyContentSecurityPolicy, isExternalLink } from './security'
 import { seedWorkspace } from './workspace-seed'
 import { documentArgument, openRequestFor } from './open-request'
 import { Channels, type OpenRequest } from '../shared/bridge'
@@ -38,14 +38,28 @@ function createWindow(): BrowserWindow {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      // The preload needs nothing but `electron`, so the renderer, which shows
+      // HTML rendered from untrusted notes, runs in Chromium's sandbox.
+      sandbox: true,
     },
   })
 
   created.on('ready-to-show', () => created.show())
   created.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    // Every window a page asks for is refused; a web or mail link is opened by
+    // the system instead, and anything else (file://, a network share, another
+    // program's scheme) is dropped.
+    if (isExternalLink(url)) {
+      void shell.openExternal(url)
+    }
     return { action: 'deny' }
+  })
+  // The window shows the app and nothing else: a link that tries to replace it
+  // goes nowhere. Reloading the same page (the dev server does) is still fine.
+  created.webContents.on('will-navigate', (event, url) => {
+    if (url !== created.webContents.getURL()) {
+      event.preventDefault()
+    }
   })
 
   const devServer = process.env.ELECTRON_RENDERER_URL
@@ -123,7 +137,8 @@ app.setName(appConfig.name)
 // One window: a second launch — double-clicking another `.md` — hands its file
 // to the running app and quits, instead of opening a second workbench over the
 // same SQLite file.
-if (!app.requestSingleInstanceLock()) {
+const firstInstance = app.requestSingleInstanceLock()
+if (!firstInstance) {
   app.quit()
 }
 
@@ -143,6 +158,11 @@ app.on('second-instance', (_event, argv) => {
 })
 
 void app.whenReady().then(async () => {
+  // `quit` does not stop this: a second launch must not open the database or a
+  // window before it is gone.
+  if (!firstInstance) {
+    return
+  }
   // Configuration is read on access, so loading the files here is enough for
   // every later read — including the ones inside openStorage.
   loadEnvironment({ cwd: app.getAppPath() })

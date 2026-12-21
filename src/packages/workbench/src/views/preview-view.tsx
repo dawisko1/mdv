@@ -101,7 +101,14 @@ export function PreviewView({ tab, follow }: PreviewViewProps): ReactElement {
     } else if (mdvAnchor !== undefined) {
       host.current?.querySelector(`#${CSS.escape(mdvAnchor)}`)?.scrollIntoView({ block: 'start' })
     } else if (mdvExternal !== undefined) {
-      window.open(anchor.href, '_blank', 'noopener')
+      // The written address, not `anchor.href`: that one resolves a relative
+      // link against the app's own page, turning `[x](/C:/x.exe)` into a
+      // file:// address. Only a written web or mail address goes out; the main
+      // process checks again before handing it to the system.
+      const written = anchor.getAttribute('href') ?? ''
+      if (isWebAddress(written)) {
+        window.open(written, '_blank', 'noopener')
+      }
     }
   }
 
@@ -112,6 +119,8 @@ export function PreviewView({ tab, follow }: PreviewViewProps): ReactElement {
         className={styles.preview}
         style={{ ['--xm-preview-font-size' as string]: `${state.preferences.fontSize + 2}px` }}
         onClick={onClick}
+        // A middle click would otherwise open the link as a new window.
+        onAuxClick={(event) => event.preventDefault()}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>
@@ -164,6 +173,28 @@ function followedTop(
 
 /** Distance from the top of the rendered document to the heading with a slug. */
 function positionOf(article: HTMLElement, slug: string): number | null {
+  // A heading of nothing but emoji or punctuation has an empty slug, and `#`
+  // alone is not a selector: querying it would throw.
+  if (slug.length === 0) {
+    return null
+  }
   const heading = article.querySelector<HTMLElement>(`#${CSS.escape(slug)}`)
   return heading ? heading.offsetTop - article.offsetTop : null
+}
+
+/** Schemes a link in a note may open outside the app. */
+const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:', 'mailto:'])
+
+/**
+ * Tests whether a link, as written, is an absolute web or mail address.
+ *
+ * @param written - The link's address as the note wrote it.
+ * @returns True for `https://…`, `http://…` and `mailto:…`.
+ */
+export function isWebAddress(written: string): boolean {
+  try {
+    return WEB_PROTOCOLS.has(new URL(written).protocol)
+  } catch {
+    return false
+  }
 }

@@ -23,7 +23,10 @@ export function wrapSelection(
         const wrapped =
           outer.from >= 0 &&
           state.sliceDoc(outer.from, selection.from) === before &&
-          state.sliceDoc(selection.to, outer.to) === after
+          state.sliceDoc(selection.to, outer.to) === after &&
+          // `bold` inside `**bold**` is not italic: the `*` before it belongs to `**`.
+          !partOfLongerRun(state.sliceDoc(outer.from - 1, outer.from), before) &&
+          !partOfLongerRun(state.sliceDoc(outer.to, outer.to + 1), after)
         if (wrapped) {
           return {
             changes: [
@@ -48,6 +51,17 @@ export function wrapSelection(
     )
     return true
   }
+}
+
+/**
+ * Tests whether a marker is really the edge of a longer run of the same character.
+ *
+ * @param neighbour - The character just outside the marker.
+ * @param marker - The marker, such as `*`.
+ * @returns True when the neighbour extends the marker into a different one.
+ */
+function partOfLongerRun(neighbour: string, marker: string): boolean {
+  return marker.length === 1 && neighbour === marker
 }
 
 /**

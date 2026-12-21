@@ -41,6 +41,10 @@ describe('pressing Enter in a list', () => {
     expect(enter('- one\n- |')).toBe('- one\n|')
   })
 
+  it('is a plain line break right after the marker of an item with text', () => {
+    expect(enter('- |text')).toBeNull()
+  })
+
   it('continues a quote', () => {
     expect(enter('> said|')).toBe('> said\n> |')
   })
@@ -64,6 +68,23 @@ describe('ticking a task', () => {
     expect(first.insert).toBe('x')
     expect(source.slice(second.removals[0]!.start, second.removals[0]!.end)).toBe('x')
     expect(second.insert).toBe(' ')
+    expect(tasks.toggle(tree, 2)).toBeNull()
+  })
+})
+
+describe('ticking the boxes the preview shows', () => {
+  it('counts a task inside a quote, and not a box with no space after it', () => {
+    const source = '- [x]not a task\n\n> - [ ] quoted\n\n- [ ] last\n'
+    const tasks = new TaskListService()
+    const tree = parser.parse(source)
+
+    const first = tasks.toggle(tree, 0)!
+    const second = tasks.toggle(tree, 1)!
+
+    expect(source.slice(0, first.removals[0]!.start)).toBe('- [x]not a task\n\n> - [')
+    expect(source.slice(0, second.removals[0]!.start)).toBe(
+      source.slice(0, source.lastIndexOf('[ ]') + 1),
+    )
     expect(tasks.toggle(tree, 2)).toBeNull()
   })
 })

@@ -4,11 +4,11 @@ Electron shell hosting `@mdv/workbench`.
 
 The Electron layer is deliberately thin:
 
-| Process  | Responsibility                                                           |
-| -------- | ------------------------------------------------------------------------ |
-| main     | window lifecycle, SQLite (preferences + return point), file access, IPC  |
-| preload  | exposes `window.mdv`, the only surface the renderer sees               |
-| renderer | builds the container from `@mdv/app-config` and mounts `<Workbench />` |
+| Process  | Responsibility                                                          |
+| -------- | ----------------------------------------------------------------------- |
+| main     | window lifecycle, SQLite (preferences + return point), file access, IPC |
+| preload  | exposes `window.mdv`, the only surface the renderer sees                |
+| renderer | builds the container from `@mdv/app-config` and mounts `<Workbench />`  |
 
 No product behaviour lives in `src/main` or `src/preload`: swapping Electron
 for another shell means writing another `bootstrap.ts`.

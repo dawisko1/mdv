@@ -41,13 +41,23 @@ mkdir -p "$bin" "$apps" "$icons"
 ln -sf "$dest/mdv" "$bin/mdv"
 cp "$here/icon.png" "$icons/mdv.png"
 
+# Without the setuid helper Chromium sandboxes itself in unprivileged user
+# namespaces. Some distributions (Ubuntu 23.10 and later, through AppArmor)
+# restrict those, and Electron then refuses to start; there the app has to run
+# without Chromium's sandbox, which the report says.
+flags=""
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = "1" ]; then
+  flags=" --no-sandbox"
+  say "warning: this system restricts unprivileged user namespaces; mdv will run with --no-sandbox"
+fi
+
 cat > "$apps/mdv.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=MDV
 GenericName=Markdown Editor
 Comment=Markdown editor with preview, outline and a graph of your notes
-Exec="$dest/mdv" %F
+Exec="$dest/mdv"$flags %F
 Icon=mdv
 Terminal=false
 Categories=Office;TextEditor;Utility;
@@ -60,12 +70,14 @@ command -v update-desktop-database >/dev/null && update-desktop-database "$apps"
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$data/icons/hicolor" || true
 
 # The default for .md files.
-for type in $types; do
-  xdg-mime default mdv.desktop "$type"
-done
-for type in $types; do
-  say "default for $type: $(xdg-mime query default "$type")"
-done
+if command -v xdg-mime >/dev/null; then
+  for type in $types; do
+    xdg-mime default mdv.desktop "$type"
+    say "default for $type: $(xdg-mime query default "$type")"
+  done
+else
+  say "xdg-mime not found: choose mdv for .md files in your file manager"
+fi
 
 # What the app needs from the system and does not find.
 missing=$(ldd "$dest/mdv" 2>/dev/null | grep "not found" || true)

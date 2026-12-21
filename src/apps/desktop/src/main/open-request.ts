@@ -2,7 +2,7 @@ import { statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { OpenRequest } from '../shared/bridge'
 
-const MARKDOWN = /\.(?:md|markdown|mdown|mkd|mdx)$/iu
+const MARKDOWN = /\.(?:md|markdown)$/iu
 
 /**
  * Finds the Markdown file the app was asked to open on its command line.

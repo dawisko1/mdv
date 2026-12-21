@@ -51,6 +51,12 @@ describe('formatting Markdown', () => {
     expect(format('\uFEFF#  Hello')).toBe('\uFEFF# Hello\n')
   })
 
+  it('reproduces an HTML block as written', () => {
+    const html = '<pre>\n*  keep   \n</pre>\n'
+
+    expect(format(html)).toBe(html)
+  })
+
   it('refuses a document whose code block never closes', () => {
     expect(formatter.format('# Title\n\n```\ncode').ok).toBe(false)
   })

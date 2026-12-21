@@ -1,7 +1,29 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
+import type { Plugin } from 'vite'
 import { browserEnvironmentDefine } from '../../config/src/browser-environment'
+import { PRODUCTION_POLICY } from './src/main/security'
+
+/**
+ * Writes the production Content-Security-Policy into the built index.html.
+ *
+ * The packaged app loads its page from a file, which never passes through the
+ * main process's header hook, so the policy has to travel inside the page.
+ * Only for builds: the dev server needs Vite's inline scripts, and gets its
+ * policy as a header instead.
+ */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'mdv-content-security-policy',
+    apply: 'build',
+    transformIndexHtml: (html) =>
+      html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${PRODUCTION_POLICY}" />`,
+      ),
+  }
+}
 
 const repoRoot = resolve(__dirname, '../../..')
 
@@ -68,7 +90,7 @@ export default defineConfig({
   renderer: {
     root: __dirname,
     resolve: { alias },
-    plugins: [react()],
+    plugins: [react(), contentSecurityPolicy()],
     envDir: repoRoot,
     // The renderer is a browser context with no `process.env`, so the settings
     // the config layer reads are injected at build time (ADR 035).

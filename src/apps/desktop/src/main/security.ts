@@ -6,11 +6,20 @@ import type { Session } from 'electron'
  * `style-src` allows inline styles because CodeMirror injects its theme as a
  * style element at runtime; scripts stay restricted to the bundle.
  */
-const PRODUCTION_POLICY = [
+/**
+ * The Content-Security-Policy of the packaged app.
+ *
+ * Exported because a page loaded from a file never passes through
+ * `onHeadersReceived`: the renderer build writes this same policy into
+ * `index.html` as a meta tag, which is what actually applies once packaged.
+ * Images may come from the web, which a note's `![](https://…)` needs; scripts,
+ * frames and connections may not.
+ */
+export const PRODUCTION_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",
@@ -28,7 +37,7 @@ const DEVELOPMENT_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https:",
   "font-src 'self' data:",
   "connect-src 'self' ws: http://localhost:* http://127.0.0.1:*",
   "object-src 'none'",
@@ -54,4 +63,25 @@ export function applyContentSecurityPolicy(session: Session, development: boolea
       },
     })
   })
+}
+
+/** The only kinds of address a link in a note may hand to the operating system. */
+const EXTERNAL_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:', 'mailto:'])
+
+/**
+ * Tests whether an address may be opened outside the app.
+ *
+ * A note is untrusted input: `[x](file:///C:/Windows/System32/calc.exe)` or a
+ * `//server/share` path handed to the operating system would run a program or
+ * reach out to a network share. Only web pages and mail are let through.
+ *
+ * @param url - Address a link asked to open.
+ * @returns True when it is a web or mail address.
+ */
+export function isExternalLink(url: string): boolean {
+  try {
+    return EXTERNAL_PROTOCOLS.has(new URL(url).protocol)
+  } catch {
+    return false
+  }
 }

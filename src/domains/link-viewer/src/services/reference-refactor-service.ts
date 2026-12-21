@@ -1,5 +1,10 @@
 import { documentIdFromPath, type FileSystemPort, type WorkspaceRootPort } from '@mdv/common'
-import { inlineLinkBetween, type DocumentId, type DocumentParser } from '@mdv/editor'
+import {
+  inlineLinkBetween,
+  markdownExtensionOf,
+  type DocumentId,
+  type DocumentParser,
+} from '@mdv/editor'
 import type { LinkRepository, ReferenceReader } from '../contracts'
 import type { DocumentReference } from '../model'
 
@@ -72,16 +77,59 @@ export class ReferenceRefactorService {
       // identifier does not notice. Nothing points anywhere new.
       return { documents: 0, references: 0, paths: [] }
     }
+    const extension = markdownExtensionOf(nextPath)
     const paths: string[] = []
     let references = 0
-    for (const path of await this.referrersOf(from)) {
-      const rewritten = await this.repoint(path, from, to)
+    const count = (path: string, rewritten: number): void => {
       if (rewritten > 0) {
         paths.push(path)
         references += rewritten
       }
     }
+    for (const path of await this.referrersOf(from)) {
+      count(path, await this.repoint(path, from, to, extension))
+    }
+    count(nextPath, await this.carryOwnLinks(nextPath, from, to))
     return { documents: paths.length, references, paths }
+  }
+
+  /**
+   * Rewrites the relative links of the moved document itself.
+   *
+   * `[x](../other.md)` is relative to where the document was; once it lives in
+   * another folder the same text points somewhere else. Wiki links name a
+   * workspace path and need nothing.
+   */
+  private async carryOwnLinks(path: string, from: DocumentId, to: DocumentId): Promise<number> {
+    if (!(await this.files.exists(path))) {
+      return 0
+    }
+    const source = await this.files.read(path)
+    // Read as it was written: relative to where the document used to be.
+    const relative = this.reader
+      .references(from, this.parser.parse(source))
+      .filter((reference) => reference.style !== 'wiki')
+      .map((reference) => ({
+        reference,
+        text: inlineLinkBetween(
+          to,
+          reference.to === from ? to : reference.to,
+          markdownExtensionOf(reference.raw),
+        ),
+      }))
+      .filter(({ reference, text }) => text !== reference.raw)
+      .sort((left, right) => right.reference.targetRange.start - left.reference.targetRange.start)
+    let updated = source
+    for (const { reference, text } of relative) {
+      updated =
+        updated.slice(0, reference.targetRange.start) +
+        text +
+        updated.slice(reference.targetRange.end)
+    }
+    if (relative.length > 0) {
+      await this.files.write(path, updated)
+    }
+    return relative.length
   }
 
   /** Paths of the documents holding a reference to an identifier. */
@@ -105,7 +153,12 @@ export class ReferenceRefactorService {
    * the label stay as they were — the anchor is a position inside the document
    * and moves with it.
    */
-  private async repoint(path: string, from: DocumentId, to: DocumentId): Promise<number> {
+  private async repoint(
+    path: string,
+    from: DocumentId,
+    to: DocumentId,
+    extension: string,
+  ): Promise<number> {
     const source = await this.files.read(path)
     const referrer = this.identify(path)
     const moved = this.reader
@@ -116,7 +169,7 @@ export class ReferenceRefactorService {
     for (const reference of moved) {
       updated =
         updated.slice(0, reference.targetRange.start) +
-        targetFor(reference, referrer, to) +
+        targetFor(reference, referrer, to, extension) +
         updated.slice(reference.targetRange.end)
     }
     if (moved.length > 0) {
@@ -129,9 +182,9 @@ export class ReferenceRefactorService {
   private identify(path: string): DocumentId {
     const normalised = withSlashes(path)
     const root = withSlashes(this.root.current())
-    return documentIdFromPath(
-      normalised.startsWith(root) ? normalised.slice(root.length + 1) : normalised,
-    )
+    // The separator is part of the test: a root `/ws` does not contain `/ws2/x.md`.
+    const inside = root.length > 0 && normalised.startsWith(`${root}/`)
+    return documentIdFromPath(inside ? normalised.slice(root.length + 1) : normalised)
   }
 }
 
@@ -157,11 +210,17 @@ function withSlashes(path: string): string {
  * @param reference - Reference being repointed.
  * @param referrer - Document the reference is written in.
  * @param to - Document it now points at.
+ * @param extension - The moved document's file extension.
  * @returns The text to write in place of the old target.
  */
-function targetFor(reference: DocumentReference, referrer: DocumentId, to: DocumentId): string {
+function targetFor(
+  reference: DocumentReference,
+  referrer: DocumentId,
+  to: DocumentId,
+  extension: string,
+): string {
   if (reference.style !== 'wiki') {
-    return inlineLinkBetween(referrer, to)
+    return inlineLinkBetween(referrer, to, extension)
   }
-  return /\.(?:md|markdown)$/iu.test(reference.raw) ? `${to}.md` : to
+  return /\.(?:md|markdown)$/iu.test(reference.raw) ? `${to}${extension}` : to
 }

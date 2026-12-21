@@ -36,8 +36,7 @@ npm install
 ```
 
 Installs per user to `%LOCALAPPDATA%\Programs\mdv` (no admin), adds a
-Start-menu entry and registers mdv for `.md`, `.markdown`, `.mdown`, `.mkd` and
-`.mdx`. Then right-click any `.md` → **Open with** → **MDV** → _Always use this
+Start-menu entry and registers mdv for `.md` and `.markdown`. Then right-click any `.md` → **Open with** → **MDV** → _Always use this
 app_. `.\install.ps1 -Uninstall` removes it. The build is not code-signed, so
 Windows SmartScreen may warn the first time.
 
@@ -114,10 +113,14 @@ What to expect:
   not been built or tried. Neither build is signed, and there are no prebuilt
   releases or auto-update.
 - **Linux sandbox:** the installer removes Electron's setuid `chrome-sandbox`
-  helper (setting it up needs root), so Chromium relies on unprivileged user
-  namespaces. Fedora allows them; Ubuntu 23.10 and later restrict them through
-  AppArmor, where mdv may refuse to start. Starting it as `mdv --no-sandbox`
-  works there, at the cost of Chromium's sandbox.
+  helper (setting it up needs root), so Chromium sandboxes itself with
+  unprivileged user namespaces. Fedora allows them. Where they are restricted
+  (Ubuntu 23.10 and later, through AppArmor) the installer says so and makes
+  the menu entry start mdv with `--no-sandbox`, which works but runs the
+  preview without Chromium's sandbox.
+- **Task boxes** in the preview are matched to their lines by counting; a box
+  in an unusual place (inside an indented code block that the preview shows as
+  code, for instance) can make a later box tick the wrong line.
 - A file that begins with a UTF-8 byte order mark is read correctly, but the
   editor shows the mark as a small symbol on the first line.
 - Very large files (tens of megabytes and up) are opened a window at a time, a

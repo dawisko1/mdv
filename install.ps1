@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $dest     = Join-Path $env:LOCALAPPDATA 'Programs\mdv'
 $exe      = Join-Path $dest 'MDV.exe'
 $prog     = 'mdv.markdown'
-$exts     = '.md', '.markdown', '.mdown', '.mkd', '.mdx'
+$exts     = '.md', '.markdown'
 $cls      = 'HKCU:\Software\Classes'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'MDV.lnk'
 $desktop  = Join-Path $PSScriptRoot 'src\apps\desktop'
@@ -19,6 +19,7 @@ $running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -a
 if ($running) { Write-Warning 'mdv is running from the install folder - close its windows first.'; exit 1 }
 
 if ($Uninstall) {
+    $exts += '.mdown', '.mkd', '.mdx'   # registered by older versions
     Remove-Item "$cls\$prog", "$cls\Applications\MDV.exe", "$cls\Applications\mdv.exe" -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($x in $exts) { Remove-ItemProperty "$cls\$x\OpenWithProgids" -Name $prog -ErrorAction SilentlyContinue }
     Remove-ItemProperty 'HKCU:\Software\RegisteredApplications' -Name mdv -ErrorAction SilentlyContinue

@@ -113,6 +113,10 @@ describe('parsing Markdown', () => {
     expect(tree.prose.map((stretch) => stretch.text)).toEqual(['Body'])
   })
 
+  it('does not take a footnote for a link definition', () => {
+    expect(parser.parse('Text.[^1]\n\n[^1]: Some text here.\n').links).toEqual([])
+  })
+
   it('reports a heading that skips a level, offering the right one', () => {
     const [finding] = parser.parse('# One\n\n### Three\n').diagnostics
 

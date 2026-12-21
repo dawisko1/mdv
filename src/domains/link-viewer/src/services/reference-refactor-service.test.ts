@@ -113,3 +113,33 @@ describe('moving a document that other documents point at', () => {
     })
   })
 })
+
+describe('moving a document, beyond the links into it', () => {
+  it("rewrites the moved document's own relative links from its new folder", async () => {
+    const own = '# Guide\n\nSee [the index](index.md) and [[index]].\n'
+    const { service, disk } = refactoring({ '/w/index.md': INDEX, '/w/books/manual.md': own })
+
+    await service.rename('/w/guide.md', '/w/books/manual.md')
+
+    const moved = await disk.read('/w/books/manual.md')
+    expect(moved).toContain('[the index](../index.md)')
+    // A wiki link names a workspace path, which did not move.
+    expect(moved).toContain('[[index]]')
+  })
+
+  it('keeps the extension the moved document has', async () => {
+    const { service, disk } = refactoring({ '/w/index.md': INDEX })
+
+    await service.rename('/w/guide.md', '/w/manual.markdown')
+
+    expect(await disk.read('/w/index.md')).toContain('- [the guide](manual.markdown)')
+  })
+
+  it('encodes what a link destination cannot carry', async () => {
+    const { service, disk } = refactoring({ '/w/index.md': INDEX })
+
+    await service.rename('/w/guide.md', '/w/Q&A (draft).md')
+
+    expect(await disk.read('/w/index.md')).toContain('- [the guide](Q%26A%20%28draft%29.md)')
+  })
+})

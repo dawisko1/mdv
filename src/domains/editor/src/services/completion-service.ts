@@ -7,6 +7,7 @@ import type {
 } from '../contracts'
 import {
   inlineLinkBetween,
+  markdownExtensionOf,
   type CompletionContext,
   type CompletionItem,
   type CompletionRequest,
@@ -89,8 +90,10 @@ export class CompletionService implements CompletionProvider {
     context: Extract<CompletionContext, { kind: 'document' }>,
     request: CompletionRequest,
   ): CompletionItem[] {
-    const write = (id: string): string =>
-      context.style === 'wiki' ? id : inlineLinkBetween(request.documentId, id)
+    const write = (id: string, path: string): string =>
+      context.style === 'wiki'
+        ? id
+        : inlineLinkBetween(request.documentId, id, markdownExtensionOf(path))
     // Closed for the author unless something already closed it: an editor that
     // auto-closes brackets has, and a second `]]` would be a typo we made.
     const closer = context.style === 'wiki' ? ']]' : ')'
@@ -100,7 +103,7 @@ export class CompletionService implements CompletionProvider {
       if (document.id === request.documentId && context.style === 'inline') {
         continue
       }
-      const target = write(document.id)
+      const target = write(document.id, document.path)
       items.push({
         label: target,
         kind: 'reference',

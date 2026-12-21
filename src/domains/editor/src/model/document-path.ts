@@ -50,11 +50,16 @@ export function inlineTargetOf(from: DocumentId, target: string): DocumentId | n
 /**
  * Writes the destination of an inline link from one document to another.
  *
+ * Every character a destination cannot carry as written is percent-encoded —
+ * spaces, parentheses, `#`, `?`, `%` — so a note named `Q&A (draft).md` still
+ * makes a link that resolves.
+ *
  * @param from - Document the link is written in.
  * @param to - Document the link points at.
- * @returns A relative path with the `.md` extension, spaces encoded.
+ * @param extension - The target's file extension, `.md` unless it is another.
+ * @returns A relative path to the target.
  */
-export function inlineLinkBetween(from: DocumentId, to: DocumentId): string {
+export function inlineLinkBetween(from: DocumentId, to: DocumentId, extension = '.md'): string {
   const base = folderOf(from)
   const target = to.split('/')
   let shared = 0
@@ -62,7 +67,28 @@ export function inlineLinkBetween(from: DocumentId, to: DocumentId): string {
     shared += 1
   }
   const up = base.slice(shared).map(() => '..')
-  return [...up, ...target.slice(shared)].join('/').replace(/ /gu, '%20') + '.md'
+  return [...up, ...target.slice(shared)].map(encodeSegment).join('/') + extension
+}
+
+/** Encodes one path segment for a link destination, `..` and `.` kept as they are. */
+function encodeSegment(segment: string): string {
+  if (segment === '..' || segment === '.') {
+    return segment
+  }
+  // Parentheses too: an unbalanced one would end the destination early.
+  return encodeURIComponent(segment).replace(/[()]/gu, (bracket) =>
+    bracket === '(' ? '%28' : '%29',
+  )
+}
+
+/**
+ * The Markdown extension a path is written with.
+ *
+ * @param path - File path or link target.
+ * @returns `.md`, `.markdown` as written, or `.md` when it has neither.
+ */
+export function markdownExtensionOf(path: string): string {
+  return MARKDOWN_EXTENSION.exec(path)?.[0] ?? '.md'
 }
 
 /** The folders of a document identifier, without the name. */

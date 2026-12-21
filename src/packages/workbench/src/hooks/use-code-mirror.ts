@@ -5,7 +5,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import type { EditorFacade } from '@mdv/editor/abstractions'
 import type { Preferences } from '@mdv/workspace/abstractions'
 import { buildEditorExtensions } from '../codemirror/extensions'
-import { editorOffsetOf, textOf } from '../codemirror/line-endings'
+import { editorOffsetOf, textOf, textOffsetOf } from '../codemirror/line-endings'
 import { useRelintOnWorkspaceChange } from './use-relint'
 
 /** How long scrolling settles before the visible range is reported. */
@@ -142,7 +142,10 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
     // click looked as though it had done nothing.
     revealCaret(created, opening)
     const reportScroll = (): void => {
-      latest.current.onScroll?.(created.lineBlockAtHeight(created.scrollDOM.scrollTop).from)
+      // In the stored text's offsets, as everything outside the editor counts
+      // them: a CRLF file has one more character per line than the editor sees.
+      const top = created.lineBlockAtHeight(created.scrollDOM.scrollTop).from
+      latest.current.onScroll?.(textOffsetOf(created.state, top))
     }
     created.scrollDOM.addEventListener('scroll', reportScroll, { passive: true })
     return () => {
