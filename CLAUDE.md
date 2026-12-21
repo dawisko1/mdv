@@ -1,6 +1,6 @@
 # Project instructions
 
-MDV — an Obsidian-like Markdown editor, forked from XMLED. Read `README.md`
+MDV — a small Markdown editor, forked from XMLED. Read `README.md`
 first, then the ADRs in
 `architecture/ADRs`.
 

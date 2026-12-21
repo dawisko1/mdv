@@ -255,7 +255,7 @@ export class WorkspaceFacade {
   }
 
   /**
-   * Splits a panel, as the Obsidian-style side-by-side editing does.
+   * Splits a panel, for side-by-side editing.
    *
    * @param direction - Direction the halves are laid out in.
    * @param panelId - Panel to split, the active one by default.

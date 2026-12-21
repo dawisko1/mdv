@@ -85,8 +85,8 @@ workbench command.
   blocks instead of elements and attributes.
 - Relative images are not yet resolved in the preview: the storage ports serve
   text, and an image needs bytes.
-- A wiki link resolves by workspace path, not by note name alone; Obsidian's
-  "shortest path" resolution would need the index at parse time.
+- A wiki link resolves by workspace path, not by note name alone; resolving a
+  bare name to the nearest file would need the index at parse time.
 - The original single-window mdv viewer is kept under `legacy/`.
 
 ## Metadata

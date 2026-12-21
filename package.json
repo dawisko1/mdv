@@ -2,7 +2,7 @@
   "name": "mdv",
   "version": "0.1.0",
   "private": true,
-  "description": "Obsidian-like Markdown editor: editor, preview, outline and a graph of linked notes — monorepo root",
+  "description": "A small Markdown editor with preview, outline and a graph of linked files — monorepo root",
   "author": "Dawid Skowroński",
   "repository": {
     "type": "git",

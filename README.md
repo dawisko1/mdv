@@ -1,8 +1,12 @@
 # mdv
 
-An Obsidian-like desktop editor for a folder of Markdown notes: write in an
-editor that understands Markdown, read the rendered page beside it, and see how
-your notes link together.
+A small desktop editor for a folder of Markdown files: the source in an editor
+that understands Markdown, the rendered page beside it, and the links between
+files drawn as a graph. It is a Markdown take on XMLED, a little editor for linked XML documents, and
+keeps that project's architecture whole
+([ADR 041](architecture/ADRs/041-markdown-is-the-document-language.md) says
+what changed). A
+personal tool, shared in case it is useful to someone else.
 
 - **Raw / Split / View** for every document: source, source and preview side by
   side (the preview follows your scrolling), or the preview alone.
@@ -102,8 +106,8 @@ What to expect:
 - **Images with relative paths do not show in the preview** yet (`![x](pic.png)`).
   Images from the web do.
 - **Wiki links resolve by path**, not by note name alone: `[[guide]]` finds
-  `guide.md` at the top of the folder, not `notes/guide.md`. Obsidian's
-  "shortest path" matching is not implemented.
+  `guide.md` at the top of the folder, not `notes/guide.md`. Matching a link to
+  the nearest file of that name is not implemented.
 - **Scroll sync is one way** (editor → preview) and anchored on headings, so a
   long section without headings drifts a little.
 - **The split divider is not remembered**, and new tabs open in Raw.
