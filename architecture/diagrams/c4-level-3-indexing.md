@@ -21,7 +21,7 @@ flowchart TB
   end
 
   subgraph editor["@mdv/editor — the editing domain"]
-    extractor["XmlVocabularyExtractor<br/><i>what counts as vocabulary in XML</i>"]
+    extractor["MarkdownVocabularyExtractor<br/><i>code languages and #tags</i>"]
     schema["WorkspaceSchemaProvider<br/><i>corpus ∪ this session</i>"]
     local["IndexedSchemaProvider<br/><i>documents opened and saved here</i>"]
     completion["CompletionService"]
@@ -62,8 +62,8 @@ flowchart TB
 - The arrow from `editor` to `indexer` does not exist. Both point at adapters
   owned by `config`.
 - The index is the only thing that scans; the editor is the only thing that
-  understands markup. Neither borrows the other's job.
-- Entries are namespaced by their contributor (`xml.element`, `xml.child`,
-  `xml.attribute`, `xml.value`), because the index is shared ground.
+  understands Markdown. Neither borrows the other's job.
+- Entries are namespaced by their contributor (`markdown.language`,
+  `markdown.tag`), because the index is shared ground.
 - Removing `WorkspaceIndexServiceProvider` leaves a working product with
   session-only completion. Nothing else has to change.

@@ -63,7 +63,7 @@ Three mechanisms:
   reference completion starts working and the editor never learns why.
 - **Register into its registry.** `LinkDiagnosticProvider` is added to
   `editor.diagnostic-providers` in `boot()`, so broken links appear as
-  underlines alongside XML and language findings.
+  underlines alongside Markdown and language findings.
 - **Let the configuration layer introduce them.** When neither domain should
   depend on the other — the editor and the index (ADR 021) — each declares the
   interface it needs, `config` writes the two adapters, and a provider in

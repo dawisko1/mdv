@@ -2,7 +2,16 @@
   "name": "mdv",
   "version": "0.1.0",
   "private": true,
-  "description": "Obsidian-like XML editor \u2014 monorepo root",
+  "description": "Obsidian-like Markdown editor: editor, preview, outline and a graph of linked notes — monorepo root",
+  "author": "Dawid Skowroński",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dawisko1/mdv.git"
+  },
+  "homepage": "https://github.com/dawisko1/mdv#readme",
+  "bugs": {
+    "url": "https://github.com/dawisko1/mdv/issues"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -24,6 +33,7 @@
     "lint:fix": "turbo run lint -- --fix",
     "format": "prettier --write \"**/*.{ts,tsx,js,cjs,mjs,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,cjs,mjs,json,md,css}\"",
+    "pretest": "npm run tsoa --workspace=@mdv/api --silent",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",

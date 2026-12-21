@@ -60,4 +60,4 @@ assertions about what the driver holds afterwards.
 - Throw for an expected answer. "Already exists" is a refusal the domain
   produces after asking `exists`; a driver throws only when something genuinely
   went wrong.
-- Know about documents, tabs, or XML. It moves nodes.
+- Know about documents, tabs, or Markdown. It moves nodes.

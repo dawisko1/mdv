@@ -10,7 +10,7 @@ flowchart LR
     ext["buildEditorExtensions"]
     csource["completion-source"]
     lsource["lint-source"]
-    mtag["matching-tag plugin"]
+    mtag["matching-pair plugin"]
   end
 
   subgraph facade["Facade"]
@@ -18,14 +18,15 @@ flowchart LR
   end
 
   subgraph services["@mdv/editor services"]
-    scanner["XmlScanner<br/><i>error tolerant lexer</i>"]
-    parser["XmlParser<br/><i>tolerant tree + diagnostics</i>"]
-    formatter["XmlFormatter"]
+    scanner["scanInline<br/><i>links, code spans, tags</i>"]
+    parser["MarkdownParser<br/><i>tolerant blocks + diagnostics</i>"]
+    formatter["MarkdownFormatter"]
+    renderer["MarkdownRenderer<br/><i>preview HTML</i>"]
     completion["CompletionService"]
     schema["IndexedSchemaProvider<br/><i>vocabulary of the corpus</i>"]
     diagnostics["DiagnosticService<br/><i>registry of providers</i>"]
     language["LanguageChecker<br/><i>spelling, repetition, articles</i>"]
-    matcher["TagMatcher"]
+    matcher["PairMatcher<br/><i>code fences</i>"]
     outline["OutlineService"]
   end
 
@@ -40,6 +41,7 @@ flowchart LR
 
   ef --> parser --> scanner
   ef --> formatter --> parser
+  ef --> renderer
   ef --> completion --> schema
   completion --> refs
   ef --> diagnostics
@@ -66,6 +68,6 @@ sequenceDiagram
   CM->>WB: edit(documentId, content)
   Note over WB: state replaced, views re-render
   CM->>ED: diagnose(documentId, source) (400 ms debounce)
-  ED-->>CM: XML errors + language warnings + broken links
+  ED-->>CM: Markdown errors + language warnings + broken links
   WB-->>DB: session snapshot (500 ms debounce)
 ```

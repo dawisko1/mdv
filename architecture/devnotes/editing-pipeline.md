@@ -9,27 +9,29 @@ Everything the editor does starts from one of three questions asked of
 string. Completion, linting, tag matching and the outline all call it, so a
 keystroke parses once even though four features want a tree.
 
-The parse never throws. `XmlScanner` emits tokens for half-typed tags, and
-`XmlParser` recovers by unwinding the element stack and recording a diagnostic.
-That is what lets the outline and the tag highlight keep working while the
-document is momentarily invalid.
+The parse never throws. `MarkdownParser` reads blocks a line at a time and
+`scanInline` reads links, code spans and tags; a construct that does not
+complete (a fence never closed, a `[[` without `]]`) is recorded as a diagnostic
+and the rest is read as text. That is what lets the outline, folding and the
+preview keep working while the document is half typed.
 
 ## Where each feature gets its answer
 
 | Feature                 | Source of truth                                         |
 | ----------------------- | ------------------------------------------------------- |
-| Syntax colours          | `@codemirror/lang-xml` grammar + our `HighlightStyle`   |
-| Auto-close tag          | `autoCloseTags` from `@codemirror/lang-xml`             |
-| Auto-close quotes       | `closeBrackets` from `@codemirror/autocomplete`         |
+| Syntax colours          | `@codemirror/lang-markdown` (+ code-block languages)    |
+| Auto-close brackets     | `closeBrackets` from `@codemirror/autocomplete`         |
 | Auto-indent             | `indentOnInput` + `indentUnit` from preferences         |
-| Closing-tag highlight   | our `TagMatcher` through the `matching-tag` plugin      |
-| Self-close on `/`       | our `SelfClosingService`, applied by `self-closing.ts`  |
+| Code-fence highlight    | our `PairMatcher` through the `matching-pair` plugin    |
+| Lists continue on Enter | our `ListContinuationService`, `list-continuation.ts`   |
+| Bold / italic / link    | `markdown-commands.ts` (view gestures, no domain rule)  |
+| Preview                 | `MarkdownRenderer`, sanitised in `preview-view.tsx`     |
 | Folding                 | our `FoldingService` through a CodeMirror `foldService` |
 | Completion              | our `CompletionService` over `WorkspaceSchemaProvider`  |
 | Reference completion    | `ReferenceIndexPort`, bound by the link viewer          |
 | Squiggly on bad English | `LanguageChecker` rules, surfaced by the linter         |
 | Broken link warning     | `LinkDiagnosticProvider`, registered into the registry  |
-| Format                  | `XmlFormatter`, refuses a document with syntax errors   |
+| Format                  | `MarkdownFormatter`, refuses an unclosed code block     |
 | Fix all                 | our `QuickFixService`, over every diagnostic provider   |
 
 ## Completion is corpus-based
@@ -82,6 +84,7 @@ registering another `LanguageRule`; no other file changes.
 
 ## Formatting refuses broken input
 
-`XmlFormatter` parses first and returns `err(...)` when a diagnostic of
-severity `error` is present. Re-printing a tree recovered from broken markup
-would silently move the user's text, which is worse than doing nothing.
+`MarkdownFormatter` parses first and returns `err(...)` when a code block never
+closes. Everything after an unclosed fence is code, and "tidying" it would
+rewrite text the author never meant to be code, which is worse than doing
+nothing.

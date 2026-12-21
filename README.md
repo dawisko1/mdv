@@ -1,16 +1,131 @@
-# MDV
+# mdv
 
-An Obsidian-like editor for Markdown notes: a fluid editing surface, a rendered
-preview, a document
-tree, and a graph built from the links between documents.
+An Obsidian-like desktop editor for a folder of Markdown notes: write in an
+editor that understands Markdown, read the rendered page beside it, and see how
+your notes link together.
 
-The editing product is deliberately independent of the shell that hosts it.
-Electron is scaffolding; the same code runs in a browser tab and, later, on a
-phone.
+- **Raw / Split / View** for every document: source, source and preview side by
+  side (the preview follows your scrolling), or the preview alone.
+- **Links between notes** — `[[notes/guide#Intro]]` or `[text](guide.md#intro)` —
+  with completion of note names and headings, broken links underlined, and a
+  graph of the whole folder. Renaming or moving a note rewrites the links to it.
+- **An editor that knows Markdown**: lists continue on Enter, sections and code
+  blocks fold, code fences pair up, Ctrl+B / Ctrl+I / Ctrl+K for bold, italic
+  and links, `#tags` and code-block languages complete across the folder.
+- **Outline** of headings, **problems** list, **format** (one bullet style, blank
+  lines around headings and code, no trailing spaces) and **fix all** for typos
+  and repeated words.
+- Tabs, split panels, a file tree with drag and drop, a command palette
+  (Ctrl+P), light and dark themes.
+- Opens `.md` files from Explorer or the Linux file manager, in their folder;
+  reopens the folder you had open last time.
 
----
+## Install
 
-## Quick start
+There are no published releases yet: both installers build from source, so
+you need [Node.js](https://nodejs.org/) 20 or later and `npm install` first.
+
+### Windows
+
+```powershell
+npm install
+```
+
+```powershell
+.\install.ps1
+```
+
+Installs per user to `%LOCALAPPDATA%\Programs\mdv` (no admin), adds a
+Start-menu entry and registers mdv for `.md`, `.markdown`, `.mdown`, `.mkd` and
+`.mdx`. Then right-click any `.md` → **Open with** → **MDV** → _Always use this
+app_. `.\install.ps1 -Uninstall` removes it. The build is not code-signed, so
+Windows SmartScreen may warn the first time.
+
+### Linux (x64)
+
+The Linux build is made on Windows:
+
+```powershell
+.\build-linux.ps1
+```
+
+It writes `dist/builds/desktop/<version>/mdv-<version>-linux-x64.tar.gz`. On
+the Linux machine, unpack it and run the installer:
+
+```bash
+./install.sh
+```
+
+It installs to `~/.local/share/mdv` (no root), adds a menu entry, links
+`~/.local/bin/mdv` and makes mdv the default app for Markdown files.
+`./install.sh --uninstall` removes it. Tested on Fedora.
+
+## Using it
+
+Start mdv on its own and it opens the folder you last had open, or on the first
+run `Documents/mdv-workspace` with two linked example notes. Open a `.md` file
+from the file manager and its folder becomes the workspace.
+
+| Keys                           | Does                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Raw / Split / View                                                             |
+| `Ctrl+E`                       | switch between View and Split                                                  |
+| `Ctrl+Shift+O`                 | outline of headings                                                            |
+| `Ctrl+P`                       | command palette                                                                |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+K` | bold / italic / link, in the editor (elsewhere `Ctrl+B` toggles the file tree) |
+| `Ctrl+S` / `Ctrl+Shift+S`      | save / save all                                                                |
+| `Shift+Alt+F`                  | format the document                                                            |
+| `Ctrl+\`                       | split the panel                                                                |
+
+### Writing links
+
+```markdown
+See [[guide#Introduction]], or [the guide](guide.md#introduction).
+```
+
+A wiki link names a note by its path in the folder, without the extension; an
+inline link names it relative to the note it is written in. Anchors are heading
+slugs, the way GitHub makes them (`## Getting started` → `#getting-started`), and
+`[[guide#Getting started]]` works too. Typing after `[[` or `](` completes
+notes and headings. A link to a note that does not exist is underlined and
+drawn in the graph as a grey node: click it to create the note.
+
+## Status and known shortcomings
+
+mdv is a personal project, usable day to day on Windows and Fedora, and young.
+What to expect:
+
+- **The desktop app is the product.** It is a fork of XMLED, an XML editor
+  built as a desktop app, a web workbench with an API and accounts, and a
+  mobile app. The web, API, database and mobile parts came along with the fork
+  and still pass their tests, but they have not been used since: treat them as
+  scaffolding.
+- **Images with relative paths do not show in the preview** yet (`![x](pic.png)`).
+  Images from the web do.
+- **Wiki links resolve by path**, not by note name alone: `[[guide]]` finds
+  `guide.md` at the top of the folder, not `notes/guide.md`. Obsidian's
+  "shortest path" matching is not implemented.
+- **Scroll sync is one way** (editor → preview) and anchored on headings, so a
+  long section without headings drifts a little.
+- **The split divider is not remembered**, and new tabs open in Raw.
+- **The language check is English only**: a list of common misspellings,
+  repeated words, sentence capitals and a/an. It is not a full spell checker.
+- **Builds:** Windows x64 and Linux x64 only, both built on Windows; macOS has
+  not been built or tried. Neither build is signed, and there are no prebuilt
+  releases or auto-update.
+- **Linux sandbox:** the installer removes Electron's setuid `chrome-sandbox`
+  helper (setting it up needs root), so Chromium relies on unprivileged user
+  namespaces. Fedora allows them; Ubuntu 23.10 and later restrict them through
+  AppArmor, where mdv may refuse to start. Starting it as `mdv --no-sandbox`
+  works there, at the cost of Chromium's sandbox.
+- A file that begins with a UTF-8 byte order mark is read correctly, but the
+  editor shows the mark as a small symbol on the first line.
+- Very large files (tens of megabytes and up) are opened a window at a time, a
+  mode inherited from XMLED and only lightly exercised with Markdown.
+
+Issues and pull requests are welcome.
+
+## Development
 
 ```bash
 npm install
@@ -24,34 +139,11 @@ npm run dev:desktop
 npm test
 ```
 
-### Install on Windows
-
-```powershell
-.\install.ps1
-```
-
-Builds the desktop app, installs it per user to `%LOCALAPPDATA%\Programs\mdv`
-(no admin), adds a Start-menu entry and registers it for `.md` files. Then
-right-click any `.md` → **Open with** → **MDV** → _Always use this app_. A file
-opened that way opens in its folder, so its links and neighbours are there.
-`.\install.ps1 -Uninstall` removes it.
-
-### Linux
-
-```powershell
-.\build-linux.ps1
-```
-
-Builds the Linux x64 app on Windows into
-`dist/builds/desktop/<version>/mdv-<version>-linux-x64.tar.gz`. On the Linux
-machine, unpack it and run `./install.sh`: it installs to `~/.local/share/mdv`
-(no root), adds a menu entry and makes mdv the default app for `.md` files.
-`./install.sh --uninstall` removes it.
-
-The desktop app reopens the folder it had open when it last closed. Started
-for the first time without a file, it opens on `Documents/mdv-workspace`, seeded on first run with
-two linked documents. Its SQLite binding is fetched for Electron's ABI by the
-desktop `postinstall`; see `src/apps/desktop/README.md` if you upgrade Electron.
+`npm test` generates the API's routes first, then runs the whole suite. The
+desktop app's SQLite binding is fetched for Electron's ABI by the desktop
+`postinstall`; see `src/apps/desktop/README.md` if you upgrade Electron.
+Storybook (`npm run storybook`) runs the whole workbench in a browser on
+in-memory files, which is the quickest way to work on the interface.
 
 The online stack (PostgreSQL + API + web workbench) runs as containers:
 
@@ -64,11 +156,16 @@ docker compose up --build
 ```
 
 The workbench is then on <http://localhost:8080> and the API on
-<http://localhost:4000>; the API applies its migrations on boot. See
-[ADR 013](architecture/ADRs/013-containerised-deployment.md) and the
-[deployment diagram](architecture/diagrams/deployment-online-stack.md).
+<http://localhost:4000>; see the scaffolding note above.
 
-## What works today
+Read [`CLAUDE.md`](CLAUDE.md) for the house rules (it is written for coding
+agents and applies to people too), then the
+[architecture decision records](architecture/ADRs/README.md). ADRs 001-040 come
+from XMLED; [ADR 041](architecture/ADRs/041-markdown-is-the-document-language.md)
+is the fork to Markdown. The original single-window viewer that came before
+all of this is kept in [`legacy/`](legacy/README.md).
+
+## Where each feature lives
 
 | Requirement                        | Where it lives                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------- |
@@ -106,9 +203,6 @@ The workbench is then on <http://localhost:8080> and the API on
 | Sign in / register (web)           | `apps/web/src/screens` — real screens, not an HTML stub                |
 | Structured logs, traces, timing    | `packages/observability` — `log` · `unsafe` · `measure`                |
 | User-facing messages               | `packages/notifications` intents → toasts, corner set by `NOTIFY_EDGE` |
-
-Phase 2 (API, auth, SDK, web) and phase 3 (mobile) are scaffolded with real
-contracts and marked in each app's README.
 
 ## Layout
 
@@ -218,25 +312,7 @@ picture visually.
   Configuration resolves on access and `.env` cascades — a file beside an app
   overrides the one at the root, and the real environment beats both (ADR 018).
 
-## Writing links
+## Licence
 
-```markdown
-# Guide
-
-## Introduction
-```
-
-```markdown
-# Notes
-
-See [[guide#Introduction]], or [the guide](guide.md#introduction).
-```
-
-A wiki link names a document by its workspace path without the extension; an
-inline link names it relative to the document it is written in. Anchors are
-heading slugs, as GitHub derives them. Typing after `[[` or `](` completes
-documents and headings; a target that does not exist is underlined, and the
-graph draws it as a dashed red edge. Moving a document rewrites every link to
-it (ADR 037). See [ADR 041](architecture/ADRs/041-markdown-is-the-document-language.md)
-for how this fork differs from XMLED; the original single-window viewer lives
-in `legacy/`.
+[MIT](LICENSE), © 2026 Dawid Skowroński. Third-party software and the files
+copied into `legacy/` are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

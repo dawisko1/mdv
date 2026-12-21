@@ -65,7 +65,7 @@ sequenceDiagram
   participant PL as placement capability
   participant ST as WorkspaceStore
 
-  User->>FE: starts dragging guide.xml
+  User->>FE: starts dragging guide.md
   FE->>FE: transfer carries the path
   User->>DZ: moves over a panel
   DZ->>PL: placementAt(panelId, bounds, point)

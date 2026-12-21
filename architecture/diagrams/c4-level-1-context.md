@@ -4,14 +4,14 @@ Who uses MDV and what it touches.
 
 ```mermaid
 flowchart TB
-  author["Author<br/><i>writes and links XML documents</i>"]
+  author["Author<br/><i>writes and links Markdown notes</i>"]
   reviewer["Reviewer<br/><i>reads and comments, phase 2</i>"]
 
   subgraph product["MDV"]
-    system["XML editor and document graph<br/><i>desktop, web and mobile</i>"]
+    system["Markdown editor and note graph<br/><i>desktop; web and mobile scaffolded</i>"]
   end
 
-  files[("Workspace folder<br/><i>plain .xml files on disk</i>")]
+  files[("Workspace folder<br/><i>plain .md files on disk</i>")]
   local[("Local database<br/><i>SQLite: preferences, return point</i>")]
   server[("Server database<br/><i>PostgreSQL: accounts, documents</i>")]
 

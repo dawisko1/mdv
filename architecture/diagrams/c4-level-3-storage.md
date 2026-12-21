@@ -46,7 +46,7 @@ flowchart TB
 
 | Question                             | Answered by               |
 | ------------------------------------ | ------------------------- |
-| Is `my/file.xml` a usable name?      | `NodeService`             |
+| Is `my/file.md` a usable name?       | `NodeService`             |
 | Would this move destroy the subtree? | `NodeService`             |
 | Where does the renamed node end up?  | `NodeService`             |
 | Can this storage delete at all?      | the driver's capabilities |

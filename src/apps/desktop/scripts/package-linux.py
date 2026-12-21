@@ -4,7 +4,7 @@
 
 The archive holds install.sh, icon.png and the app under mdv/. Written with tarfile
 because a tarball made on Windows otherwise loses every executable bit, and with
-symbolic links stored as copies of their targets, because Hermes refuses archives
+symbolic links stored as copies of their targets, because some unpackers refuse archives
 that carry links. The SQLite binding the Windows build copied in is swapped for
 the Linux one: electron-builder cannot rebuild a native module for another OS.
 """

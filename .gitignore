@@ -50,3 +50,7 @@ coverage/
 # logs
 *.log
 npm-debug.log*
+
+# .NET build output (legacy viewer)
+obj/
+bin/

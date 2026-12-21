@@ -2,7 +2,14 @@
   "name": "@mdv/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Electron shell hosting the workbench",
+  "description": "mdv desktop app: Electron shell hosting the workbench",
+  "author": "Dawid Skowroński",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dawisko1/mdv.git",
+    "directory": "src/apps/desktop"
+  },
   "main": "out/main/index.js",
   "scripts": {
     "postinstall": "node scripts/rebuild-native.mjs",
@@ -36,6 +43,5 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "vite": "^5.4.10"
-  },
-  "author": "mdv"
+  }
 }

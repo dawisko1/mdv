@@ -103,7 +103,7 @@ flowchart TB
 - `link-viewer` depends on `editor` — an accepted, one-directional extension
   (ADR 003).
 - `indexer` depends on neither, and neither depends on it. It indexes whatever
-  its contributors are taught to extract; `config` teaches it XML (ADR 021); see
+  its contributors are taught to extract; `config` teaches it Markdown (ADR 021); see
   the [indexing components](c4-level-3-indexing.md).
 - `config` is the only unit allowed to know every domain: it composes them.
 - `database` implements workspace contracts; the workspace knows nothing of SQL.
