@@ -148,7 +148,8 @@ export class WorkspaceFacade {
   }
 
   /**
-   * Loads the settings, the file tree, and the previous session.
+   * Loads the settings, the file tree, and the previous session, and records
+   * the folder as the one to reopen next time.
    *
    * @param root - Absolute path of the workspace to open.
    */
@@ -161,6 +162,9 @@ export class WorkspaceFacade {
       await this.restore(snapshot)
     }
     this.store.setReady(true)
+    // Recorded at once, not at the first edit: the folder just opened is the
+    // one to come back to, even when nothing is opened in it before quitting.
+    this.scheduleSessionSave()
   }
 
   /**

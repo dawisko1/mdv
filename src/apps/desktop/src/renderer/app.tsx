@@ -52,6 +52,7 @@ export function App(): ReactElement {
       const workspace = container.resolve(WorkspaceTokens.Facade)
       if (request.root !== workspace.state.root) {
         await container.resolve(StorageTokens.Facade).openFolder({ path: request.root })
+        await workspace.boot(request.root)
       }
       await workspace.openPath(request.path)
     }

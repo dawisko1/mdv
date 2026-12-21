@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom'
 import { CoreTokens, ServiceContainer, installProviders } from '@mdv/ioc'
 import {
   FixedClock,
@@ -96,6 +97,13 @@ describe('WorkspaceFacade', () => {
 
     expect(facade.state.buffers.guide).toBeUndefined()
     expect(tabsOf(facade.state.layout)).toEqual([])
+  })
+
+  it('records the folder it booted on, so the next launch can reopen it', async () => {
+    const { sessions } = await harness()
+
+    // Debounced like every other session save; nothing has to be opened first.
+    await waitFor(() => expect(sessions.stored?.root).toBe('/w'))
   })
 
   it('persists the return point on shutdown', async () => {

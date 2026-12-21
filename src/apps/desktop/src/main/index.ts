@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron'
 import { appConfig } from '@mdv/app-config'
@@ -78,15 +78,42 @@ function forwardRendererConsole(target: BrowserWindow): void {
 }
 
 /**
- * Resolves the workspace folder, creating the default one on the first run.
+ * Resolves the workspace folder: the one open when the app last closed, or the
+ * default one, created and seeded on the first run.
  *
+ * @param opened - Storage holding the previous session.
  * @returns Absolute path of the workspace.
  */
-async function resolveWorkspaceRoot(): Promise<string> {
+async function resolveWorkspaceRoot(opened: DesktopStorage): Promise<string> {
+  const last = await lastWorkspace(opened)
+  if (last) {
+    return last
+  }
   const fallback = join(app.getPath('documents'), 'mdv-workspace')
   await mkdir(fallback, { recursive: true })
   await seedWorkspace(fallback)
   return fallback
+}
+
+/**
+ * Reads the folder of the previous session, when it is still there.
+ *
+ * A folder deleted or on a drive that is not connected is skipped rather than
+ * opened empty, which would look as though its notes were gone.
+ *
+ * @param opened - Storage holding the previous session.
+ * @returns The folder, or `null` when there is none to go back to.
+ */
+async function lastWorkspace(opened: DesktopStorage): Promise<string | null> {
+  const root = (await opened.sessions.load())?.root
+  if (!root) {
+    return null
+  }
+  try {
+    return (await stat(root)).isDirectory() ? root : null
+  } catch {
+    return null
+  }
 }
 
 // Without this the user data directory is derived from the scoped package
@@ -120,7 +147,8 @@ void app.whenReady().then(async () => {
   // every later read — including the ones inside openStorage.
   loadEnvironment({ cwd: app.getAppPath() })
   applyContentSecurityPolicy(session.defaultSession, Boolean(process.env.ELECTRON_RENDERER_URL))
-  workspaceRoot = await resolveWorkspaceRoot()
+  storage = await openStorage(app.getPath('userData'))
+  workspaceRoot = await resolveWorkspaceRoot(storage)
   const started = documentArgument(process.argv)
   if (started) {
     // Opened on a document: its folder is the workspace, so its links resolve.
@@ -133,7 +161,6 @@ void app.whenReady().then(async () => {
     pending = null
     return request
   })
-  storage = await openStorage(app.getPath('userData'))
 
   registerIpcHandlers({
     // The root is read on every access, so confinement follows the user when
