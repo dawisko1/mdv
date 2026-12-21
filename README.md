@@ -2,11 +2,10 @@
 
 A small desktop editor for a folder of Markdown files: the source in an editor
 that understands Markdown, the rendered page beside it, and the links between
-files drawn as a graph. It is a Markdown take on XMLED, a little editor for linked XML documents, and
-keeps that project's architecture whole
-([ADR 041](architecture/ADRs/041-markdown-is-the-document-language.md) says
-what changed). A
-personal tool, shared in case it is useful to someone else.
+files drawn as a graph. It is a Markdown take on XMLED, a little editor for
+linked XML documents, and keeps that project's architecture whole
+([ADR 041](architecture/ADRs/041-markdown-is-the-document-language.md) says what
+changed). A personal tool, shared in case it is useful to someone else.
 
 - **Raw / Split / View** for every document: source, source and preview side by
   side (the preview follows your scrolling), or the preview alone.
