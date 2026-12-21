@@ -36,7 +36,20 @@ right-click any `.md` → **Open with** → **MDV** → _Always use this app_. A
 opened that way opens in its folder, so its links and neighbours are there.
 `.\install.ps1 -Uninstall` removes it.
 
-Started without a file, the desktop app opens on `Documents/mdv-workspace`, seeded on first run with
+### Linux
+
+```powershell
+.\build-linux.ps1
+```
+
+Builds the Linux x64 app on Windows into
+`dist/builds/desktop/<version>/mdv-<version>-linux-x64.tar.gz`. On the Linux
+machine, unpack it and run `./install.sh`: it installs to `~/.local/share/mdv`
+(no root), adds a menu entry and makes mdv the default app for `.md` files.
+`./install.sh --uninstall` removes it.
+
+The desktop app reopens the folder it had open when it last closed. Started
+for the first time without a file, it opens on `Documents/mdv-workspace`, seeded on first run with
 two linked documents. Its SQLite binding is fetched for Electron's ABI by the
 desktop `postinstall`; see `src/apps/desktop/README.md` if you upgrade Electron.
 
