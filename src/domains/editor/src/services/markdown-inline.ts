@@ -18,7 +18,7 @@ export interface InlineScan {
 const BARE_URL = /https?:\/\/[^\s<>()[\]]+/y
 const AUTOLINK = /<((?:https?|mailto|ftp):[^\s<>]*|[^\s<>@]+@[^\s<>]+)>/y
 const INLINE_HTML = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>|<!--[\s\S]*?-->/y
-const TAG = /#([A-Za-z][\w/-]*)/y
+const TAG = /#(\p{L}[\p{L}\p{M}\p{N}_/-]*)/uy
 const WORD_CHARACTER = /[\p{L}\p{N}_]/u
 
 /**

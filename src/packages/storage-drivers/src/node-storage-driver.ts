@@ -19,6 +19,7 @@ import {
   type StorageDriver,
   type StorageNode,
 } from '@mdv/storage/abstractions'
+import { decodeText, encodeText } from './text-encoding'
 
 /**
  * Settings of a disk-backed storage.
@@ -83,7 +84,7 @@ export class NodeStorageDriver implements StorageDriver {
     if ((await stat(target)).isDirectory()) {
       throw new Error(`Not a file: ${path}`)
     }
-    return readFile(target, 'utf8')
+    return decodeText(await readFile(target))
   }
 
   /** {@inheritDoc @mdv/storage#StorageDriver.write} */
@@ -92,7 +93,9 @@ export class NodeStorageDriver implements StorageDriver {
     // A new document in a new folder is one gesture for the user; it should
     // not be two calls for the caller.
     await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, contents, 'utf8')
+    // In the encoding the file already has: an editor that reads a UTF-16 note
+    // and writes it back as something else has changed a file nobody edited.
+    await writeFile(target, encodeText(contents, await existing(target)))
   }
 
   /** {@inheritDoc @mdv/storage#StorageDriver.createFolder} */
@@ -267,4 +270,17 @@ function incomplete(bytes: Buffer, end: number): boolean {
   const start = bytes[at] ?? 0
   const expected = start >= 0xf0 ? 4 : start >= 0xe0 ? 3 : start >= 0xc0 ? 2 : 1
   return end - at < expected
+}
+
+/** What a file holds now, or undefined when there is none yet. */
+async function existing(path: string): Promise<Buffer | undefined> {
+  try {
+    const bytes = await readFile(path)
+    return bytes.length > 0 ? bytes : undefined
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return undefined
+    }
+    throw error
+  }
 }

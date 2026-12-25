@@ -46,3 +46,20 @@ describe('rendering a document for the preview', () => {
     expect(renderer.render('[[a|<b>]]', 'doc')).toContain('&lt;b&gt;')
   })
 })
+
+describe('characters that pass for a space or a line break', () => {
+  it('renders the heading and the bold the author sees', () => {
+    for (const source of [
+      '#\u00a0Zażółć\n\n**gęślą**\n',
+      '\u200b# Zażółć\n\n**gęślą**\n',
+      '# Zażółć\u2028\u2028**gęślą**\n',
+      '# Zażółć\r\r**gęślą**\r',
+      '# Zażółć\r\n\r\n**gęślą**\n',
+    ]) {
+      const html = renderer.render(source, 'doc')
+
+      expect(html).toContain('<h1 id="zażółć">Zażółć</h1>')
+      expect(html).toContain('<strong>gęślą</strong>')
+    }
+  })
+})

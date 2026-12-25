@@ -1,6 +1,6 @@
 import { Marked, type Tokens, type TokenizerAndRendererExtension } from 'marked'
 import type { DocumentRenderer } from '../contracts'
-import { inlineTargetOf, slugify, wikiTargetOf, type DocumentId } from '../model'
+import { inlineTargetOf, readableSource, slugify, wikiTargetOf, type DocumentId } from '../model'
 
 /** A `[[wiki link]]` as the renderer's lexer reads it. */
 interface WikiToken extends Tokens.Generic {
@@ -59,7 +59,7 @@ export class MarkdownRenderer implements DocumentRenderer {
         },
       },
     })
-    return marked.parse(source.replace(/^\uFEFF/u, ''), { async: false })
+    return marked.parse(readableSource(source.replace(/^\uFEFF/u, '')), { async: false })
   }
 }
 

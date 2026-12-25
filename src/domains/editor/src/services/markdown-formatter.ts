@@ -1,4 +1,4 @@
-import { err, ok, type Result } from '@mdv/common'
+import { err, lineBreakOf, ok, type Result } from '@mdv/common'
 import type { DocumentFormatter, DocumentParser } from '../contracts'
 import { defaultFormatOptions, type FormatOptions, type MarkdownTree } from '../model'
 import { BOM, splitLines } from './markdown-parser'
@@ -46,16 +46,19 @@ export class MarkdownFormatter implements DocumentFormatter {
       return err(new Error(`${unclosed.message}; close it before formatting.`))
     }
     const options: FormatOptions = { ...this.defaults, ...overrides }
-    const lines = splitLines(source)
+    // The lines of the text as Markdown reads it, so a non-breaking space after a
+    // `#` comes out as the ordinary one it was meant to be.
+    const lines = splitLines(tree.source)
     const roles = rolesOf(tree, lines)
-    const out = this.print(
-      lines.map((line) => line.text),
-      roles,
-      options,
+    // Code is copied from the source itself: what looks odd in it is its own.
+    const texts = lines.map((line, index) =>
+      roles[index] === 'verbatim' ? source.slice(line.start, line.end) : line.text,
     )
+    const out = this.print(...rejoined(source, lines, texts, roles), options)
+    const endOfLine = options.endOfLine === 'keep' ? lineBreakOf(source) : options.endOfLine
     // Kept if it was there: the formatter tidies Markdown, not the encoding.
     const mark = source.startsWith(BOM) ? BOM : ''
-    return ok(mark + out.join(options.endOfLine) + options.endOfLine)
+    return ok(mark + out.join(endOfLine) + endOfLine)
   }
 
   /** Writes the lines out, applying the per-line rewrites and the blank-line rules. */
@@ -116,6 +119,33 @@ export class MarkdownFormatter implements DocumentFormatter {
       (_whole, indent: string, gap: string) => `${indent}${options.bullet}${gap}`,
     )
   }
+}
+
+/**
+ * Puts back together the lines of code that only a Unicode separator splits.
+ *
+ * In prose U+2028 is a line break someone pasted; in code it is a character of
+ * the code, and writing an ordinary break in its place would change it.
+ */
+function rejoined(
+  source: string,
+  lines: readonly { readonly end: number }[],
+  texts: readonly string[],
+  roles: readonly LineRole[],
+): [string[], LineRole[]] {
+  const outTexts: string[] = []
+  const outRoles: LineRole[] = []
+  texts.forEach((text, index) => {
+    const separator = source.charAt(lines[index - 1]?.end ?? source.length)
+    const split = /[\u0085\u2028\u2029]/u.test(separator)
+    if (split && roles[index] === 'verbatim' && outRoles.at(-1) === 'verbatim') {
+      outTexts.push(`${outTexts.pop() ?? ''}${separator}${text}`)
+      return
+    }
+    outTexts.push(text)
+    outRoles.push(roles[index] ?? 'text')
+  })
+  return [outTexts, outRoles]
 }
 
 /**

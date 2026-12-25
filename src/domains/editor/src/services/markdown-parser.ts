@@ -1,6 +1,7 @@
 import { range, type TextRange } from '@mdv/common'
 import type { DocumentParser } from '../contracts'
 import {
+  readableSource,
   slugify,
   type Diagnostic,
   type MarkdownBlock,
@@ -59,6 +60,8 @@ export class MarkdownParser implements DocumentParser {
 
 /** One parse of one document. */
 class TreeBuilder {
+  private readonly source: string
+
   private readonly lines: readonly Line[]
 
   private index = 0
@@ -84,8 +87,9 @@ class TreeBuilder {
    *
    * @param source - Text to parse.
    */
-  public constructor(private readonly source: string) {
-    this.lines = splitLines(source)
+  public constructor(source: string) {
+    this.source = readableSource(source)
+    this.lines = splitLines(this.source)
   }
 
   /**

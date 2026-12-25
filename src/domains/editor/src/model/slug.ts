@@ -13,7 +13,7 @@ export function slugify(text: string): string {
   return safeDecode(text)
     .trim()
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '')
     .replace(/\s/gu, '-')
 }
 

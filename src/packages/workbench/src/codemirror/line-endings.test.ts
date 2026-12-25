@@ -1,5 +1,5 @@
 import { EditorState } from '@codemirror/state'
-import { editorOffsetOf, keepLineEndings, lineEndingOf, textOf, textOffsetOf } from './line-endings'
+import { editorOffsetOf, keepLineEndings, replaceText, textOf, textOffsetOf } from './line-endings'
 
 /** Opens a state the way the editor does. */
 function opened(text: string): EditorState {
@@ -33,18 +33,62 @@ describe('reading a document back out of the editor', () => {
     // The defect itself, stated: this is what the editor used to hand back.
     expect(EditorState.create({ doc: CRLF }).doc.toString()).not.toBe(CRLF)
   })
+})
 
-  it('recognises which ending a document uses', () => {
-    expect(lineEndingOf(CRLF)).toBe('\r\n')
-    expect(lineEndingOf(LF)).toBe('\n')
-    expect(lineEndingOf('no line endings at all')).toBe('\n')
+/** A Unix file one Windows break got into, and an old Mac one. */
+const MIXED = '# One\n\n**two**\r\n- three\n- four\r- five\n'
+
+describe('a document that mixes its line endings', () => {
+  /*
+   * The report: opening some files broke headings and bold. One Windows break
+   * made that spelling the only line break, and the rest of the file became a
+   * single line.
+   */
+  it('still has all its lines', () => {
+    expect(opened(MIXED).doc.lines).toBe(7)
+    expect(opened(MIXED).doc.line(3).text).toBe('**two**')
   })
 
-  it('keeps the endings of a document that mixes them', () => {
-    // A file with any Windows ending is treated as a Windows file: rewriting
-    // the majority is a smaller surprise than rewriting all of them, and the
-    // editor never rewrites what the user did not touch.
-    expect(lineEndingOf('<a />\r\n<b />\n')).toBe('\r\n')
+  it('returns exactly as it went in', () => {
+    expect(roundTrip(MIXED)).toBe(MIXED)
+  })
+
+  it('keeps every break that was not touched when the text around it changes', () => {
+    const edited = opened(MIXED).update({ changes: { from: 0, insert: 'new\n' } }).state
+
+    expect(textOf(edited)).toBe(`new\n${MIXED}`)
+  })
+
+  it('forgets a break that was deleted', () => {
+    const state = opened('a\nb\r\nc\nd')
+    const edited = state.update({ changes: { from: 3, to: 4, insert: ' ' } }).state
+
+    expect(textOf(edited)).toBe('a\nb c\nd')
+  })
+
+  it('takes the endings of a text that replaces it', () => {
+    const state = opened(MIXED)
+
+    expect(textOf(state.update(replaceText(state, CRLF)).state)).toBe(CRLF)
+  })
+
+  it('carries positions both ways', () => {
+    const state = opened(MIXED)
+    for (const word of ['One', 'two', 'three', 'four', 'five']) {
+      const at = MIXED.indexOf(word)
+      const inside = editorOffsetOf(state, at)
+      expect(state.doc.sliceString(inside, inside + word.length)).toBe(word)
+      expect(textOffsetOf(state, inside)).toBe(at)
+    }
+  })
+})
+
+describe('typing into a Windows document', () => {
+  it('reads a plain line break as a line, and stores it the Windows way', () => {
+    const edited = opened('- a\r\n').update({ changes: { from: 3, insert: '\n- b' } }).state
+
+    expect(edited.doc.lines).toBe(3)
+    expect(textOf(edited)).toBe('- a\r\n- b\r\n')
   })
 })
 

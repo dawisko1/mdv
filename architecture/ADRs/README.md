@@ -55,3 +55,4 @@ which now cuts on blank lines outside code).
 | [039](039-huge-mode-is-a-different-data-model.md)            | Huge Mode Is a Different Data Model                   |
 | [040](040-a-pass-cuts-where-the-xml-allows.md)               | A Pass Cuts Where the XML Allows                      |
 | [041](041-markdown-is-the-document-language.md)              | Markdown is the document language                     |
+| [042](042-a-file-stays-the-file-it-was.md)                   | A File Stays the File It Was                          |

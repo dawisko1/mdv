@@ -2,7 +2,7 @@ import type { Diagnostic as CodeMirrorDiagnostic } from '@codemirror/lint'
 import { StateEffect, type Transaction } from '@codemirror/state'
 import type { EditorView, ViewUpdate } from '@codemirror/view'
 import type { Diagnostic, EditorFacade } from '@mdv/editor/abstractions'
-import { textOf } from './line-endings'
+import { editorOffsetOf, textOf } from './line-endings'
 
 /**
  * Asks the linter to look again although the document has not changed.
@@ -56,10 +56,14 @@ export function markdownLintSource(
 
 /** Maps one domain diagnostic onto its CodeMirror shape, quick fixes included. */
 function toCodeMirror(item: Diagnostic, view: EditorView): CodeMirrorDiagnostic {
-  const length = view.state.doc.length
+  // The findings count the stored text, where a Windows break is two characters.
+  // Used as they are, each squiggle sat one character further off per line, and
+  // the replacement it offers was written there.
+  const from = editorOffsetOf(view.state, item.range.start)
+  const to = editorOffsetOf(view.state, item.range.end)
   return {
-    from: Math.min(item.range.start, length),
-    to: Math.min(Math.max(item.range.end, item.range.start + 1), length),
+    from,
+    to: Math.min(Math.max(to, from + 1), view.state.doc.length),
     severity: item.severity === 'hint' ? 'info' : item.severity,
     source: item.source,
     message: item.message,

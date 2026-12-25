@@ -12,7 +12,9 @@ export interface Word {
   readonly sentenceStart: boolean
 }
 
-const WORD_PATTERN = /[A-Za-z][A-Za-z'’-]*/g
+// Any alphabet: an A-Z pattern reads “Łatwo” as the word “atwo”, and correcting
+// that word's capital writes “ŁAtwo”.
+const WORD_PATTERN = /\p{L}[\p{L}\p{M}'’-]*/gu
 const SENTENCE_END = /[.!?]/
 
 /**

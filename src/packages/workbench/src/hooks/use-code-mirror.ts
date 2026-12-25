@@ -5,7 +5,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import type { EditorFacade } from '@mdv/editor/abstractions'
 import type { Preferences } from '@mdv/workspace/abstractions'
 import { buildEditorExtensions } from '../codemirror/extensions'
-import { editorOffsetOf, textOf, textOffsetOf } from '../codemirror/line-endings'
+import { editorOffsetOf, replaceText, textOf, textOffsetOf } from '../codemirror/line-endings'
 import { useRelintOnWorkspaceChange } from './use-relint'
 
 /** How long scrolling settles before the visible range is reported. */
@@ -162,9 +162,7 @@ export function useCodeMirror(options: CodeMirrorOptions): RefObject<HTMLDivElem
     // newline when the file uses a carriage return pair makes every such
     // document look changed the moment it opens.
     if (current && textOf(current.state) !== options.content) {
-      current.dispatch({
-        changes: { from: 0, to: current.state.doc.length, insert: options.content },
-      })
+      current.dispatch(replaceText(current.state, options.content))
     }
   }, [options.content])
 

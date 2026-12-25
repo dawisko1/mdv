@@ -124,8 +124,10 @@ What to expect:
 - **Task boxes** in the preview are matched to their lines by counting; a box
   in an unusual place (inside an indented code block that the preview shows as
   code, for instance) can make a later box tick the wrong line.
-- A file that begins with a UTF-8 byte order mark is read correctly, but the
-  editor shows the mark as a small symbol on the first line.
+- **Encodings:** UTF-8 and UTF-16 are recognised and kept on save. An old
+  single-byte file does not say which code page it uses, so mdv goes by the
+  system language, which can be wrong for a file from elsewhere. Very large files
+  are always read as UTF-8.
 - Very large files (tens of megabytes and up) are opened a window at a time, a
   mode inherited from XMLED and only lightly exercised with Markdown.
 

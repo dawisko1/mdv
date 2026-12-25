@@ -4,8 +4,8 @@
 export interface FormatOptions {
   /** Text used for one level of list nesting. */
   readonly indent: string
-  /** Line separator of the produced document. */
-  readonly endOfLine: '\n' | '\r\n'
+  /** Line separator of the produced document; `keep` uses the one it already has. */
+  readonly endOfLine: 'keep' | '\n' | '\r\n'
   /** Marker every bullet list item is rewritten to use. */
   readonly bullet: '-' | '*' | '+'
   /** Most blank lines kept in a row outside code. */
@@ -17,7 +17,7 @@ export interface FormatOptions {
  */
 export const defaultFormatOptions: FormatOptions = {
   indent: '  ',
-  endOfLine: '\n',
+  endOfLine: 'keep',
   bullet: '-',
   maxBlankLines: 1,
 }

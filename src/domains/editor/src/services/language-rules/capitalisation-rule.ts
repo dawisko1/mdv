@@ -26,7 +26,7 @@ export class CapitalisationRule implements LanguageRule {
         })
         continue
       }
-      if (word.sentenceStart && word.text.length > 1 && isLowerCaseLetter(word.text[0] ?? '')) {
+      if (word.sentenceStart && word.text.length > 1 && isLowerCaseLetter(word.text.charAt(0))) {
         found.push({
           message: 'A sentence starts with a capital letter',
           range: range(word.start, word.end),
@@ -43,5 +43,5 @@ export class CapitalisationRule implements LanguageRule {
 
 /** Tests whether a character is a lower case letter. */
 function isLowerCaseLetter(character: string): boolean {
-  return character >= 'a' && character <= 'z'
+  return character !== character.toUpperCase() && character === character.toLowerCase()
 }

@@ -5,7 +5,7 @@ const OPENING_FENCE = /^ {0,3}(`{3,}|~{3,})([\w+#.-]*)$/u
 const ANY_FENCE = /^ {0,3}(?:`{3,}|~{3,})/u
 const WIKI = /\[\[([^\]|\n]*)$/u
 const INLINE = /\]\(([^)\s]*)$/u
-const TAG = /(?:^|[\s(])#([A-Za-z][\w/-]*)$/u
+const TAG = /(?:^|[\s(])#(\p{L}[\p{L}\p{M}\p{N}_/-]*)$/u
 
 /**
  * Classifies a caret position against the Markdown syntax.

@@ -78,3 +78,18 @@ describe('LanguageChecker', () => {
     expect(source.slice(found?.range.start ?? 0, found?.range.end ?? 0)).toBe('seperate')
   })
 })
+
+describe('words in other alphabets', () => {
+  /*
+   * “Łatwo” used to be read as the word “atwo”, and Fix all wrote “ŁAtwo”.
+   */
+  it('does not see a lower case sentence inside a word', () => {
+    expect(check('Łatwo. Że tak. Środa jest.')).toEqual([])
+  })
+
+  it('capitalises a letter outside A to Z', () => {
+    const [found] = checker.check(parser.parse('łatwo jest.'))
+
+    expect(found?.suggestions).toEqual(['Łatwo'])
+  })
+})

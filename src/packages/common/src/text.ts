@@ -31,6 +31,27 @@ export function kebabCase(value: string): string {
     .toLowerCase()
 }
 
+/** A line break as text files spell it. */
+export type LineBreak = '\n' | '\r\n' | '\r'
+
+/**
+ * Finds the line break a text mostly uses.
+ *
+ * Mostly, because files mix them: an editor on one system, a script on another.
+ *
+ * @param text - Text to read.
+ * @returns The most frequent break, Windows winning a tie, `\n` when there is none.
+ */
+export function lineBreakOf(text: string): LineBreak {
+  const counts = { '\r\n': 0, '\n': 0, '\r': 0 }
+  for (const [found] of text.matchAll(/\r\n?|\n/gu)) {
+    counts[found as LineBreak] += 1
+  }
+  const order: readonly LineBreak[] = ['\r\n', '\n', '\r']
+  const most = Math.max(...Object.values(counts))
+  return most === 0 ? '\n' : (order.find((ending) => counts[ending] === most) ?? '\n')
+}
+
 /**
  * Escapes the five characters that carry markup meaning in XML text nodes.
  *

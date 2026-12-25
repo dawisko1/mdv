@@ -17,6 +17,7 @@ import {
   dropCursor,
   highlightActiveLine,
   highlightActiveLineGutter,
+  highlightSpecialChars,
   keymap,
   rectangularSelection,
 } from '@codemirror/view'
@@ -95,6 +96,8 @@ export function buildEditorExtensions(options: EditorExtensionOptions): Extensio
     documentLineNumbers(options.firstLine, options.partial === true),
     highlightActiveLine(),
     highlightActiveLineGutter(),
+    // A zero-width space in front of a `#` is why it is not a heading: show it.
+    highlightSpecialChars(),
     history(),
     drawSelection(),
     dropCursor(),

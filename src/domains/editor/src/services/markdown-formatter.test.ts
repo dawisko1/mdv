@@ -67,3 +67,19 @@ describe('formatting Markdown', () => {
     expect(result.ok && result.value).toBe('# A\r\n\r\nB\r\n')
   })
 })
+
+describe('formatting without changing what kind of file it is', () => {
+  it('keeps Windows line endings', () => {
+    expect(format('#  A\r\ntext\r\n')).toBe('# A\r\n\r\ntext\r\n')
+  })
+
+  it('writes ordinary spaces where the marker needs them', () => {
+    expect(format('#\u00a0A\n')).toBe('# A\n')
+  })
+
+  it('leaves odd spaces in code as they are', () => {
+    const code = '```\n#\u00a0x\u2028y\n```\n'
+
+    expect(format(code)).toBe(code)
+  })
+})

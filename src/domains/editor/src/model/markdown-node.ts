@@ -118,7 +118,7 @@ export interface MarkdownTag {
  * Result of parsing one Markdown document.
  */
 export interface MarkdownTree {
-  /** Source the tree was produced from. */
+  /** Source the tree was produced from, as {@link readableSource} reads it. */
   readonly source: string
   /** Every block, in source order. */
   readonly blocks: readonly MarkdownBlock[]

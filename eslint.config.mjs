@@ -163,6 +163,7 @@ export default tseslint.config(
     files: ['src/packages/storage-drivers/src/**/*.ts'],
     ignores: [
       'src/packages/storage-drivers/src/node-storage-driver.ts',
+      'src/packages/storage-drivers/src/text-encoding.ts',
       'src/packages/storage-drivers/src/**/*.test.ts',
     ],
     rules: {
@@ -175,7 +176,10 @@ export default tseslint.config(
   {
     // The one file allowed to import Node, and still not allowed to reach past
     // a domain's stable surface.
-    files: ['src/packages/storage-drivers/src/node-storage-driver.ts'],
+    files: [
+      'src/packages/storage-drivers/src/node-storage-driver.ts',
+      'src/packages/storage-drivers/src/text-encoding.ts',
+    ],
     rules: {
       'no-restricted-imports': restrictImports([...DOMAIN_ENTRIES, ...CONTAINER_PACKAGES]),
     },

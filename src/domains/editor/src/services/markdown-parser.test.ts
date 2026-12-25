@@ -137,3 +137,37 @@ describe('parsing Markdown', () => {
     expect(codes).toEqual(['unknown-local-anchor'])
   })
 })
+
+describe('characters that pass for a space or a line break', () => {
+  /** The heading texts of a source. */
+  const headings = (source: string): string[] =>
+    parser.parse(source).headings.map((heading) => heading.text)
+
+  it.each([
+    ['a non-breaking space after the marker', '#\u00a0Zażółć\n'],
+    ['a zero-width space before the marker', '\u200b# Zażółć\n'],
+    ['an ideographic space after the marker', '#\u3000Zażółć\n'],
+    ['old Mac line breaks', '# Zażółć\r\rtext\r'],
+    ['a Unicode line separator', '# Zażółć\u2028text\n'],
+  ])('reads a heading past %s', (_what, source) => {
+    expect(headings(source)).toEqual(['Zażółć'])
+  })
+
+  it('points at the same characters in the source', () => {
+    const source = 'x\r\r#\u00a0Zażółć\r'
+    const [heading] = parser.parse(source).headings
+
+    expect(textAt(source, heading!.textRange)).toBe('Zażółć')
+  })
+
+  it('leaves a date kept together alone', () => {
+    expect(parser.parse('12.\u00a0maja\n').blocks[0]?.kind).toBe('paragraph')
+  })
+
+  it('reads tags and anchors in any alphabet', () => {
+    const tree = parser.parse('# Żółć i\u0301\n\n#żółw #projekt-ź\n')
+
+    expect(tree.tags.map((tag) => tag.name)).toEqual(['żółw', 'projekt-ź'])
+    expect(tree.headings[0]?.slug).toBe('żółć-i\u0301')
+  })
+})

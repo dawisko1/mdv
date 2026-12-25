@@ -5,6 +5,7 @@
  */
 export * from './markdown-node'
 export * from './slug'
+export * from './readable-source'
 export * from './diagnostic'
 export * from './completion'
 export * from './document'
